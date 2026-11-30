@@ -69,6 +69,7 @@ import { hydrateShoppingBagFromSupabase, updateShoppingBagItem, ShoppingBagItem,
 import { hydrateTicketsVaultFromSupabase } from '@/lib/ticketsVault';
 import { hydratePackingChecklistFromSupabase } from '@/lib/packingChecklist';
 import { hydrateStarredPlacesFromSupabase } from '@/lib/starredPlaces';
+import { ensureKansaiSeikoWatchPlanAndStars } from '@/lib/kansaiSeikoSeed';
 import { useTripModals } from '@/hooks/useTripModals';
 import { ScanExpenseModal } from '@/components/trip-detail/modals/ScanExpenseModal';
 import { ActivityFormModal } from '@/components/trip-detail/modals/ActivityFormModal';
@@ -637,6 +638,19 @@ export default function TripDetailPage() {
           } catch (e) {
             console.warn('Trip meta parse error:', e);
           }
+        }
+
+        const canEditOnFetch =
+          isCreator || isSuper || matchedMember?.role === 'owner' || matchedMember?.role === 'editor';
+        const syncedPlanData = await ensureKansaiSeikoWatchPlanAndStars({
+          tripId,
+          tripData,
+          itinerary: cleanPlanData,
+          canEdit: canEditOnFetch,
+        });
+        if (syncedPlanData !== cleanPlanData) {
+          cleanPlanData = syncedPlanData;
+          setItinerary(cleanPlanData);
         }
       }
 

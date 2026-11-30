@@ -132,3 +132,93 @@ export function subscribeStarredPlaces(callback: () => void): () => void {
     window.removeEventListener('storage', handler);
   };
 }
+
+export const KANSAI_SEIKO_WATCH_STARS: Array<{
+  name: string;
+  kind: StarredPlaceKind;
+  city: string;
+  note: string;
+  mapsUrl: string;
+}> = [
+  {
+    name: 'Big Moon Kyoto',
+    kind: 'place',
+    city: 'Kyoto (Karasuma / Nishiki)',
+    note: 'มือสอง/วินเทจ 300+ เรือน (Seiko/Citizen, Tax-Free) • แนะนำใส่วันที่ 7 ธ.ค.',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Big+Moon+Kyoto+Karasuma',
+  },
+  {
+    name: 'Teramachi & Shinkyogoku + KUOE Kyoto',
+    kind: 'place',
+    city: 'Kyoto (Shijo-Kawaramachi)',
+    note: 'วินเทจในตรอก Teramachi + ร้าน KUOE เกียวโต (ใกล้ 2nd STREET) • แนะ 7 ธ.ค.',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=KUOE+Kyoto+Teramachi',
+  },
+  {
+    name: 'Yodobashi Camera Multimedia Kyoto (โซนนาฬิกา)',
+    kind: 'place',
+    city: 'Kyoto (Kyoto Station)',
+    note: 'Seiko 5 Sports SBSA มือหนึ่ง (Tax-Free + คูปอง 5-7%) • แนะ 5-6 ธ.ค.',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Yodobashi+Camera+Multimedia+Kyoto',
+  },
+  {
+    name: 'FreeMarket BB Garage (BB Amemura) & TOKIA Shinsaibashi',
+    kind: 'place',
+    city: 'Osaka (Shinsaibashi / Amemura)',
+    note: 'Seiko วินเทจยุค 70s-90s & มือหนึ่งลดราคา ≤ ¥45,000 • แนะ 9 ธ.ค.',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=TOKIA+Shinsaibashi+Osaka',
+  },
+  {
+    name: 'Bic Camera Namba (ชั้น 2 Watch Floor)',
+    kind: 'place',
+    city: 'Osaka (Namba)',
+    note: 'Seiko 5 Sports JDM SBSA มือหนึ่ง Tax-Free + คูปอง • ทางผ่าน Den Den Town 11 ธ.ค.',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Bic+Camera+Namba+Osaka',
+  },
+  {
+    name: 'WatchColle Umeda & Yodobashi Umeda (2F)',
+    kind: 'place',
+    city: 'Osaka (Umeda)',
+    note: 'WatchColle มือสอง/วินเทจ (Osaka Ekimae Daiichi 1F) + Yodobashi มือหนึ่ง • แนะ 12 ธ.ค.',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=WatchColle+Osaka+Ekimae+Daiichi',
+  },
+];
+
+export function ensureKansaiSeikoWatchStars(tripId: string | undefined): StarredPlaceItem[] {
+  if (typeof window === 'undefined' || !tripId) return [];
+  const seedKey = `travel_tracker_seiko_watch_stars_v1_${tripId}`;
+  try {
+    if (localStorage.getItem(seedKey) === '1') {
+      return getStarredPlaces(tripId);
+    }
+  } catch {}
+
+  const current = getStarredPlaces(tripId);
+  const existingNames = new Set(current.map((p) => p.name.trim().toLowerCase()));
+  const now = Date.now();
+  const additions: StarredPlaceItem[] = [];
+
+  KANSAI_SEIKO_WATCH_STARS.forEach((shop, idx) => {
+    if (!existingNames.has(shop.name.trim().toLowerCase())) {
+      additions.push({
+        id: `star-seiko-${now}-${idx}`,
+        name: shop.name,
+        kind: shop.kind,
+        city: shop.city,
+        note: shop.note,
+        mapsUrl: shop.mapsUrl,
+        createdAt: now + idx,
+        updatedAt: now + idx,
+      });
+    }
+  });
+
+  const next = additions.length > 0 ? [...additions, ...current] : current;
+  if (additions.length > 0) {
+    saveStarredPlaces(tripId, next);
+  }
+  try {
+    localStorage.setItem(seedKey, '1');
+  } catch {}
+  return next;
+}

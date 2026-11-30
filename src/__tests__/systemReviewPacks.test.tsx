@@ -36,7 +36,8 @@ import { JapanesePhrasebookModal } from '@/components/trip-detail/modals/Japanes
 import { StarredPlacesModal } from '@/components/trip-detail/modals/StarredPlacesModal';
 import { TripReelModal } from '@/components/trip-detail/modals/TripReelModal';
 import { ReceiptPreviewModal } from '@/components/trip-detail/modals/ReceiptAndAiKeyModals';
-import { toggleStarredPlace, isPlaceStarred, getStarredPlaces } from '@/lib/starredPlaces';
+import { toggleStarredPlace, isPlaceStarred, getStarredPlaces, ensureKansaiSeikoWatchStars } from '@/lib/starredPlaces';
+import { buildKansaiSeikoPlanAdditions } from '@/lib/kansaiSeikoSeed';
 import { matchMerchantTag } from '@/lib/merchantMatcher';
 import {
   JAPANESE_PHRASEBOOK,
@@ -733,6 +734,25 @@ describe('System Review Packs 1–3 Verification', () => {
       const img = document.body.querySelector('img[alt="Receipt Preview"]') as HTMLImageElement;
       expect(img.style.transform).toContain('scale(1.5)');
       expect(img.style.transform).toContain('rotate(90deg)');
+    });
+
+    it('builds Kyoto & Osaka Seiko watch plan additions (without Tokyo) and stars all 6 shops idempotently', () => {
+      const sampleItinerary = [
+        { id: 'd4', date_label: '07-Dec', city: 'Kyoto', main_place: '2nd STREET Kyoto Shijo-Kawaramachi' },
+        { id: 'd6', date_label: '09-Dec', city: 'Osaka', main_place: 'Shinsaibashi & Dotonbori' },
+        { id: 'd8', date_label: '11-Dec', city: 'Osaka', main_place: 'Den Den Town' },
+        { id: 'd9', date_label: '12-Dec', city: 'Osaka', main_place: 'Yodobashi Camera Multimedia Umeda' },
+      ];
+      const additions = buildKansaiSeikoPlanAdditions(sampleItinerary);
+      expect(additions.length).toBe(4);
+      expect(additions.some((a) => a.city.includes('Kyoto') && a.main_place.includes('Big Moon Kyoto'))).toBe(true);
+      expect(additions.some((a) => a.city.includes('Osaka') && a.main_place.includes('Bic Camera Namba'))).toBe(true);
+      expect(additions.some((a) => a.city.includes('Tokyo'))).toBe(false);
+
+      const seededStars = ensureKansaiSeikoWatchStars('trip-kansai-watch-test');
+      expect(seededStars.length).toBe(6);
+      expect(seededStars.some((s) => s.name.includes('Big Moon Kyoto'))).toBe(true);
+      expect(seededStars.some((s) => s.name.includes('WatchColle'))).toBe(true);
     });
   });
 });

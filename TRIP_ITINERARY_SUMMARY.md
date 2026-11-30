@@ -109,10 +109,11 @@
   - คาเฟ่สำรอง: Bread, Espresso & Arashiyama Garden (เบเกอรี่บ้านโบราณในสวนญี่ปุ่น)
   - ร้านอาหารสำรอง: Yojiya Cafe Saga Arashiyama (คาเฟ่หน้าสาวเกอิชา ซุปและขนมสไตล์เกียวโต)
 
-#### 📍 [18:00 น.] เดินทางกลับเข้าสถานีเกียวโต เดินชมบันไดไฟยักษ์และบรรยากาศสถานี (Kyoto Station)
+#### 📍 [18:00 น.] เดินทางกลับเข้าสถานีเกียวโต เดินชมบันไดไฟยักษ์และบรรยากาศสถานี + แวะ Yodobashi Camera Multimedia Kyoto (ดูโซนนาฬิกา Seiko JDM มือหนึ่ง) (Kyoto Station)
 - 🚆 **การเดินทาง**: รถไฟ JR San-in Line (Saga-Arashiyama -> Kyoto) | แตะ ICOCA (240 เยน)
 - 🍜 **ร้านอาหาร / คาเฟ่แนะนำ**: มื้อเย็นราเมน Kyoto Ramen Koji (ถนนราเมนชั้น 10 สถานีเกียวโต รวบรวมราเมนดังทั่วญี่ปุ่น)
 - 🛡️ **แผนสำรอง & ร้านอาหาร/คาเฟ่สำรอง**:
+  - ช้อปนาฬิกาใกล้สถานี (⭐ ติดดาว): **Yodobashi Camera Multimedia Kyoto** (เชื่อมหน้าสถานีเกียวโต ใกล้ Hotel The M's — ดู **Seiko 5 Sports JDM `SBSA` มือหนึ่ง** งบ ~32,000–40,000 เยน ทำ Tax-Free 10% + คูปองลดเพิ่มได้)
   - ร้านอาหารสำรอง 2: Katsukura Tonkatsu (หมูทอดทงคัตสึต้นตำรับเกียวโต ชั้น The Cube)
   - ที่เที่ยวสำรอง: Kyoto Railway Museum (พิพิธภัณฑ์รถไฟยักษ์และหัวรถจักรไอน้ำใกล้สถานี)
   - คาเฟ่สำรอง: Nakamura Tokichi Kyoto Station Store (มัทฉะพาร์เฟต์เกรดพรีเมียมบนสถานี)
@@ -144,12 +145,14 @@
   - คาเฟ่ประวัติศาสตร์สำรอง: Tsuen Tea Uji (ร้านน้ำชาที่เก่าแก่ที่สุดในญี่ปุ่น ก่อตั้ง ค.ศ. 1160 ริมแม่น้ำอุจิ)
   - ที่เที่ยวสำรอง: The Tale of Genji Museum Uji (พิพิธภัณฑ์ตำนานเก็นจิ วรรณกรรมชิ้นเอก)
 
-#### 📍 [13:30 น.] เดินทางกลับเข้าเกียวโต ลุยร้านขายของมือสองญี่ปุ่นแนว General Recycle / Treasure Hunting (เครื่องใช้ ของสะสม แผ่นเสียง โมเดล เครื่องครัว เสื้อผ้ามือสองญี่ปุ่นคัดเกรด) ที่ 2nd STREET Kyoto Shijo-Kawaramachi และ 2nd STREET Kyoto Hachijo (Kyoto (Recycle Shopping))
-- 🚆 **การเดินทาง**: เดินเท้าจากที่พักย่าน Shijo Kawaramachi / Teramachi | ฟรี
+#### 📍 [13:30 น.] เดินทางกลับเข้าเกียวโต ลุยร้านขายของมือสองญี่ปุ่น & ล่านาฬิกา Seiko Automatic มือสอง/วินเทจ (งบ ≤ ¥45,000): 2nd STREET Kyoto Shijo-Kawaramachi + Big Moon Kyoto + Teramachi / Shinkyogoku (Kyoto (Kawaramachi & Karasuma))
+- 🚆 **การเดินทาง**: เดินเท้าจากที่พักย่าน Shijo Kawaramachi / Karasuma / Teramachi | ฟรี
 - 🛡️ **แผนสำรอง & ร้านอาหาร/คาเฟ่สำรอง**:
+  - ร้านนาฬิกาติดดาว 1 (⭐ ติดดาว): **Big Moon Kyoto** (ถนน Karasuma-dori ใกล้ตลาด Nishiki — รวมนาฬิกามือสอง/วินเทจกว่า 300+ เรือน มี Seiko / Grand Seiko / Citizen / Casio ทำ Tax-Free ได้)
+  - ร้านนาฬิกา & ย่านเดินติดดาว 2 (⭐ ติดดาว): **Teramachi & Shinkyogoku Arcade + KUOE Kyoto Flagship** (เดินติดโรงแรม Hotel Musse 2–3 นาที ลองแวะร้านของเก่าวินเทจและแบรนด์ KUOE เกียวโตที่ใช้เครื่อง Seiko)
   - ร้านของมือสองเสริม 1: Kindal Kyoto Teramachi (ร้านคัดเกรด 3 ชั้น)
   - ร้านของมือสองเสริม 2: Hard-Off / Surugaya Kyoto Teramachi (ของสะสม ฟิกเกอร์ แผ่นเกม แผ่นเสียง แก็ดเจ็ต)
-  - ร้านแบรนด์เนมมือสองสำรอง: Komehyo Kyoto Shijo (แบรนด์เนม นาฬิกา กล้อง กระเป๋าคัดเกรด A)
+  - ร้านแบรนด์เนมมือสองสำรอง (⭐ ติดดาว): Komehyo Kyoto Shijo / Okura (แบรนด์เนม นาฬิกา กล้อง กระเป๋าคัดเกรด A)
   - คาเฟ่พักขาสำรอง: Doutor Coffee Shijo Kawaramachi
 
 #### 📍 [18:30 น.] เข้าเช็กอินห้องพัก Hotel Musse Kyoto Shijo Kawaramachi Meitetsu พักผ่อนเก็บของ (Kyoto (Kawaramachi))
@@ -241,10 +244,13 @@
   - ที่เที่ยวใกล้เคียง: สวน Nakanoshima Park & หอประชุมกลางเมืองโอซาก้า (Osaka City Central Public Hall)
   - คาเฟ่สำรอง: MOTO COFFEE Kitahama (คาเฟ่ริมน้ำข้างเคียงวิวเดียวกัน)
 
-#### 📍 [17:15 น. เป็นต้นไป] Shinsaibashi & Dotonbori: เดินสำรวจถนนคนเดิน ถ่ายรูปคู่ป้าย Dotonbori Glico Sign และช้อปปิ้งห้าง Daimaru Shinsaibashi (Osaka (Shinsaibashi & Dotonbori))
+#### 📍 [17:15 น. เป็นต้นไป] Shinsaibashi & Dotonbori + เดินล่าร้านนาฬิกา Seiko มือหนึ่ง/วินเทจ (BB Amemura / TOKIA / Komehyo / Seiko Boutique Midosuji): เดินสำรวจถนนคนเดิน ถ่ายรูปคู่ป้าย Dotonbori Glico Sign และช้อปปิ้งห้าง Daimaru Shinsaibashi (Osaka (Shinsaibashi & Dotonbori))
 - 🚆 **การเดินทาง**: นั่ง Osaka Metro สาย Sakaisuji / Midosuji จาก Kitahama กลับย่าน Shinsaibashi & Dotonbori (10 นาที) | แตะ ICOCA (190 เยน)
 - 🍜 **ร้านอาหาร / คาเฟ่แนะนำ**: เลือกได้ตามชอบ: Chibo Okonomiyaki Dotonbori (โอโคโนมิยากิกระทะร้อน) หรือ Hakugintei Ito Building Honmachi (ข้าวแกงกะหรี่หมูทอดมิชลิน) หรือ Tempura Makino Namba (เซตเทมปุระทอดสด) หรือ Kura Sushi Dotonbori (ซูชิสายพานสาขาเรือธง) หรือ Mugen Ramen Sennichimae (ราเมงซุปกระดูกวัวเนื้อวากิว)
 - 🛡️ **แผนสำรอง & ร้านอาหาร/คาเฟ่สำรอง**:
+  - ร้านนาฬิกาติดดาว 1 (⭐ ติดดาว): **FreeMarket BB Garage (BB Amemura)** ย่าน America-Mura (ใกล้โรงแรม Quintessa — สาย Seiko วินเทจยุค 70s–90s ราคาเป็นมิตรในงบ ≤ ¥40,000)
+  - ร้านนาฬิกาติดดาว 2 (⭐ ติดดาว): **Watch Warehouse TOKIA (Shinsaibashisuji)** (รวม Seiko มือหนึ่งลดราคาคุ้มค่า + มือสองบางส่วน)
+  - ร้านนาฬิกาติดดาว 3 (⭐ ติดดาว): **Komehyo Osaka Shinsaibashi & Seiko Boutique Midosuji** (เช็กมือสองคัดเกรด Rank A/B และลองทาบขนาดข้อมือรุ่นใหม่ที่ Flagship)
   - ร้านซูชิสายพานสำรอง: Kura Sushi Global Flagship Store Dotonbori (สาขาเรือธงดีไซน์งานเทศกาลญี่ปุ่น มีเกมหยอดจานลุ้นกาชาปอง Bikkura-Pon)
   - ร้านราเมงซุปกระดูกวัวสำรอง: Mugen Ramen Sennichimae / Namba (無限ラーメン ราเมงซุปกระดูกวัว Gyukotsu เข้มข้น ท็อปเนื้อวากิวสไลด์แผ่นใหญ่)
   - ร้านข้าวแกงกะหรี่สำรอง: Hakugintei Ito Building Honmachi B2 (ข้าวแกงกะหรี่หมูทอดมิชลิน สาขาเชื่อมสถานี Honmachi เปิดรอบเย็น 17:30–20:30 น.)
@@ -296,10 +302,12 @@
   - คาเฟ่เกาหลีสำรอง: Cafe N2 Tsuruhashi (คาเฟ่สไตล์มินิมอลเกาหลี ครอฟเฟิลและครีมลาเต้)
   - ร้านอาหารเกาหลีสำรอง: Soran Tsuruhashi (ร้านอาหารพื้นเมืองเกาหลีและซุปกิมจิร้อนๆ)
 
-#### 📍 [14:45 – 17:30 น.] ลุยโซนของเล่น Den Den Town (คัดเฉพาะจุดเด่น 2.5 ชม. ไม่เดินสะเปะสะปะ): Joshin Super Kids Land Main Store & Character Hall (กันพลา โมเดลประกอบ รถแข่ง ฟิกเกอร์ และกล่องของเล่นหลัก) ➔ Surugaya Nipponbashi (กล่องสุ่ม ฟิกเกอร์มือสอง และของสะสมอนิเมะ) ➔ Mandarake Grandchaos (ของสะสมหายาก ฟิกเกอร์วินเทจ และตู้โชว์แรร์ไอเทม) ➔ Gashapon Bandai Official Shop (หมุนตู้กาชาปอง) (Osaka (Den Den Town Nipponbashi))
-- 🚆 **การเดินทาง**: จากสถานี Tsuruhashi นั่งรถไฟ Kintetsu เพียง 2 สถานี (4 นาที) มาลงที่ สถานี Kintetsu-Nipponbashi ทางออก 5 แล้วเดินเข้าโซนของเล่นได้ทันที | แตะ ICOCA (180 เยน)
+#### 📍 [14:45 – 17:30 น.] ลุยโซนของเล่น Den Den Town & ส่องตู้นาฬิกา Seiko มือสองย่าน Nippombashi + แวะ Bic Camera Namba (ชั้น 2 แผนกนาฬิกา): Joshin Super Kids Land Main Store & Character Hall ➔ Surugaya Nipponbashi ➔ Mandarake Grandchaos ➔ Gashapon Bandai Official Shop ➔ Bic Camera Namba (Osaka (Den Den Town Nipponbashi))
+- 🚆 **การเดินทาง**: จากสถานี Tsuruhashi นั่งรถไฟ Kintetsu เพียง 2 สถานี (4 นาที) มาลงที่ สถานี Kintetsu-Nipponbashi ทางออก 5 แล้วเดินเข้าโซนของเล่นได้ทันที และขากลับเดินผ่าน Bic Camera Namba | แตะ ICOCA (180 เยน)
 - 🍜 **ร้านอาหาร / คาเฟ่แนะนำ**: ของว่าง/เครื่องดื่มระหว่างช้อปปิ้งย่านเด็นเด็นทาวน์ หรือแวะพักเหนื่อยจิบกาแฟ
 - 🛡️ **แผนสำรอง & ร้านอาหาร/คาเฟ่สำรอง**:
+  - ร้านนาฬิกาติดดาว (⭐ ติดดาว): **Bic Camera Namba (ชั้น 2 Watch Floor)** — ทางผ่านเดินจาก Den Den Town กลับ Shinsaibashi พอดี! ส่อง **Seiko 5 Sports (`SBSA` JDM) / Presage มือหนึ่ง** ใช้ Passport Tax-Free 10% + คูปองลดเพิ่ม 5–7%
+  - ตู้มือสองในเด็นเด็นทาวน์ (⭐ ติดดาว): แวะส่องตู้กระจกตามร้าน Recycle / Hobby Shop รอบ Nippombashi มักมี Seiko เก่าราคา ~8,000–25,000 เยน
   - ร้านของเล่นสำรอง 1: Animate Osaka Nipponbashi (อนิเมะ มังงะ และกู๊ดส์ลิขสิทธิ์แท้)
   - ร้านของเล่นสำรอง 2: Sofmap Namba (ฟิกเกอร์ เกม และอุปกรณ์ไอที)
   - ร้านของสะสมสำรอง: K-BOOKS Namba (กู๊ดส์และของสะสมอนิเมะมือสองสภาพนางฟ้า)
@@ -339,10 +347,12 @@
   - คาเฟ่ขนมหวานสำรอง: Morozoff Kobe Main Store (ชีสเค้กและพุดดิ้งคัสตาร์ดระดับตำนานของเมืองโกเบ)
   - จุดชมวิวสำรอง: Kobe Port Tower (หอคอยสีแดงทรงกลองญี่ปุ่นสัญลักษณ์แห่งอ่าวโกเบ)
 
-#### 📍 [14:00 น.] นั่งรถไฟมุ่งหน้าสู่ศูนย์กลางมหานครโอซาก้าย่าน Umeda (อุเมดะ) ช้อปปิ้งห้างไอทีและของเล่นอันดับ 1 Yodobashi Camera Multimedia Umeda & LINKS UMEDA เก็บตกเสื้อผ้า กล้อง แก็ดเจ็ต และโมเดลของสะสม (Kobe -> Osaka (Umeda))
+#### 📍 [14:00 น.] นั่งรถไฟมุ่งหน้าสู่ศูนย์กลางมหานครโอซาก้าย่าน Umeda (อุเมดะ) ช้อปปิ้ง Yodobashi Camera Multimedia Umeda (ชั้น 2 โซนนาฬิกา Seiko มือหนึ่ง) & WatchColle Umeda (มือสอง/วินเทจ) + LINKS UMEDA (Kobe -> Osaka (Umeda))
 - 🚆 **การเดินทาง**: รถไฟ Hanshin Line (Motomachi -> Osaka-Umeda) | แตะ ICOCA (330 เยน)
 - 🍜 **ร้านอาหาร / คาเฟ่แนะนำ**: Kiji Okonomiyaki (โอโคโนมิยากิมิชลิน บิบ กูร์มองด์ ชั้น B1 Umeda Sky Building) หรือ Gyukatsu Motomura Umeda (เนื้อวากิวทอดกระทะร้อน) หรือ Tempura Makino Umeda (Hankyu Sanbangai B2) หรือ Hakugintei Ito Building Honmachi
 - 🛡️ **แผนสำรอง & ร้านอาหาร/คาเฟ่สำรอง**:
+  - ร้านนาฬิกามือหนึ่งติดดาว (⭐ ติดดาว): **Yodobashi Camera Multimedia Umeda (2F Watch Floor)** — ตู้ **Seiko Made in Japan / Seiko 5 (`SBSA`) / Presage** เยอะมาก ทำ Tax-Free 10% + โปรบัตรได้
+  - ร้านนาฬิกามือสองติดดาว (⭐ ติดดาว): **WatchColle (ウォッチコレ)** (ตึก Osaka Ekimae Daiichi ชั้น 1 ย่าน Umeda เดินจาก Yodobashi 5–7 นาที — นาฬิกามือสองและวินเทจญี่ปุ่นราคาเป็นมิตร)
   - ห้างไอทีสำรอง: Yodobashi Camera Multimedia Umeda & LINKS UMEDA (สวรรค์ 9 ชั้นรวมแก็ดเจ็ต กล้อง อนิเมะ ของเล่น)
   - จุดชมวิวสำรอง: Umeda Sky Building (Kuchu Teien Observatory) จุดชมวิวตึกแฝดลอยฟ้า 360 องศา
   - ห้างแฟชั่นสำรอง: Grand Front Osaka & Lucua 1100 (ศูนย์รวมแฟชั่นและคาเฟ่ชิคติดสถานี JR Osaka)
