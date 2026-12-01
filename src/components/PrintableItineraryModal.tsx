@@ -106,7 +106,7 @@ export default function PrintableItineraryModal({
               <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 ส่งออกโปสเตอร์แผนเที่ยวแผ่นเดียว & PDF Booklet 📄
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 สลับโหมดโปสเตอร์สรุปทุกวันในแผ่นเดียว (Landscape Poster) หรือสมุดคู่มือแนวตั้ง + ปรับซูมและประหยัดหมึกได้
               </p>
             </div>
@@ -207,7 +207,7 @@ export default function PrintableItineraryModal({
             {/* Document Cover Header */}
             <div className="border-b-2 border-slate-900 pb-4 flex flex-wrap justify-between items-end gap-4">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200">
+                <span className="text-xs font-black uppercase tracking-widest text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200">
                   {layoutMode === 'poster'
                     ? 'ONE-PAGE LANDSCAPE TRIP POSTER • โปสเตอร์สรุปทริปแผ่นเดียว'
                     : 'OFFICIAL TRAVEL ITINERARY BOOKLET • สมุดคู่มือการเดินทาง'}
@@ -238,7 +238,7 @@ export default function PrintableItineraryModal({
                 </div>
               </div>
 
-              <div className="text-right text-[10px] text-slate-500 font-mono">
+              <div className="text-right text-xs text-slate-500 font-mono">
                 <div>Travel Tracker • TabiPlan Poster Engine</div>
                 <div>ID: {trip?.id?.slice(0, 13)}</div>
               </div>
@@ -262,7 +262,7 @@ export default function PrintableItineraryModal({
                       <span className="text-xs font-black">
                         DAY {dIdx + 1} • {dayLabel}
                       </span>
-                      <span className="text-[10px] font-bold bg-white/20 px-1.5 py-0.2 rounded">
+                      <span className="text-xs font-bold bg-white/20 px-1.5 py-0.2 rounded">
                         {items.length} จุด
                       </span>
                     </div>
@@ -271,7 +271,7 @@ export default function PrintableItineraryModal({
                     <div className="p-2.5 space-y-2 divide-y divide-slate-200">
                       {items.map((item, idx) => (
                         <div key={idx} className={idx > 0 ? 'pt-2 space-y-0.5' : 'space-y-0.5'}>
-                          <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-blue-700">
+                          <div className="flex items-center justify-between gap-1 text-xs font-bold text-blue-700">
                             <span>⏰ {item.time_slot || `จุดที่ ${idx + 1}`}</span>
                             {item.city && (
                               <span className="text-slate-500 truncate">📍 {item.city}</span>
@@ -281,12 +281,12 @@ export default function PrintableItineraryModal({
                             {idx + 1}. {item.main_place}
                           </div>
                           {item.transport_info && (
-                            <div className="text-[10px] text-indigo-900 font-medium leading-snug">
+                            <div className="text-xs text-indigo-900 font-medium leading-snug">
                               🚆 {item.transport_info}
                             </div>
                           )}
                           {item.food_recommendation && item.food_recommendation !== '-' && (
-                            <div className="text-[10px] text-amber-900 font-semibold leading-snug">
+                            <div className="text-xs text-amber-900 font-semibold leading-snug">
                               🍜 {item.food_recommendation}
                             </div>
                           )}
@@ -334,12 +334,12 @@ export default function PrintableItineraryModal({
                                   {item.main_place}
                                 </span>
                                 {item.city && (
-                                  <span className="text-[10px] text-slate-500 block">
+                                  <span className="text-xs text-slate-500 block">
                                     📍 {item.city}
                                   </span>
                                 )}
                               </td>
-                              <td className="p-2.5 border-r border-slate-200 align-top text-[11px] text-slate-800">
+                              <td className="p-2.5 border-r border-slate-200 align-top text-xs text-slate-800">
                                 {item.food_recommendation && item.food_recommendation !== '-' ? (
                                   <div>
                                     <span className="font-bold text-amber-800">🍜 </span>
@@ -351,14 +351,14 @@ export default function PrintableItineraryModal({
                                   <span className="text-slate-400">-</span>
                                 )}
                               </td>
-                              <td className="p-2.5 align-top text-[11px] text-slate-800 space-y-1">
+                              <td className="p-2.5 align-top text-xs text-slate-800 space-y-1">
                                 {item.transport_info && (
                                   <div className="font-medium text-indigo-900">
                                     🚆 {item.transport_info}
                                   </div>
                                 )}
                                 {item.backup_plan && (
-                                  <div className="text-[10px] text-slate-600 bg-slate-50 p-1.5 rounded border border-slate-200 font-medium">
+                                  <div className="text-xs text-slate-600 bg-slate-50 p-1.5 rounded border border-slate-200 font-medium">
                                     <b>Plan B:</b> {item.backup_plan}
                                   </div>
                                 )}
@@ -379,11 +379,11 @@ export default function PrintableItineraryModal({
                 <h3 className="text-xs font-black text-slate-900 flex items-center gap-1.5">
                   <PhoneCall className="h-3.5 w-3.5 text-rose-600" /> เบอร์ฉุกเฉินญี่ปุ่น & กฎสำคัญคันไซ
                 </h3>
-                <span className="text-[10px] font-bold text-slate-700">
+                <span className="text-xs font-bold text-slate-700">
                   🛂 พกพาสปอร์ตตัวจริงตลอดเวลา • 🚭 ห้ามเดินสูบบุหรี่ริมถนน • 🚶 บันไดเลื่อนโอซาก้ายืนชิดขวา / เกียวโตยืนชิดซ้าย
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <div className="p-2 rounded-lg bg-white border border-slate-200">
                   <b className="text-rose-600 font-black">110</b> • ตำรวจเหตุด่วน
                 </div>

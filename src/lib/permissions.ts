@@ -1,12 +1,11 @@
 // src/lib/permissions.ts
 
-export const SUPER_ADMIN_EMAILS = ['pudit2539@gmail.com'];
-
 export type TripRole = 'owner' | 'editor' | 'contributor' | 'viewer' | 'plan_only';
 
 export interface UserLike {
   id?: string | null;
   email?: string | null;
+  app_metadata?: Record<string, any> | null;
   user_metadata?: any;
 }
 
@@ -19,14 +18,13 @@ export interface ProfileLike {
 }
 
 /**
- * Returns true if the user is a Super Admin
+ * Returns true if the user has server-verified Super Admin claims or profile flags.
+ * Never trusts client-mutable `user_metadata` or hardcoded client-side email lists.
  */
 export function isSuperAdmin(user?: UserLike | null, profile?: ProfileLike | null): boolean {
   if (!user && !profile) return false;
-  const userEmail = (user?.email || profile?.email || '').toLowerCase().trim();
-  if (SUPER_ADMIN_EMAILS.includes(userEmail)) return true;
   if (profile?.is_super_admin === true || profile?.role === 'superadmin') return true;
-  if (user?.user_metadata?.is_super_admin === true || user?.user_metadata?.role === 'superadmin') return true;
+  if (user?.app_metadata?.is_super_admin === true || user?.app_metadata?.role === 'superadmin') return true;
   return false;
 }
 
@@ -85,6 +83,8 @@ export function canModifyExpense(
   userId: string | null | undefined
 ): boolean {
   if (isSuper || role === 'owner' || role === 'editor') return true;
-  if (role !== 'contributor' || !expense || !userId) return false;
-  return expense.created_by === userId || expense.payer_id === userId;
+  if (role === 'contributor' && expense && userId) {
+    return expense.created_by === userId || expense.payer_id === userId;
+  }
+  return false;
 }

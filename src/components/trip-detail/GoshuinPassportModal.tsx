@@ -322,7 +322,7 @@ export function GoshuinPassportModal({
                 <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
                   Goshuin Passport & Trip Wrapped
                 </h2>
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                   สมุดสะสมตราปั๊มเช็กอิน ({wrapped.visitedCount}/{wrapped.totalStops}) & การ์ดสรุปทริปแชร์ Story
                 </p>
               </div>
@@ -412,18 +412,18 @@ export function GoshuinPassportModal({
                           }`}
                         >
                           <span className="text-lg leading-none">{s.emblem}</span>
-                          <span className="text-[9px] font-serif font-black tracking-widest mt-0.5">
+                          <span className="text-xs font-serif font-black tracking-widest mt-0.5">
                             {s.visited ? s.kanji : '未済'}
                           </span>
                         </div>
-                        <p className="text-[11px] font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
                           {s.place}
                         </p>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-full">
+                        <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-full">
                           {s.city}
                         </span>
                         {s.visited && s.meta?.at && (
-                          <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-[#2563eb] dark:text-rose-300">
+                          <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-[#2563eb] dark:text-rose-300">
                             ✓ {s.meta.at}
                           </span>
                         )}
@@ -438,14 +438,14 @@ export function GoshuinPassportModal({
                 <div className="mx-auto max-w-sm rounded-3xl bg-gradient-to-b from-[#1e3a8a] via-[#241E1B] to-[#0d131f] p-5 text-white border-2 border-[#2563eb]/70 shadow-2xl space-y-4 relative overflow-hidden">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="text-[10px] font-black tracking-[0.2em] text-amber-300 uppercase">
+                      <span className="text-xs font-black tracking-[0.2em] text-amber-300 uppercase">
                         TRIP WRAPPED · STORY CARD
                       </span>
                       <h3 className="font-serif text-xl font-black leading-tight mt-1 break-words">
                         {tripName}
                       </h3>
                       {trip?.start_date && (
-                        <p className="text-[11px] text-slate-300 mt-0.5 font-mono">
+                        <p className="text-xs text-slate-300 mt-0.5 font-mono">
                           {trip.start_date} {trip.end_date ? `→ ${trip.end_date}` : ''}
                         </p>
                       )}
@@ -457,49 +457,49 @@ export function GoshuinPassportModal({
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="p-3 rounded-2xl bg-white/8 border border-white/10">
-                      <div className="flex items-center gap-1 text-[10px] text-amber-300 font-bold">
+                      <div className="flex items-center gap-1 text-xs text-amber-300 font-bold">
                         <Stamp className="h-3 w-3" />
                         <span>เช็กอินแล้ว</span>
                       </div>
                       <div className="text-lg font-black font-mono mt-0.5">
                         {wrapped.visitedCount}/{wrapped.totalStops}
                       </div>
-                      <div className="text-[10px] text-slate-300">ครบ {wrapped.completionPct}%</div>
+                      <div className="text-xs text-slate-300">ครบ {wrapped.completionPct}%</div>
                     </div>
 
                     <div className="p-3 rounded-2xl bg-white/8 border border-white/10">
-                      <div className="flex items-center gap-1 text-[10px] text-sky-300 font-bold">
+                      <div className="flex items-center gap-1 text-xs text-sky-300 font-bold">
                         <MapPin className="h-3 w-3" />
                         <span>เมืองที่ไป</span>
                       </div>
                       <div className="text-lg font-black font-mono mt-0.5">
                         {wrapped.totalCities} เมือง
                       </div>
-                      <div className="text-[10px] text-slate-300 truncate">
+                      <div className="text-xs text-slate-300 truncate">
                         {wrapped.citiesList.join(', ') || 'Japan'}
                       </div>
                     </div>
 
                     <div className="p-3 rounded-2xl bg-white/8 border border-white/10">
-                      <div className="flex items-center gap-1 text-[10px] text-emerald-300 font-bold">
+                      <div className="flex items-center gap-1 text-xs text-emerald-300 font-bold">
                         <Wallet className="h-3 w-3" />
                         <span>ยอดใช้จ่ายรวม</span>
                       </div>
                       <div className="text-base font-black font-mono mt-0.5 truncate">
                         ฿{wrapped.totalSpentThb.toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-slate-300">{wrapped.expensesCount} รายการ</div>
+                      <div className="text-xs text-slate-300">{wrapped.expensesCount} รายการ</div>
                     </div>
 
                     <div className="p-3 rounded-2xl bg-white/8 border border-white/10">
-                      <div className="flex items-center gap-1 text-[10px] text-rose-300 font-bold">
+                      <div className="flex items-center gap-1 text-xs text-rose-300 font-bold">
                         <Utensils className="h-3 w-3" />
                         <span>ร้านแนะนำในแผน</span>
                       </div>
                       <div className="text-lg font-black font-mono mt-0.5">
                         {wrapped.foodStopsCount} ร้าน
                       </div>
-                      <div className="text-[10px] text-slate-300 truncate">
+                      <div className="text-xs text-slate-300 truncate">
                         {wrapped.topCategoryLabel || 'สายกิน & เที่ยว'}
                       </div>
                     </div>
@@ -510,7 +510,7 @@ export function GoshuinPassportModal({
                       <div className="flex items-center gap-2 min-w-0">
                         <Trophy className="h-4 w-4 text-amber-300 shrink-0" />
                         <div className="min-w-0">
-                          <span className="text-[10px] text-amber-200 font-bold block">
+                          <span className="text-xs text-amber-200 font-bold block">
                             👑 สายเปย์ประจำทริป (MVP)
                           </span>
                           <span className="text-xs font-black truncate block">

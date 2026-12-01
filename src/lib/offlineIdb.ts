@@ -101,3 +101,31 @@ export async function idbDeleteItem(
     }
   });
 }
+
+export async function clearAllOfflineStores(): Promise<void> {
+  if (typeof window === 'undefined' || typeof window.indexedDB === 'undefined') return;
+  try {
+    const db = await openOfflineDb();
+    if (db) {
+      await new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction([STORE_TRIP_CACHE, STORE_EXPENSE_QUEUE], 'readwrite');
+          tx.objectStore(STORE_TRIP_CACHE).clear();
+          tx.objectStore(STORE_EXPENSE_QUEUE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+      db.close();
+    }
+  } catch {}
+  dbPromise = null;
+
+  for (const dbName of [DB_NAME, 'TravelTrackerReceiptsDB']) {
+    try {
+      window.indexedDB.deleteDatabase(dbName);
+    } catch {}
+  }
+}

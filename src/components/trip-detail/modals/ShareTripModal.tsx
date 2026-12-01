@@ -1,17 +1,21 @@
 // src/components/trip-detail/modals/ShareTripModal.tsx
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Eye, Share2, X } from 'lucide-react';
+import { Check, Copy, Eye, RefreshCw, Share2, ShieldOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { copyToClipboard } from '@/lib/clipboard';
 import { syncTripMetadataToSupabase } from '@/lib/tripMetadata';
+import { generateSecureInviteCode } from '@/lib/inviteSecurity';
+import { supabase } from '@/lib/supabase';
 
 interface SharePrivacyState {
   hideDates?: boolean;
   hideHotels?: boolean;
   allowPublicReadOnly?: boolean;
+  inviteCode?: string;
+  inviteEnabled?: boolean;
 }
 
 interface ShareTripModalProps {
@@ -48,11 +52,46 @@ export const ShareTripModal = React.memo(function ShareTripModal({
   onCopyTripCode,
 }: ShareTripModalProps) {
   const [copiedReadOnly, setCopiedReadOnly] = useState(false);
+  const [rotatingInvite, setRotatingInvite] = useState(false);
+
+  const activeInviteCode = sharePrivacy.inviteCode || '';
+  const isInviteEnabled = sharePrivacy.inviteEnabled !== false;
+
+  const syncTripsInviteColumns = React.useCallback((patch: Partial<SharePrivacyState>) => {
+    try {
+      const tripsTable = supabase.from('trips') as any;
+      if (typeof tripsTable?.update === 'function') {
+        void Promise.resolve(
+          tripsTable
+            .update({
+              ...(patch.inviteCode !== undefined ? { invite_code: patch.inviteCode } : {}),
+              ...(patch.inviteEnabled !== undefined ? { invite_enabled: patch.inviteEnabled } : {}),
+            })
+            .eq('id', tripId)
+        ).catch(() => {});
+      }
+    } catch {}
+  }, [tripId]);
+
+  useEffect(() => {
+    if (!isOpen || !isOwner || !tripId) return;
+    if (!sharePrivacy.inviteCode) {
+      const freshCode = generateSecureInviteCode();
+      const next = { ...sharePrivacy, inviteCode: freshCode, inviteEnabled: true };
+      setSharePrivacy(next);
+      try {
+        localStorage.setItem(`travel_share_privacy_${tripId}`, JSON.stringify(next));
+      } catch {}
+      syncTripMetadataToSupabase(tripId, { sharePrivacy: next }).catch(() => {});
+      syncTripsInviteColumns({ inviteCode: freshCode, inviteEnabled: true });
+    }
+  }, [isOpen, isOwner, tripId, sharePrivacy, setSharePrivacy, syncTripsInviteColumns]);
 
   if (!isOpen || !isOwner || !mounted) return null;
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const readOnlyUrl = `${origin}/trips/${tripId}?view=readonly`;
+  const effectiveCode = activeInviteCode || tripId;
 
   const updatePrivacy = (patch: Partial<SharePrivacyState>) => {
     const next = { ...sharePrivacy, ...patch };
@@ -61,6 +100,26 @@ export const ShareTripModal = React.memo(function ShareTripModal({
       localStorage.setItem(`travel_share_privacy_${tripId}`, JSON.stringify(next));
     } catch {}
     syncTripMetadataToSupabase(tripId, { sharePrivacy: next }).catch(() => {});
+    if (patch.inviteCode !== undefined || patch.inviteEnabled !== undefined) {
+      syncTripsInviteColumns(patch);
+    }
+  };
+
+  const handleResetInviteCode = async () => {
+    setRotatingInvite(true);
+    try {
+      const fresh = generateSecureInviteCode();
+      updatePrivacy({ inviteCode: fresh, inviteEnabled: true });
+      toast.success('รีเซ็ตรหัสเชิญใหม่แล้ว รหัสเก่าจะไม่สามารถใช้เข้าร่วมได้อีก');
+    } finally {
+      setRotatingInvite(false);
+    }
+  };
+
+  const handleToggleInviteEnabled = () => {
+    const nextEnabled = !isInviteEnabled;
+    updatePrivacy({ inviteEnabled: nextEnabled });
+    toast.info(nextEnabled ? 'เปิดรับการเข้าร่วมด้วยรหัสเชิญแล้ว' : 'เพิกถอนรหัสเชิญชั่วคราวแล้ว');
   };
 
   const handleCopyReadOnlyLink = async () => {
@@ -92,7 +151,7 @@ export const ShareTripModal = React.memo(function ShareTripModal({
               <h2 className="text-base font-black text-slate-900 dark:text-white">
                 แชร์ทริปนี้ให้เพื่อน & ครอบครัว ✈️
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 ส่งชวนเข้ากลุ่มแก้ไขร่วมกัน หรือส่งลิงก์ดูแพลนอย่างเดียวไม่ต้องล็อกอิน
               </p>
             </div>
@@ -124,7 +183,7 @@ export const ShareTripModal = React.memo(function ShareTripModal({
                 <Eye className="h-3.5 w-3.5 text-[#0284c7] dark:text-[#4cd7f6]" />
                 <span>ลิงก์ดูแพลนอย่างเดียว (Read-Only ไม่ต้องล็อกอิน)</span>
               </label>
-              <label className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#1d4ed8] dark:text-[#4cd7f6] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8] dark:text-[#4cd7f6] cursor-pointer">
                 <span>{sharePrivacy.allowPublicReadOnly !== false ? 'เปิดใช้งาน' : 'ปิดอยู่'}</span>
                 <input
                   type="checkbox"
@@ -134,7 +193,7 @@ export const ShareTripModal = React.memo(function ShareTripModal({
                 />
               </label>
             </div>
-            <p className="text-[11px] text-[#475569] dark:text-[#94a3b8]">
+            <p className="text-xs text-[#475569] dark:text-[#94a3b8]">
               ส่งให้ที่บ้านหรือเพื่อนเปิดดูตารางเที่ยวได้ทันทีโดยไม่ต้องสมัครบัญชี (ซ่อนหน้าค่าใช้จ่ายอัตโนมัติ)
             </p>
             <div className="flex gap-2">
@@ -160,7 +219,7 @@ export const ShareTripModal = React.memo(function ShareTripModal({
               <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 🔗 ลิงก์ตรงเข้าหน้าทริป (สำหรับผู้ร่วมทริป)
               </label>
-              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
+              <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
                 ร่วมแก้ไข/หารบิล
               </span>
             </div>
@@ -208,23 +267,61 @@ export const ShareTripModal = React.memo(function ShareTripModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold mb-1 text-slate-800 dark:text-slate-200">
-              รหัสเชิญประจำทริป (Trip ID)
-            </label>
+          <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50/70 dark:bg-[#1a202c] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                รหัสเชิญเข้าร่วมทริปแบบปลอดภัย
+              </label>
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                isInviteEnabled
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60'
+                  : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60'
+              }`}>
+                {isInviteEnabled ? 'ใช้งานได้ (เริ่มต้นสิทธิ์ดูอย่างเดียว)' : 'ระงับการเชิญชั่วคราว'}
+              </span>
+            </div>
             <div className="flex gap-2">
               <input
                 type="text"
                 readOnly
-                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#1a202c] text-xs font-mono text-slate-900 dark:text-white select-all font-bold"
-                value={tripId}
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#0d131f] text-base font-mono text-slate-900 dark:text-white select-all font-bold"
+                value={isInviteEnabled ? effectiveCode : 'รหัสเชิญถูกระงับชั่วคราว'}
               />
               <button
                 type="button"
-                onClick={onCopyTripCode}
-                className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 dark:bg-[#1a202c] dark:hover:bg-[#24324a] text-blue-600 dark:text-blue-400 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer active:scale-95 min-h-[42px] touch-manipulation"
+                disabled={!isInviteEnabled}
+                onClick={async () => {
+                  const ok = await copyToClipboard(effectiveCode);
+                  if (ok) {
+                    onCopyTripCode();
+                  }
+                }}
+                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer active:scale-95 min-h-[44px] touch-manipulation"
               >
-                {copiedCode ? 'คัดลอกแล้ว' : 'คัดลอก'}
+                {copiedCode ? 'คัดลอกแล้ว' : 'คัดลอกรหัส'}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleResetInviteCode}
+                disabled={rotatingInvite}
+                className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] hover:border-blue-400 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 text-blue-500 ${rotatingInvite ? 'animate-spin' : ''}`} />
+                <span>รีเซ็ตรหัสเชิญใหม่</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleInviteEnabled}
+                className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                  isInviteEnabled
+                    ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
+                    : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
+                }`}
+              >
+                <ShieldOff className="h-3.5 w-3.5" />
+                <span>{isInviteEnabled ? 'เพิกถอนรหัสเชิญ' : 'เปิดใช้รหัสเชิญอีกครั้ง'}</span>
               </button>
             </div>
           </div>

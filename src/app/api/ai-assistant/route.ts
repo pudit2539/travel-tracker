@@ -8,7 +8,19 @@ const MAX_TRACKED_AI_IPS = 300;
 const aiIpBuckets = new Map<string, number[]>();
 
 const AI_DEDUP_TTL_MS = 60_000;
+const MAX_AI_DEDUP_ITEMS = 100;
 const aiDedupCache = new Map<string, { expiresAt: number; payload: any }>();
+
+function pruneAiDedupCache(nowMs: number = Date.now()): void {
+  for (const [k, v] of aiDedupCache.entries()) {
+    if (v.expiresAt <= nowMs) aiDedupCache.delete(k);
+  }
+  while (aiDedupCache.size >= MAX_AI_DEDUP_ITEMS) {
+    const oldest = aiDedupCache.keys().next().value;
+    if (oldest === undefined) break;
+    aiDedupCache.delete(oldest);
+  }
+}
 
 export function resetAiAssistantRateLimiterForTests(): void {
   aiIpBuckets.clear();
@@ -100,16 +112,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ...cachedAi.payload, deduplicated: true });
     }
 
-    const headerGeminiKey = req.headers.get('x-gemini-key')?.trim() || '';
-    const headerAnthropicKey = req.headers.get('x-anthropic-key')?.trim() || '';
-    const geminiKey =
-      (headerGeminiKey.length > 10 ? headerGeminiKey : '') ||
-      process.env.GEMINI_API_KEY?.trim() ||
-      '';
-    const anthropicKey =
-      (headerAnthropicKey.length > 10 ? headerAnthropicKey : '') ||
-      process.env.ANTHROPIC_API_KEY?.trim() ||
-      '';
+    const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
+    const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim() || '';
 
     const prompt = `You are a concise travel assistant for Japan.
 Target city/area: "${city || 'Osaka'}"
@@ -181,6 +185,7 @@ No other text.`;
               isFallback: false,
               data: { recommendations: parsed },
             };
+            pruneAiDedupCache();
             aiDedupCache.set(dedupKey, {
               expiresAt: Date.now() + AI_DEDUP_TTL_MS,
               payload,

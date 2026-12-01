@@ -315,18 +315,18 @@ export function detectStationElevatorAndLastTrain(
     if (/ลีมูซีน|limousine|ชานชาลาที่ 8|kix -> kyoto/.test(text)) {
       elevatorTip =
         'จุดขึ้นรถบัสลีมูซีน KIX ➔ Kyoto: ชั้น 1 หน้าอาคารผู้โดยสารขาเข้า Terminal 1 ชานชาลาที่ 8 (Bus Stop No. 8) จอดส่งที่สถานีเกียวโตฝั่ง Hachijo-guchi เดินทางราบเข้าโรงแรม Hotel The M\'s Kyoto ได้เลยใน 3 นาที';
-    } else if (/m's kyoto|ms kyoto|kyoto station|สถานีเกียวโต|haruka/.test(text)) {
+    } else if (/kyoto station|สถานีเกียวโต|haruka/.test(text)) {
       elevatorTip =
-        'ลิฟต์สถานี Kyoto (ฝั่งโรงแรม The M\'s Kyoto): ออกทาง Hachijo East Exit (八条東口) มีลิฟต์ลงชั้น 1 เดินทางราบ 5 นาทีถึงโรงแรม';
-    } else if (/musse|kawaramachi|คาวาระมาจิ|shijo|ชิโจ|gion-shijo/.test(text)) {
+        'ลิฟต์สถานี Kyoto: ออกทาง Hachijo East Exit (八条東口) มีลิฟต์ลงชั้น 1 สะดวกสำหรับกระเป๋าเดินทางใบใหญ่';
+    } else if (/kawaramachi|คาวาระมาจิ|shijo|ชิโจ|gion-shijo/.test(text)) {
       elevatorTip =
-        'ลิฟต์สถานี Kyoto-Kawaramachi (Hankyu): ใช้ลิฟต์ใหญ่ที่ทางออก Exit 3 (หน้า Takashimaya/Kotocross) หรือสถานี Karasuma Exit 12 มีลิฟต์ขึ้นระดับถนน';
-    } else if (/quintessa|shinsaibashi|ชินไซบาชิ|nagahoribashi/.test(text)) {
+        'ลิฟต์สถานี Kyoto-Kawaramachi (Hankyu): ใช้ลิฟต์ใหญ่ที่ทางออก Exit 3 หรือสถานี Karasuma Exit 12 มีลิฟต์ขึ้นระดับถนน';
+    } else if (/shinsaibashi|ชินไซบาชิ|nagahoribashi/.test(text)) {
       elevatorTip =
-        'ลิฟต์สถานี Shinsaibashi (ไปโรงแรม Quintessa): ลงทางเชื่อมใต้ดิน Crysta Nagahori มีลิฟต์ขึ้นระดับถนนที่ทางออก North 4 / North 5 เดินทางราบถึงหน้าโรงแรม';
-    } else if (/odysis|rinku|ริงกุ|kix|kansai airport/.test(text)) {
+        'ลิฟต์สถานี Shinsaibashi: ลงทางเชื่อมใต้ดิน Crysta Nagahori มีลิฟต์ขึ้นระดับถนนที่ทางออก North 4 / North 5';
+    } else if (/rinku|ริงกุ|kix|kansai airport/.test(text)) {
       elevatorTip =
-        'ลิฟต์สถานี Rinku-Town (ไปโรงแรม Odysis Suites): ออกประตูตรวจตั๋วชั้น 2 เดินตามทางเชื่อมในร่มเข้าตึก SiS Rinku Tower มีลิฟต์ขึ้นล็อบบี้โดยตรง ไม่ต้องยกกระเป๋าขึ้นลงบันได';
+        'ลิฟต์สถานี Rinku-Town: ออกประตูตรวจตั๋วชั้น 2 เดินตามทางเชื่อมในร่มมีลิฟต์โดยตรง ไม่ต้องยกกระเป๋าขึ้นลงบันได';
     } else if (/namba|นัมบะ/.test(text)) {
       elevatorTip =
         'ลิฟต์สถานี Namba: โซน Nankai ใช้ลิฟต์โถงกลางชั้น 1F–3F, โซน Metro Midosuji ใช้ลิฟต์ที่ทางออก Exit 15B หรือ Exit 5';

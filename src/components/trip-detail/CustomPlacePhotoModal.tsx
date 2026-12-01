@@ -213,12 +213,12 @@ export function CustomPlacePhotoModal({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
                 <Camera className="h-3.5 w-3.5" />
                 <span>Place Photo Studio</span>
               </span>
               {tripId && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/50">
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/50">
                   <Cloud className="h-2.5 w-2.5" />
                   <span>ซิงก์ข้ามอุปกรณ์อัตโนมัติ</span>
                 </span>
@@ -261,7 +261,7 @@ export function CustomPlacePhotoModal({
             </div>
           )}
           <div className="absolute top-2.5 left-2.5">
-            <span className="px-2.5 py-1 rounded-xl text-[10px] font-black bg-black/65 text-white backdrop-blur-md border border-white/15 inline-flex items-center gap-1">
+            <span className="px-2.5 py-1 rounded-xl text-xs font-black bg-black/65 text-white backdrop-blur-md border border-white/15 inline-flex items-center gap-1">
               <Sparkles className="h-3 w-3 text-amber-300" />
               <span>{previewUrl ? 'ตัวอย่างรูปที่คุณเลือก' : 'รูปอัตโนมัติปัจจุบัน (Google Maps / HD)'}</span>
             </span>
@@ -275,7 +275,7 @@ export function CustomPlacePhotoModal({
               <Search className="h-3.5 w-3.5 text-blue-500" />
               <span>เลือกรูปถ่ายสถานที่จริงจาก Google Maps (สูงสุด 5 มุม)</span>
             </span>
-            <span className="text-[10px] font-semibold text-slate-400">Google Maps</span>
+            <span className="text-xs font-semibold text-slate-400">Google Maps</span>
           </div>
 
           <form onSubmit={handleSearchGooglePhotos} className="flex items-center gap-2">
@@ -283,8 +283,8 @@ export function CustomPlacePhotoModal({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="พิมพ์ชื่อโรงแรม / สถานที่เที่ยว เช่น Quintessa Hotel Osaka..."
-              className="flex-1 min-w-0 px-3 py-2 sm:py-1.5 rounded-xl text-base sm:text-xs bg-white dark:bg-[#0d131f] border border-slate-200 dark:border-[#24324a] text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+              placeholder="พิมพ์ชื่อสถานที่หรือโรงแรม เช่น Kiyomizu-dera..."
+              className="flex-1 min-w-0 px-3 py-2 sm:py-1.5 rounded-xl text-base bg-white dark:bg-[#0d131f] border border-slate-200 dark:border-[#24324a] text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
             />
             <button
               type="submit"
@@ -326,7 +326,7 @@ export function CustomPlacePhotoModal({
                       alt={cand.placeName || `Option ${i + 1}`}
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute bottom-0.5 right-1 text-[9px] font-black px-1 rounded bg-black/65 text-white">
+                    <span className="absolute bottom-0.5 right-1 text-xs font-black px-1 rounded bg-black/65 text-white">
                       #{i + 1}
                     </span>
                   </button>
@@ -334,7 +334,7 @@ export function CustomPlacePhotoModal({
               })}
             </div>
           ) : (
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               พิมพ์ชื่อสถานที่ภาษาอังกฤษหรือชื่อโรงแรมด้านบนแล้วกด &ldquo;ค้นหา&rdquo; เพื่อดูรูปจาก Google Maps
             </p>
           )}
@@ -358,7 +358,7 @@ export function CustomPlacePhotoModal({
           >
             <Upload className="h-4 w-4 text-blue-500" />
             <span className="text-xs font-black">อัปโหลดไฟล์ PNG / JPG</span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               เลือกรูปที่แคปไว้จากคอม / มือถือ / iPad
             </span>
           </button>
@@ -366,7 +366,7 @@ export function CustomPlacePhotoModal({
           <div className="flex flex-col items-center justify-center gap-1 p-3 rounded-2xl border-2 border-dashed border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 text-center">
             <ClipboardPaste className="h-4 w-4 text-emerald-500" />
             <span className="text-xs font-black">กด Ctrl+V วางรูปที่แคปมา</span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               แคปหน้าจอจาก Google Maps แล้วกดวางได้ทันที
             </span>
           </div>
@@ -414,7 +414,7 @@ export function CustomPlacePhotoModal({
               <span>รีเซ็ตเป็นรูปอัตโนมัติ</span>
             </button>
           ) : (
-            <span className="text-[11px] text-slate-400">
+            <span className="text-xs text-slate-400">
               ซิงก์รูปที่บันทึกให้เห็นตรงกันทุกอุปกรณ์อัตโนมัติ
             </span>
           )}
@@ -505,7 +505,7 @@ export function PlacePhotoLightboxModal({
         <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3 border-b border-white/10">
           <div className="min-w-0 text-left">
             {tagLabel && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300">
                 <span>{emoji || '📍'}</span>
                 <span>
                   {tagLabel}

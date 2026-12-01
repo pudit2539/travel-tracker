@@ -532,10 +532,10 @@ function LiveTripCard({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563eb] dark:bg-[#4cd7f6] opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-[#2563eb] dark:bg-[#4cd7f6]" />
             </span>
-            <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider text-[#1e3a8a] dark:text-[#4cd7f6]">
+            <span className="text-xs sm:text-xs font-mono font-bold uppercase tracking-wider text-[#1e3a8a] dark:text-[#4cd7f6]">
               🇯🇵 LIVE COMPANION • เวลาญี่ปุ่น {destinationTimeString}
             </span>
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/90 dark:bg-[#080e19]/80 text-[#1d4ed8] dark:text-[#7bd0ff] border border-[#bfdbfe] dark:border-[#4cd7f6]/25">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/90 dark:bg-[#080e19]/80 text-[#1d4ed8] dark:text-[#7bd0ff] border border-[#bfdbfe] dark:border-[#4cd7f6]/25">
               {cityTheme.badgeText}
             </span>
           </div>
@@ -546,25 +546,25 @@ function LiveTripCard({
                 <button
                   type="button"
                   onClick={() => onOpenPassport('passport')}
-                  className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/90 hover:bg-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 cursor-pointer transition-colors"
+                  className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/90 hover:bg-white dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 cursor-pointer transition-colors"
                   title="เปิดสมุดสะสมตราปั๊ม Goshuin Passport"
                 >
                   ⛩️ เช็คอินแล้ว {visitedCount}/{activeDayActivities.length} จุด ({progressPct}%)
                 </button>
               ) : (
-                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/90 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/90 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
                   ⛩️ เช็คอินแล้ว {visitedCount}/{activeDayActivities.length} จุด ({progressPct}%)
                 </span>
               )
             )}
-            <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-[#080e19]/80 text-[#334155] dark:text-[#c3c6d7] border border-[#cbd5e1] dark:border-[#24324a] max-w-[140px] truncate">
+            <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-[#080e19]/80 text-[#334155] dark:text-[#c3c6d7] border border-[#cbd5e1] dark:border-[#24324a] max-w-[140px] truncate">
               {activeDayLabel}
             </span>
             <button
               type="button"
               onClick={() => setShowCompanionDrawer((v) => !v)}
               aria-expanded={showCompanionDrawer}
-              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border transition-colors cursor-pointer ${
+              className={`text-xs font-bold px-2.5 py-0.5 rounded-full border transition-colors cursor-pointer ${
                 showCompanionDrawer || gpsActive || simulatingWalk
                   ? 'bg-[#2563eb] text-white border-[#2563eb]'
                   : 'bg-white/90 dark:bg-[#080e19]/80 text-[#1d4ed8] dark:text-[#4cd7f6] border-[#bfdbfe] dark:border-[#4cd7f6]/30 hover:bg-[#dbeafe] dark:hover:bg-[#1a202c]'
@@ -586,7 +586,7 @@ function LiveTripCard({
               />
             </div>
             {(simulatingWalk || (gpsActive && gpsMetrics)) && (
-              <div className="flex items-center justify-between text-[10px] text-[#0284c7] dark:text-[#4cd7f6] font-bold">
+              <div className="flex items-center justify-between text-xs text-[#0284c7] dark:text-[#4cd7f6] font-bold">
                 <span>
                   {simulatingWalk
                     ? `🚶 กำลังจำลองเดินไป "${getActivityTitle(nextUpActivity)}" (${simProgressPct}%)`
@@ -701,7 +701,7 @@ function LiveTripCard({
             <button
               type="button"
               onClick={handleToggleCompanionStyle}
-              className="-mt-2 relative z-10 px-2 py-0.5 rounded-full bg-[#1e3a8a] dark:bg-[#2563eb] text-[9px] font-bold text-white border border-white/25 shadow-xs whitespace-nowrap cursor-pointer"
+              className="-mt-2 relative z-10 px-2 py-0.5 rounded-full bg-[#1e3a8a] dark:bg-[#2563eb] text-xs font-bold text-white border border-white/25 shadow-xs whitespace-nowrap cursor-pointer"
               title="แตะเพื่อสลับตัวละคร"
             >
               {companionStyle === 'feminine' ? '👧 สาวคาวาอี้' : '👦 หนุ่มนักสำรวจ'}
@@ -711,7 +711,7 @@ function LiveTripCard({
           {/* Companion Speech & Controls */}
           <div className="flex-1 min-w-0 space-y-1.5 text-left">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-bold text-[#1e3a8a] dark:text-[#7bd0ff] flex items-center gap-1">
+              <span className="text-xs sm:text-xs font-bold text-[#1e3a8a] dark:text-[#7bd0ff] flex items-center gap-1">
                 <Sparkles className="h-3 w-3 text-[#2563eb] dark:text-[#4cd7f6] shrink-0" />
                 <span className="truncate">{cityTheme.accessoryLabel}</span>
               </span>
@@ -719,7 +719,7 @@ function LiveTripCard({
                 <button
                   type="button"
                   onClick={() => handleSpeakCheer('th-TH')}
-                  className="px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#161c27] hover:bg-[#dbeafe] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#24324a] text-[10px] font-bold text-[#1d4ed8] dark:text-[#b4c5ff] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#161c27] hover:bg-[#dbeafe] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#24324a] text-xs font-bold text-[#1d4ed8] dark:text-[#b4c5ff] inline-flex items-center gap-1 cursor-pointer"
                   title="ฟังเสียงพูดภาษาไทย"
                 >
                   <Volume2 className="h-2.5 w-2.5 text-[#2563eb] dark:text-[#4cd7f6]" />
@@ -728,7 +728,7 @@ function LiveTripCard({
                 <button
                   type="button"
                   onClick={() => handleSpeakCheer('ja-JP')}
-                  className="px-2 py-0.5 rounded-full bg-[#e0f2fe] dark:bg-[#161c27] hover:bg-[#bae6fd] dark:hover:bg-[#242a36] border border-[#bae6fd] dark:border-[#4cd7f6]/25 text-[10px] font-bold text-[#0369a1] dark:text-[#4cd7f6] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-0.5 rounded-full bg-[#e0f2fe] dark:bg-[#161c27] hover:bg-[#bae6fd] dark:hover:bg-[#242a36] border border-[#bae6fd] dark:border-[#4cd7f6]/25 text-xs font-bold text-[#0369a1] dark:text-[#4cd7f6] inline-flex items-center gap-1 cursor-pointer"
                   title="ฟังเสียงพากย์ภาษาญี่ปุ่น"
                 >
                   <Volume2 className="h-2.5 w-2.5 text-[#0284c7] dark:text-[#4cd7f6]" />
@@ -737,9 +737,9 @@ function LiveTripCard({
               </div>
             </div>
 
-            <p className="text-[11px] sm:text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] leading-snug">
+            <p className="text-xs sm:text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] leading-snug">
               &ldquo;{cityTheme.cheerTh}&rdquo;
-              <span className="block text-[10px] font-normal text-[#475569] dark:text-[#94a3b8] mt-0.5">
+              <span className="block text-xs font-normal text-[#475569] dark:text-[#94a3b8] mt-0.5">
                 {cityTheme.cheerJa}
               </span>
             </p>
@@ -754,7 +754,7 @@ function LiveTripCard({
                   <button
                     type="button"
                     onClick={() => onOpenPassport?.('wrapped')}
-                    className="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800 text-[10px] font-black cursor-pointer hover:bg-amber-200/80 transition-colors"
+                    className="px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800 text-xs font-black cursor-pointer hover:bg-amber-200/80 transition-colors"
                   >
                     🎉 เก็บครบ 100% แล้ว! ดูการ์ด Trip Wrapped
                   </button>
@@ -763,7 +763,7 @@ function LiveTripCard({
                   <button
                     type="button"
                     onClick={onToggleRainyDay}
-                    className="px-2 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-300/80 dark:border-sky-800 text-[10px] font-black cursor-pointer"
+                    className="px-2 py-0.5 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-300/80 dark:border-sky-800 text-xs font-black cursor-pointer"
                   >
                     ☔ โหมดวันฝนตกเปิดอยู่ · ดู Plan B ในร่ม
                   </button>
@@ -772,7 +772,7 @@ function LiveTripCard({
                   <button
                     type="button"
                     onClick={() => onOpenPassport('passport')}
-                    className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#161c27] hover:bg-[#dbeafe] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-[10px] font-bold text-[#1d4ed8] dark:text-[#7bd0ff] cursor-pointer transition-colors"
+                    className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#161c27] hover:bg-[#dbeafe] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-xs font-bold text-[#1d4ed8] dark:text-[#7bd0ff] cursor-pointer transition-colors"
                   >
                     ⛩️ สมุดตราปั๊ม & Wrapped
                   </button>
@@ -785,7 +785,7 @@ function LiveTripCard({
                     <button
                       type="button"
                       onClick={onOpenDiningDecision}
-                      className="px-2 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 text-[10px] font-bold text-rose-700 dark:text-rose-300 cursor-pointer hover:bg-rose-100 transition-colors"
+                      className="px-2 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 text-xs font-bold text-rose-700 dark:text-rose-300 cursor-pointer hover:bg-rose-100 transition-colors"
                     >
                       🍜 ใกล้เวลามื้ออาหาร! กดสุ่มร้านเด็ดเลย
                     </button>
@@ -797,14 +797,14 @@ function LiveTripCard({
             {/* Bought Shopping Props Carried by Companion */}
             {shoppingProps.length > 0 && (
               <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                <span className="text-[10px] font-bold text-[#A21CAF] dark:text-fuchsia-300 flex items-center gap-1">
+                <span className="text-xs font-bold text-[#A21CAF] dark:text-fuchsia-300 flex items-center gap-1">
                   <ShoppingBag className="h-3 w-3" />
                   <span>ถือของที่ช้อปแล้ว:</span>
                 </span>
                 {shoppingProps.map((prop) => (
                   <span
                     key={prop.category}
-                    className="px-2 py-0.5 rounded-md bg-fuchsia-500/10 dark:bg-fuchsia-500/20 border border-fuchsia-400/30 text-[10px] font-bold text-[#86198F] dark:text-fuchsia-200"
+                    className="px-2 py-0.5 rounded-md bg-fuchsia-500/10 dark:bg-fuchsia-500/20 border border-fuchsia-400/30 text-xs font-bold text-[#86198F] dark:text-fuchsia-200"
                   >
                     {prop.emoji} {prop.propLabel}
                   </span>
@@ -820,7 +820,7 @@ function LiveTripCard({
                   setSimulatingWalk(false);
                   setGpsActive((v) => !v);
                 }}
-                className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 border cursor-pointer transition-all ${
+                className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 border cursor-pointer transition-all ${
                   gpsActive
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
                     : 'bg-[#f8fafd] dark:bg-[#161c27] hover:bg-[#eff6ff] dark:hover:bg-[#242a36] text-[#334155] dark:text-[#c3c6d7] border-[#cbd5e1] dark:border-[#24324a]'
@@ -841,7 +841,7 @@ function LiveTripCard({
                     setSimulatingWalk(true);
                   }
                 }}
-                className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 border cursor-pointer transition-all ${
+                className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 border cursor-pointer transition-all ${
                   simulatingWalk
                     ? 'bg-[#0284c7] text-white border-[#0284c7]'
                     : 'bg-[#f8fafd] dark:bg-[#161c27] hover:bg-[#eff6ff] dark:hover:bg-[#242a36] text-[#334155] dark:text-[#c3c6d7] border-[#cbd5e1] dark:border-[#24324a]'
@@ -851,7 +851,7 @@ function LiveTripCard({
                 <span>{simulatingWalk ? `หยุดจำลอง (${simProgressPct}%)` : 'จำลองเดินเที่ยว'}</span>
               </button>
 
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f1f5f9] dark:bg-[#080e19] border border-[#cbd5e1] dark:border-[#24324a] text-[10px] text-[#475569] dark:text-[#94a3b8]">
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f1f5f9] dark:bg-[#080e19] border border-[#cbd5e1] dark:border-[#24324a] text-xs text-[#475569] dark:text-[#94a3b8]">
                 <Shield className="h-3 w-3 text-[#2563eb] dark:text-[#4cd7f6] shrink-0" />
                 <span>แชร์พิกัด:</span>
                 <select
@@ -885,7 +885,7 @@ function LiveTripCard({
               <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
-                    className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full shadow-2xs ${
+                    className={`text-xs font-mono font-bold uppercase px-2.5 py-0.5 rounded-full shadow-2xs ${
                       isCheckedIn
                         ? 'bg-emerald-600 text-white'
                         : 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-white'
@@ -894,7 +894,7 @@ function LiveTripCard({
                     {isCheckedIn ? 'ครบทุกจุดในวันนี้แล้ว ✓' : 'NEXT UP • จุดหมายถัดไป'}
                   </span>
                   {getActivityTime(nextUpActivity) && (
-                    <span className="text-[11px] font-mono font-bold text-[#0284c7] dark:text-[#4cd7f6] flex items-center gap-1">
+                    <span className="text-xs font-mono font-bold text-[#0284c7] dark:text-[#4cd7f6] flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       <span>{getActivityTime(nextUpActivity)}</span>
                     </span>
@@ -972,9 +972,9 @@ function LiveTripCard({
         {showStampAnimation && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60 backdrop-blur-xs rounded-3xl animate-in zoom-in-50 duration-300 pointer-events-none">
             <div className="w-24 h-24 rounded-full border-4 border-dashed border-rose-500 bg-rose-600/20 flex flex-col items-center justify-center text-rose-400 rotate-[-15deg] shadow-2xl scale-125">
-              <span className="text-[10px] font-black tracking-widest uppercase">EKI STAMP</span>
+              <span className="text-xs font-black tracking-widest uppercase">EKI STAMP</span>
               <span className="text-3xl font-black">来訪</span>
-              <span className="text-[9px] font-bold font-mono">VISITED 2026</span>
+              <span className="text-xs font-bold font-mono">VISITED 2026</span>
             </div>
           </div>
         )}

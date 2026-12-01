@@ -410,11 +410,11 @@ export function FlightBoardingPassCard({
               <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                 ตั๋วเครื่องบิน & Boarding Pass ✈️
               </span>
-              <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
+              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50">
                 {flights.length > 0 ? `${flights.length} เที่ยวบิน` : 'ยังไม่มีตั๋วบิน'}
               </span>
             </div>
-            <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+            <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
               {flights.length > 0 
                 ? flights.map((f) => `${f.airline} (${f.originCode}➔${f.destCode})`).join(' • ')
                 : 'บันทึกเที่ยวบินขาไป-กลับ, เลขที่นั่ง, เกท และเชื่อมกับรายจ่าย'}
@@ -429,7 +429,7 @@ export function FlightBoardingPassCard({
               e.stopPropagation();
               handleOpenAdd();
             }}
-            className="px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-xs hover:scale-105 active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs hover:scale-105 active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">เพิ่มตั๋วบิน</span>
@@ -455,7 +455,7 @@ export function FlightBoardingPassCard({
                 {totalFlightCost.toLocaleString(undefined, { maximumFractionDigits: 0 })} {tripCurrency}
               </span>
               {tripCurrency !== 'THB' && totalFlightCost > 0 && (
-                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 font-mono">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono">
                   (≈ ฿{Math.round(convertToThb(totalFlightCost, tripCurrency, fxRate)).toLocaleString()} THB)
                 </span>
               )}
@@ -464,7 +464,7 @@ export function FlightBoardingPassCard({
             <button
               type="button"
               onClick={handleOpenAdd}
-              className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer ml-auto"
+              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer ml-auto"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>เพิ่มเที่ยวบินอีกไฟลต์</span>
@@ -478,7 +478,7 @@ export function FlightBoardingPassCard({
               <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
                 ยังไม่มีตั๋วเครื่องบินในทริปนี้
               </h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto font-medium">
                 กรอกข้อมูลเที่ยวบิน (เช่น ขาไป / ขากลับ), เลขที่นั่ง, และเกท พร้อมบันทึกเป็นรายจ่ายอัตโนมัติ
               </p>
               <button
@@ -500,12 +500,12 @@ export function FlightBoardingPassCard({
                     className="relative rounded-3xl bg-white dark:bg-[#0d131f] border border-slate-200/90 dark:border-[#24324a] shadow-xl overflow-hidden flex flex-col justify-between group"
                   >
                     {/* Notice Ribbon */}
-                    <div className="px-4 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/70 dark:border-amber-900/40 flex items-center justify-between text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                    <div className="px-4 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/70 dark:border-amber-900/40 flex items-center justify-between text-xs font-bold text-amber-800 dark:text-amber-300">
                       <span className="flex items-center gap-1.5">
                         <span>✈️</span>
                         <span>เที่ยวบินที่ {idx + 1} • Gate {flight.gate || '-'}</span>
                       </span>
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-mono">
+                      <span className="text-xs text-amber-600 dark:text-amber-400 font-mono">
                         Seat {flight.seat || '-'}
                       </span>
                     </div>
@@ -544,13 +544,13 @@ export function FlightBoardingPassCard({
                           <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
                             {flight.originCode}
                           </div>
-                          <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                          <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                             {flight.originCity}
                           </div>
                         </div>
 
                         <div className="flex-1 px-3 flex flex-col items-center">
-                          <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 mb-1">
+                          <span className="text-xs font-black text-blue-600 dark:text-blue-400 mb-1">
                             {flight.departureDate || 'Direct'}
                           </span>
                           <div className="w-full flex items-center gap-1">
@@ -558,7 +558,7 @@ export function FlightBoardingPassCard({
                             <Plane className="h-4 w-4 text-blue-600 dark:text-blue-400 rotate-90" />
                             <div className="h-0.5 flex-1 bg-slate-200 dark:bg-slate-700" />
                           </div>
-                          <span className="text-[10px] font-mono text-slate-400 mt-1">
+                          <span className="text-xs font-mono text-slate-400 mt-1">
                             Boarding {flight.boardingTime || '-'}
                           </span>
                         </div>
@@ -567,7 +567,7 @@ export function FlightBoardingPassCard({
                           <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
                             {flight.destCode}
                           </div>
-                          <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                          <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
                             {flight.destCity}
                           </div>
                         </div>
@@ -583,26 +583,26 @@ export function FlightBoardingPassCard({
                       {/* Metadata Grid */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                         <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200/70 dark:border-[#24324a]">
-                          <span className="text-[9px] uppercase font-bold text-slate-400 block">Terminal</span>
+                          <span className="text-xs uppercase font-bold text-slate-400 block">Terminal</span>
                           <span className="font-mono font-black text-slate-800 dark:text-white text-xs">{flight.terminal || '-'}</span>
                         </div>
                         <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200/70 dark:border-[#24324a]">
-                          <span className="text-[9px] uppercase font-bold text-slate-400 block">Gate</span>
+                          <span className="text-xs uppercase font-bold text-slate-400 block">Gate</span>
                           <span className="font-mono font-black text-blue-600 dark:text-blue-400 text-xs">{flight.gate || '-'}</span>
                         </div>
                         <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200/70 dark:border-[#24324a]">
-                          <span className="text-[9px] uppercase font-bold text-slate-400 block">Seat</span>
+                          <span className="text-xs uppercase font-bold text-slate-400 block">Seat</span>
                           <span className="font-mono font-black text-indigo-600 dark:text-indigo-400 text-xs">{flight.seat || '-'}</span>
                         </div>
                         <div className="p-2 rounded-xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200/70 dark:border-[#24324a]">
-                          <span className="text-[9px] uppercase font-bold text-slate-400 block">Dep Time</span>
+                          <span className="text-xs uppercase font-bold text-slate-400 block">Dep Time</span>
                           <span className="font-mono font-black text-slate-800 dark:text-white text-xs">{flight.departureTime || '-'}</span>
                         </div>
                       </div>
 
                       {/* Booking Reference No. if available */}
                       {flight.bookingRef && (
-                        <div className="flex items-center justify-between gap-1 p-2 rounded-xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 text-[11px]">
+                        <div className="flex items-center justify-between gap-1 p-2 rounded-xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 text-xs">
                           <div className="min-w-0 flex items-center gap-1 text-slate-700 dark:text-slate-300 font-mono truncate">
                             <BookmarkCheck className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                             <span className="truncate selectable-text">Ref: {flight.bookingRef}</span>
@@ -610,7 +610,7 @@ export function FlightBoardingPassCard({
                           <button
                             type="button"
                             onClick={() => handleCopyRef(flight.id, flight.bookingRef!)}
-                            className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#161c27] text-[10px] font-bold text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shadow-2xs hover:bg-blue-50 transition-colors shrink-0 cursor-pointer flex items-center gap-1"
+                            className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#161c27] text-xs font-bold text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shadow-2xs hover:bg-blue-50 transition-colors shrink-0 cursor-pointer flex items-center gap-1"
                           >
                             {copiedId === flight.id ? (
                               <>
@@ -637,7 +637,7 @@ export function FlightBoardingPassCard({
                             />
                           ))}
                         </div>
-                        <span className="text-[8px] font-mono text-slate-400 mt-1 tracking-widest">
+                        <span className="text-xs font-mono text-slate-400 mt-1 tracking-widest">
                           ELECTRONIC BOARDING PASS
                         </span>
                       </div>
@@ -648,7 +648,7 @@ export function FlightBoardingPassCard({
                           <button
                             type="button"
                             onClick={() => handleTogglePayment(flight)}
-                            className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
                               flight.paymentStatus === 'unpaid'
                                 ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40'
                                 : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
@@ -673,7 +673,7 @@ export function FlightBoardingPassCard({
                               {flight.price ? `${flight.price.toLocaleString()} ${flight.currency || tripCurrency}` : 'ไม่ระบุราคา'}
                             </span>
                             {flight.price && (flight.currency || tripCurrency) !== 'THB' && (
-                              <span className="block text-[9px] text-slate-400 font-mono">
+                              <span className="block text-xs text-slate-400 font-mono">
                                 ≈ ฿{Math.round(convertToThb(flight.price, flight.currency || tripCurrency, fxRate)).toLocaleString()} THB
                               </span>
                             )}
@@ -686,7 +686,7 @@ export function FlightBoardingPassCard({
                             href={`https://www.google.com/search?q=${encodeURIComponent((flight.airline || '') + ' ' + (flight.flightNo || '') + ' check in online')}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex-1 py-1.5 px-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#1a202c] hover:border-blue-400 text-slate-700 dark:text-slate-300 hover:text-blue-600 text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1 shadow-2xs"
+                            className="flex-1 py-1.5 px-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#1a202c] hover:border-blue-400 text-slate-700 dark:text-slate-300 hover:text-blue-600 text-xs font-bold transition-all text-center flex items-center justify-center gap-1 shadow-2xs"
                           >
                             <Plane className="h-3 w-3 text-blue-500" />
                             <span>เช็คอินออนไลน์</span>
@@ -694,14 +694,14 @@ export function FlightBoardingPassCard({
                           </a>
 
                           {hasExpense ? (
-                            <span className="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold flex items-center gap-1">
+                            <span className="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold flex items-center gap-1">
                               <CheckCircle2 className="h-3 w-3 text-emerald-500" /> บันทึกแล้ว
                             </span>
                           ) : flight.price && flight.price > 0 ? (
                             <button
                               type="button"
                               onClick={() => handleCreateExpenseForFlight(flight)}
-                              className="py-1.5 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-xs hover:scale-102 active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
+                              className="py-1.5 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs hover:scale-102 active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
                               title="บันทึกราคาตั๋วบินนี้ลงในแท็บรายจ่าย"
                             >
                               <Receipt className="h-3 w-3" />
@@ -733,7 +733,7 @@ export function FlightBoardingPassCard({
                   <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                     {editingFlight ? 'แก้ไขข้อมูลเที่ยวบิน ✈️' : 'เพิ่มเที่ยวบินใหม่ ✈️'}
                   </h3>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                     บันทึกตั๋วบิน เลขไฟลต์ เกท ที่นั่ง และเชื่อมต่อกับรายจ่ายอัตโนมัติ
                   </p>
                 </div>
@@ -983,7 +983,7 @@ export function FlightBoardingPassCard({
                       <span>⏳ จ่ายทีหลัง / ยังไม่ตัดบัตร</span>
                     </button>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1">
+                  <p className="text-xs text-slate-400 mt-1">
                     กรณีจองผ่านเอเจนต์ที่ยังไม่ตัดเงิน หรือจองรอชำระภายหลัง
                   </p>
                 </div>
@@ -1003,7 +1003,7 @@ export function FlightBoardingPassCard({
                       className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#1a202c] text-xs font-mono font-bold text-slate-900 dark:text-white outline-none focus:border-blue-500"
                     />
                     {formPrice && parseFloat(formPrice) > 0 && formCurrency !== 'THB' && (
-                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-mono mt-0.5 block font-bold">
+                      <span className="text-xs text-blue-600 dark:text-blue-400 font-mono mt-0.5 block font-bold">
                         ≈ ฿{Math.round(convertToThb(parseFloat(formPrice), formCurrency, fxRate)).toLocaleString()} THB
                       </span>
                     )}
@@ -1053,7 +1053,7 @@ export function FlightBoardingPassCard({
                     />
                     <label htmlFor="autoFlightExpense" className="text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
                       <span className="font-bold block">⚡ บันทึกเป็นรายจ่ายลงในแท็บ &ldquo;รายการ&rdquo; ทันที</span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
                         ระบบจะสร้างรายการค่าตั๋วเครื่องบินในหมวด ✈️ เดินทาง ให้อัตโนมัติ ไม่ต้องกรอกซ้ำ
                       </span>
                     </label>

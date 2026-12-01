@@ -193,7 +193,7 @@ export default function PocketMoneyWidget({
           <div>
             <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
               <span>กระเป๋าเงิน & ช่องทางชำระเงิน</span>
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300">
+              <span className="inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300">
                 {isWalletExpanded ? (
                   <>ย่อเก็บ <ChevronUp className="h-3 w-3" /></>
                 ) : (
@@ -202,7 +202,7 @@ export default function PocketMoneyWidget({
               </span>
             </h3>
             {!isWalletExpanded && (
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-[11px] font-bold">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-xs font-bold">
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border ${
                   isCashLow
                     ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
@@ -227,7 +227,7 @@ export default function PocketMoneyWidget({
           <button
             type="button"
             onClick={() => setShowAddTravelCardModal(true)}
-            className="py-1.5 px-2.5 sm:px-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-600 hover:text-white text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+            className="py-1.5 px-2.5 sm:px-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-600 hover:text-white text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/60 font-bold text-xs flex items-center gap-1 cursor-pointer transition-all active:scale-95"
           >
             <Plus className="h-3 w-3" />
             <span>แลก Travel Card</span>
@@ -236,7 +236,7 @@ export default function PocketMoneyWidget({
           <button
             type="button"
             onClick={() => setShowAddCashModal(true)}
-            className="py-1.5 px-2.5 sm:px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+            className="py-1.5 px-2.5 sm:px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-bold text-xs flex items-center gap-1 cursor-pointer transition-all active:scale-95"
           >
             <Plus className="h-3 w-3" />
             <span>กดตู้ ATM</span>
@@ -265,7 +265,7 @@ export default function PocketMoneyWidget({
                   setIsEditingCash(!isEditingCash);
                   setIsEditingTravelCard(false);
                 }}
-                className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline flex items-center gap-0.5 cursor-pointer px-1 py-0.5 rounded-md hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40"
+                className="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline flex items-center gap-0.5 cursor-pointer px-1 py-0.5 rounded-md hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40"
               >
                 <Edit2 className="h-3 w-3" />
                 <span>ตั้งงบ</span>
@@ -277,20 +277,20 @@ export default function PocketMoneyWidget({
             const disp = resolveDisplayCurrency(remainingCash, currency, fxRate, currencyView);
             return (
               <div>
-                <div className="text-[10px] font-bold text-emerald-700/80 dark:text-emerald-300/70 mb-0.5">
+                <div className="text-xs font-bold text-emerald-700/80 dark:text-emerald-300/70 mb-0.5">
                   ยอดเงินสดคงเหลือ ({disp.primaryCurrency})
                 </div>
                 <div className="text-xl sm:text-2xl font-black font-mono text-emerald-950 dark:text-emerald-100 leading-tight">
                   {disp.primarySymbol}<AnimatedNumber value={disp.primaryAmount} />
                 </div>
-                <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300/80 mt-0.5">
+                <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300/80 mt-0.5">
                   ≈ {disp.secondarySymbol}<AnimatedNumber value={disp.secondaryAmount} /> {disp.secondaryCurrency} คงเหลือ
                 </div>
               </div>
             );
           })()}
 
-          <div className="text-[10px] text-emerald-800/80 dark:text-emerald-300/60 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/30 flex justify-between">
+          <div className="text-xs text-emerald-800/80 dark:text-emerald-300/60 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/30 flex justify-between">
             <span>พกมา: ¥{startingCash.toLocaleString()}</span>
             <span>จ่ายไป: ¥{cashSpent.toLocaleString()}</span>
           </div>
@@ -307,7 +307,7 @@ export default function PocketMoneyWidget({
               <span>💳 บัตร Travel Card</span>
             </span>
             <div className="flex items-center gap-1.5">
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-blue-100/80 dark:bg-blue-900/60 text-blue-700 dark:text-blue-200">
+              <span className="text-xs font-bold px-1.5 py-0.5 rounded-md bg-blue-100/80 dark:bg-blue-900/60 text-blue-700 dark:text-blue-200">
                 YouTrip / Planet
               </span>
               <button
@@ -316,7 +316,7 @@ export default function PocketMoneyWidget({
                   setIsEditingTravelCard(!isEditingTravelCard);
                   setIsEditingCash(false);
                 }}
-                className="text-[10px] font-bold text-blue-700 dark:text-blue-300 hover:underline flex items-center gap-0.5 cursor-pointer px-1 py-0.5 rounded-md hover:bg-blue-100/60 dark:hover:bg-blue-900/40 transition-colors"
+                className="text-xs font-bold text-blue-700 dark:text-blue-300 hover:underline flex items-center gap-0.5 cursor-pointer px-1 py-0.5 rounded-md hover:bg-blue-100/60 dark:hover:bg-blue-900/40 transition-colors"
                 title="ตั้งยอดเงินที่แลกไว้ในบัตร"
               >
                 <Edit2 className="h-3 w-3" />
@@ -330,13 +330,13 @@ export default function PocketMoneyWidget({
             const disp = resolveDisplayCurrency(targetVal, currency, fxRate, currencyView);
             return (
               <div>
-                <div className="text-[10px] font-bold text-blue-700/80 dark:text-blue-300/70 mb-0.5">
+                <div className="text-xs font-bold text-blue-700/80 dark:text-blue-300/70 mb-0.5">
                   {hasTravelCardBudget ? `ยอดเงินคงเหลือในบัตร (${disp.primaryCurrency})` : `ยอดรูดจ่ายสะสม (${disp.primaryCurrency})`}
                 </div>
                 <div className="text-xl sm:text-2xl font-black font-mono text-blue-950 dark:text-blue-100 leading-tight">
                   {disp.primarySymbol}<AnimatedNumber value={disp.primaryAmount} />
                 </div>
-                <div className="text-[11px] font-semibold text-blue-700 dark:text-blue-300/80 mt-0.5">
+                <div className="text-xs font-semibold text-blue-700 dark:text-blue-300/80 mt-0.5">
                   ≈ {disp.secondarySymbol}<AnimatedNumber value={disp.secondaryAmount} /> {disp.secondaryCurrency}
                   {hasTravelCardBudget ? ' คงเหลือ' : ' รูดไปแล้ว'}
                 </div>
@@ -344,7 +344,7 @@ export default function PocketMoneyWidget({
             );
           })()}
 
-          <div className="text-[10px] text-blue-800/80 dark:text-blue-300/60 pt-1 border-t border-blue-200/60 dark:border-blue-900/30 flex justify-between items-center">
+          <div className="text-xs text-blue-800/80 dark:text-blue-300/60 pt-1 border-t border-blue-200/60 dark:border-blue-900/30 flex justify-between items-center">
             {hasTravelCardBudget ? (
               <>
                 <span>แลกไว้: ¥{startingTravelCard.toLocaleString()}</span>
@@ -371,7 +371,7 @@ export default function PocketMoneyWidget({
             <span className="text-xs font-black text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
               <span>💳 บัตรเครดิต</span>
             </span>
-            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-100/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+            <span className="text-xs font-bold px-1.5 py-0.5 rounded-md bg-indigo-100/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
               Visa / Master / JCB
             </span>
           </div>
@@ -380,20 +380,20 @@ export default function PocketMoneyWidget({
             const disp = resolveDisplayCurrency(creditCardSpent, currency, fxRate, currencyView);
             return (
               <div>
-                <div className="text-[10px] font-bold text-indigo-700/80 dark:text-indigo-300/70 mb-0.5">
+                <div className="text-xs font-bold text-indigo-700/80 dark:text-indigo-300/70 mb-0.5">
                   ยอดรูดจ่ายสะสม ({disp.primaryCurrency})
                 </div>
                 <div className="text-xl sm:text-2xl font-black font-mono text-indigo-950 dark:text-indigo-100 leading-tight">
                   {disp.primarySymbol}<AnimatedNumber value={disp.primaryAmount} />
                 </div>
-                <div className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300/80 mt-0.5">
+                <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-300/80 mt-0.5">
                   ≈ {disp.secondarySymbol}<AnimatedNumber value={disp.secondaryAmount} /> {disp.secondaryCurrency}
                 </div>
               </div>
             );
           })()}
 
-          <div className="text-[10px] text-indigo-800/80 dark:text-indigo-300/60 pt-1 border-t border-indigo-200/60 dark:border-[#24324a] flex justify-between">
+          <div className="text-xs text-indigo-800/80 dark:text-indigo-300/60 pt-1 border-t border-indigo-200/60 dark:border-[#24324a] flex justify-between">
             <span>ยอดรูดรอบบิลนี้</span>
             <span>{expenses.filter(e => e.payment_method === 'credit_card').length} รายการ</span>
           </div>
@@ -413,7 +413,7 @@ export default function PocketMoneyWidget({
             <button
               type="button"
               onClick={onOpenAtmRadar}
-              className="py-1 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0 cursor-pointer transition-all active:scale-95"
+              className="py-1 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 cursor-pointer transition-all active:scale-95"
             >
               หาตู้ 7-Bank ATM
             </button>
@@ -431,7 +431,7 @@ export default function PocketMoneyWidget({
           <button
             type="button"
             onClick={() => setShowAddTravelCardModal(true)}
-            className="py-1 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] shrink-0 cursor-pointer transition-all active:scale-95"
+            className="py-1 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shrink-0 cursor-pointer transition-all active:scale-95"
           >
             แลกเงินเพิ่ม
           </button>
@@ -497,7 +497,7 @@ export default function PocketMoneyWidget({
               บันทึก
             </button>
           </div>
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <span>ระบบจะนำยอดแลกนี้ไปหักลบกับรายการค่าใช้จ่ายที่จ่ายด้วย &ldquo;Travel Card&rdquo; ให้อัตโนมัติ</span>
           </div>
         </form>

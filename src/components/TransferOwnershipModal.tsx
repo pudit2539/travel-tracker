@@ -86,7 +86,7 @@ export function TransferOwnershipModal({
               <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 โอนสิทธิ์ความเป็นเจ้าของทริป
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate max-w-[220px]">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate max-w-[220px]">
                 {tripName || 'ทริปนี้'}
               </p>
             </div>
@@ -107,13 +107,13 @@ export function TransferOwnershipModal({
             <CatAvatarBadge avatarId={targetAvatar} size="md" />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 block">
+            <span className="text-xs uppercase font-bold text-amber-600 dark:text-amber-400 block">
               โอนสิทธิ์เจ้าของให้:
             </span>
             <span className="text-sm font-black text-slate-900 dark:text-white truncate block">
               {targetName}
             </span>
-            <span className="text-[10px] text-slate-400 font-mono truncate block">
+            <span className="text-xs text-slate-400 font-mono truncate block">
               {targetMember.profiles?.email || 'สมาชิกในทริป'}
             </span>
           </div>
@@ -128,7 +128,7 @@ export function TransferOwnershipModal({
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>คำเตือนความปลอดภัย</span>
           </div>
-          <ul className="list-disc list-inside text-[11px] space-y-0.5 text-rose-700/90 dark:text-rose-300/90 leading-relaxed pl-1">
+          <ul className="list-disc list-inside text-xs space-y-0.5 text-rose-700/90 dark:text-rose-300/90 leading-relaxed pl-1">
             <li>คุณจะถูกปรับสถานะเป็น <b>ผู้แก้ไข (Editor)</b> ทันที</li>
             <li>เฉพาะเจ้าของทริปคนใหม่เท่านั้นที่จะมีสิทธิ์เชิญหรือเพิ่มสมาชิกอื่นได้</li>
             <li>การกระทำนี้จะมีผลทันทีและไม่สามารถยกเลิกได้เอง</li>
@@ -143,7 +143,7 @@ export function TransferOwnershipModal({
                 <Lock className="h-3.5 w-3.5 text-amber-500" />
                 <span>ยืนยันด้วยรหัสผ่านบัญชีของคุณ:</span>
               </span>
-              <span className="text-[10px] font-mono text-slate-400">
+              <span className="text-xs font-mono text-slate-400">
                 ({currentUserEmail})
               </span>
             </label>
@@ -169,7 +169,7 @@ export function TransferOwnershipModal({
               </button>
             </div>
             {errorMsg && (
-              <p className="text-[11px] text-rose-500 font-bold mt-1.5 flex items-center gap-1">
+              <p className="text-xs text-rose-500 font-bold mt-1.5 flex items-center gap-1">
                 <span>⚠️</span> {errorMsg}
               </p>
             )}

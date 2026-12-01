@@ -143,11 +143,11 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
               <div className="min-w-0">
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate flex items-center gap-1.5">
                   <span>สมุดพกภาษาญี่ปุ่น (Kotoba Book)</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#2563eb]/10 text-[#2563eb] dark:bg-[#4cd7f6]/15 dark:text-[#4cd7f6]">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-[#2563eb]/10 text-[#2563eb] dark:bg-[#4cd7f6]/15 dark:text-[#4cd7f6]">
                     {JAPANESE_PHRASEBOOK.length} ประโยค
                   </span>
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
                   กดฟังเสียงคนญี่ปุ่นแท้ • อ่านคำไทยง่ายๆ • ยื่นจอให้พนักงานอ่านได้ทันที
                 </p>
               </div>
@@ -254,7 +254,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition-all cursor-pointer active:scale-95 ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-bold shrink-0 border transition-all cursor-pointer active:scale-95 ${
                         active
                           ? 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-white border-[#2563eb] shadow-xs'
                           : 'bg-slate-50 dark:bg-[#080e19] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#24324a] hover:border-[#2563eb]'
@@ -263,7 +263,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                       <span>{cat.emoji}</span>
                       <span>{cat.label}</span>
                       {cat.id === 'favorites' && favoriteIds.length > 0 && (
-                        <span className="font-mono text-[10px] opacity-85">({favoriteIds.length})</span>
+                        <span className="font-mono text-xs opacity-85">({favoriteIds.length})</span>
                       )}
                     </button>
                   );
@@ -296,7 +296,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                               <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug">
                                 {item.thai}
                               </div>
-                              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                                 💡 {item.context}
                               </div>
                             </div>
@@ -320,14 +320,14 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                           <div className="text-base sm:text-lg font-black text-[#0f172a] dark:text-[#f8fafc] tracking-wide">
                             {item.japanese}
                           </div>
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                             {item.kana} · <span className="font-mono">{item.romaji}</span>
                           </div>
                           <div className="text-xs sm:text-sm font-black text-[#2563eb] dark:text-[#4cd7f6] pt-0.5">
                             🗣️ อ่านว่า: &ldquo;{item.thaiPhonetic}&rdquo;
                           </div>
                           {item.staffReplyHint && (
-                            <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 pt-1">
+                            <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 pt-1">
                               💬 {item.staffReplyHint}
                             </div>
                           )}
@@ -339,7 +339,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                             type="button"
                             onClick={() => handleSpeak(item.japanese, 'normal')}
                             aria-label={`ฟังเสียง ${item.japanese}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-white text-[11px] font-bold shadow-2xs hover:opacity-95 cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-white text-xs font-bold shadow-2xs hover:opacity-95 cursor-pointer active:scale-95"
                           >
                             <Volume2 className="h-3.5 w-3.5" />
                             <span>ฟังเสียง</span>
@@ -347,7 +347,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                           <button
                             type="button"
                             onClick={() => handleSpeak(item.japanese, 'slow')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#eff6ff] dark:bg-[#161c27] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/30 text-[11px] font-bold hover:bg-blue-100 cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#eff6ff] dark:bg-[#161c27] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/30 text-xs font-bold hover:bg-blue-100 cursor-pointer active:scale-95"
                             title="ฟังแบบช้าๆ ฝึกออกเสียงตาม"
                           >
                             <Turtle className="h-3.5 w-3.5" />
@@ -357,7 +357,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                             type="button"
                             onClick={() => setBigShowCard(item)}
                             aria-label={`ยื่นจอให้ดู ${item.thai}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-bold hover:bg-emerald-100 cursor-pointer active:scale-95"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold hover:bg-emerald-100 cursor-pointer active:scale-95"
                           >
                             <Maximize2 className="h-3.5 w-3.5" />
                             <span>ยื่นจอให้ดู</span>
@@ -365,7 +365,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                           <button
                             type="button"
                             onClick={() => void handleCopy(item)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#24324a] text-[11px] font-bold hover:border-[#2563eb] cursor-pointer active:scale-95 ml-auto"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#24324a] text-xs font-bold hover:border-[#2563eb] cursor-pointer active:scale-95 ml-auto"
                           >
                             {copiedId === item.id ? (
                               <Check className="h-3.5 w-3.5 text-emerald-500" />
@@ -420,7 +420,7 @@ export const JapanesePhrasebookModal = React.memo(function JapanesePhrasebookMod
                     <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
                       {currentCard.context}
                     </p>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2563eb]/10 text-[#2563eb] dark:text-[#4cd7f6] text-[11px] font-bold mt-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2563eb]/10 text-[#2563eb] dark:text-[#4cd7f6] text-xs font-bold mt-2">
                       <RotateCw className="h-3.5 w-3.5" />
                       <span>แตะเพื่อพลิกดูภาษาญี่ปุ่น + ฟังเสียง</span>
                     </span>

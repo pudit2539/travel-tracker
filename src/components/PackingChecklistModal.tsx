@@ -277,11 +277,11 @@ export default function PackingChecklistModal({
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   จัดกระเป๋า & เอกสารเดินทาง
                 </h2>
-                <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200/60 dark:border-blue-900/60">
+                <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200/60 dark:border-blue-900/60">
                   {progressPercent}% เสร็จแล้ว
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 เช็กลิสต์ของสำคัญก่อนเดินทาง {destinationCity || tripName ? `(${destinationCity || tripName})` : ''}
               </p>
             </div>
@@ -305,7 +305,7 @@ export default function PackingChecklistModal({
                 <span className="text-xs font-bold text-slate-900 dark:text-white block">
                   สภาพอากาศปลายทาง: {currentPreset.label}
                 </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                   อุณหภูมิคาดการณ์ {currentPreset.temp}
                 </span>
               </div>
@@ -314,7 +314,7 @@ export default function PackingChecklistModal({
             <button
               type="button"
               onClick={() => setShowAiAdvisor(!showAiAdvisor)}
-              className="px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-white dark:bg-[#161c27] text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 transition-colors flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-900 bg-white dark:bg-[#161c27] text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Sparkles className="h-3 w-3" />
               <span>{showAiAdvisor ? 'ซ่อนคำแนะนำ' : 'วิเคราะห์สภาพอากาศ AI'}</span>
@@ -335,7 +335,7 @@ export default function PackingChecklistModal({
                       key={pKey}
                       type="button"
                       onClick={() => setProfileOverride(pKey)}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-blue-600 text-white shadow-2xs'
                           : 'bg-white dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#24324a]'
@@ -349,14 +349,14 @@ export default function PackingChecklistModal({
               </div>
 
               {/* Advice Box */}
-              <div className="p-2.5 rounded-xl bg-white/80 dark:bg-[#161c27]/90 border border-blue-200/60 dark:border-[#24324a] text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              <div className="p-2.5 rounded-xl bg-white/80 dark:bg-[#161c27]/90 border border-blue-200/60 dark:border-[#24324a] text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block mb-0.5">💡 คำแนะนำการแต่งกาย:</span>
                 {currentPreset.advice}
               </div>
 
               {/* 1-Click Batch Import Button */}
               <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   มีไอเทมแนะนำ {currentPreset.items.length} รายการ
                 </span>
                 <button
@@ -486,7 +486,7 @@ export default function PackingChecklistModal({
                       {item.title}
                     </span>
                     {item.weatherTag && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shrink-0">
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 shrink-0">
                         สภาพอากาศ
                       </span>
                     )}
@@ -524,7 +524,7 @@ export default function PackingChecklistModal({
             placeholder="เพิ่มของที่ต้องเตรียม เช่น แว่นกันแดด, บัตร Suica..."
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            className="flex-1 min-w-0 p-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base sm:text-xs outline-none focus:border-blue-500 font-medium"
+            className="flex-1 min-w-0 p-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base outline-none focus:border-blue-500 font-medium"
           />
           <button
             type="submit"

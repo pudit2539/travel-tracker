@@ -133,7 +133,7 @@ export function AddMemberModal({
               <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 เพิ่มสมาชิกจากผู้ใช้ในระบบ
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate max-w-[240px]">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate max-w-[240px]">
                 ทริป: {tripName}
               </p>
             </div>
@@ -161,7 +161,7 @@ export function AddMemberModal({
 
         {/* Role Selector before adding */}
         <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#0d131f] border border-slate-200/80 dark:border-[#24324a] space-y-1.5 shrink-0">
-          <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block flex items-center gap-1.5">
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block flex items-center gap-1.5">
             <Shield className="h-3.5 w-3.5 text-blue-500" />
             <span>กำหนดสิทธิ์เริ่มต้นให้กับสมาชิกที่เลือก:</span>
           </label>
@@ -177,7 +177,7 @@ export function AddMemberModal({
             >
               <MapPin className="h-4 w-4 text-slate-400" />
               <span>Plan Only</span>
-              <span className="text-[9px] text-slate-400 font-normal">ดูเฉพาะแผน</span>
+              <span className="text-xs text-slate-400 font-normal">ดูเฉพาะแผน</span>
             </button>
 
             <button
@@ -191,7 +191,7 @@ export function AddMemberModal({
             >
               <Eye className="h-4 w-4 text-slate-400" />
               <span>Viewer</span>
-              <span className="text-[9px] text-slate-400 font-normal">ดูอย่างเดียว</span>
+              <span className="text-xs text-slate-400 font-normal">ดูอย่างเดียว</span>
             </button>
 
             <button
@@ -205,7 +205,7 @@ export function AddMemberModal({
             >
               <Receipt className="h-4 w-4 text-blue-500" />
               <span>Contributor</span>
-              <span className="text-[9px] text-slate-400 font-normal">ดูแผน+ลงเงิน</span>
+              <span className="text-xs text-slate-400 font-normal">ดูแผน+ลงเงิน</span>
             </button>
 
             <button
@@ -219,7 +219,7 @@ export function AddMemberModal({
             >
               <Edit3 className="h-4 w-4 text-emerald-500" />
               <span>Editor</span>
-              <span className="text-[9px] text-slate-400 font-normal">แก้แผน+ลงเงิน</span>
+              <span className="text-xs text-slate-400 font-normal">แก้แผน+ลงเงิน</span>
             </button>
           </div>
         </div>
@@ -257,7 +257,7 @@ export function AddMemberModal({
                       <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate block">
                         {uName}
                       </span>
-                      <span className="text-[10px] text-slate-400 truncate block">
+                      <span className="text-xs text-slate-400 truncate block">
                         {u.email}
                       </span>
                     </div>

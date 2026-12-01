@@ -54,6 +54,7 @@ function hasMeaningfulText(val?: string | null): boolean {
  */
 function useResilientPlaceImage(visual: PlaceVisualMeta) {
   const [failedUrls, setFailedUrls] = React.useState<string[]>([]);
+  const [loadedUrls, setLoadedUrls] = React.useState<string[]>([]);
 
   const primaryFailed = failedUrls.includes(visual.imageUrl);
   const fallbackUrl =
@@ -69,13 +70,19 @@ function useResilientPlaceImage(visual: PlaceVisualMeta) {
     : null;
 
   const isUsingFallback = Boolean(primaryFailed && activeSrc);
+  const isImgLoaded = Boolean(activeSrc && loadedUrls.includes(activeSrc));
+
+  const handleImgLoad = React.useCallback(() => {
+    if (!activeSrc) return;
+    setLoadedUrls((prev) => (prev.includes(activeSrc) ? prev : [...prev, activeSrc]));
+  }, [activeSrc]);
 
   const handleImgError = React.useCallback(() => {
     if (!activeSrc) return;
     setFailedUrls((prev) => (prev.includes(activeSrc) ? prev : [...prev, activeSrc]));
   }, [activeSrc]);
 
-  return { activeSrc, isUsingFallback, handleImgError };
+  return { activeSrc, isUsingFallback, isImgLoaded, handleImgLoad, handleImgError };
 }
 
 export interface ItineraryStopCardProps {
@@ -408,7 +415,7 @@ function ItineraryStopCardComponent({
   );
 
   const visual = usePlaceVisualMeta(item.main_place, item.city, idx, item.id, item.trip_id);
-  const { activeSrc, isUsingFallback, handleImgError } = useResilientPlaceImage(visual);
+  const { activeSrc, isUsingFallback, isImgLoaded, handleImgLoad, handleImgError } = useResilientPlaceImage(visual);
   const transitGuide = React.useMemo(() => parseTransitInfo(item.transport_info), [item.transport_info]);
   const hasTransitNote = hasMeaningfulText(transitGuide.details);
   const hasFoodNote = hasMeaningfulText(item.food_recommendation);
@@ -481,7 +488,7 @@ function ItineraryStopCardComponent({
               <button
                 type="button"
                 onClick={handleToggleSkip}
-                className="px-2.5 py-1 rounded-lg bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-2.5 py-1 rounded-lg bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>คืนค่าเข้าแผน</span>
@@ -509,15 +516,32 @@ function ItineraryStopCardComponent({
                 <path d="M0,130 C150,90 260,170 400,110 L400,200 L0,200 Z" fill="#080e19" />
               </svg>
 
-              {activeSrc && (
+              {activeSrc && !isImgLoaded && (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-slate-800/45 animate-pulse"
+                />
+              )}
+
+              {activeSrc ? (
                 <img
                   src={activeSrc}
                   alt={item.main_place || 'Destination'}
                   loading="lazy"
                   referrerPolicy="no-referrer"
+                  onLoad={handleImgLoad}
                   onError={handleImgError}
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
+              ) : (
+                <div
+                  data-testid="stop-image-fallback"
+                  className={`absolute inset-0 bg-gradient-to-br ${visual.gradient} flex items-center justify-center`}
+                >
+                  <span className="text-3xl opacity-85 drop-shadow-md" aria-hidden="true">
+                    {visual.emoji}
+                  </span>
+                </div>
               )}
 
               {/* Oceanic Glacial Vignette for badge legibility */}
@@ -530,11 +554,11 @@ function ItineraryStopCardComponent({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#080e19]/80 backdrop-blur-md border border-[#4cd7f6]/25 text-[#acedff] font-mono text-[10px] font-bold tracking-wider uppercase shadow-2xs">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#080e19]/80 backdrop-blur-md border border-[#4cd7f6]/25 text-[#acedff] font-mono text-xs font-bold tracking-wider uppercase shadow-2xs">
                   STOP {String(idx + 1).padStart(2, '0')} / {visual.tagLabel}
                 </span>
                 {visual.isCustomPhoto && !isUsingFallback && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/90 text-white text-[9px] font-bold backdrop-blur-xs">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-600/90 text-white text-xs font-bold backdrop-blur-xs">
                     ✨ รูปของฉัน
                   </span>
                 )}
@@ -545,7 +569,7 @@ function ItineraryStopCardComponent({
                 <button
                   type="button"
                   onClick={toggleVisited}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase transition-all cursor-pointer active:scale-95 ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase transition-all cursor-pointer active:scale-95 ${
                     visited
                       ? 'bg-[#e0f2fe]/95 dark:bg-[#080e19]/90 text-[#0369a1] dark:text-[#4cd7f6] border border-[#0284c7] dark:border-[#4cd7f6] shadow-xs'
                       : 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] hover:from-[#1e40af] hover:to-[#1d4ed8] text-white border border-white/20 shadow-xs'
@@ -682,7 +706,7 @@ function ItineraryStopCardComponent({
                                           setShowMoveDayList(false);
                                           onMoveStopToDay(item, dayLabel);
                                         }}
-                                        className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 truncate cursor-pointer"
+                                        className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 truncate cursor-pointer"
                                       >
                                         ➔ {dayLabel}
                                       </button>
@@ -760,12 +784,12 @@ function ItineraryStopCardComponent({
 
             {/* Bottom Minimal City Pill inside Hero Media */}
             <div className="relative z-10 flex items-center justify-between gap-2 w-full pointer-events-none">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-[11px] font-semibold text-white/95 border border-white/15 max-w-full truncate">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-xs font-semibold text-white/95 border border-white/15 max-w-full truncate">
                 <span>{visual.emoji}</span>
                 <span className="truncate">{item.city || 'Japan'}</span>
                 {item.date_label && <span className="text-white/75 shrink-0">· {item.date_label}</span>}
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-xs text-[10px] font-medium text-white/80 shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-xs text-xs font-medium text-white/80 shrink-0">
                 <ZoomIn className="h-3 w-3" />
                 <span>แตะดูรูป</span>
               </span>
@@ -787,7 +811,7 @@ function ItineraryStopCardComponent({
               </a>
               {visited && meta?.by && (
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-[10px]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-semibold text-xs">
                     ✓ เช็กอินโดย {meta.by}
                   </span>
                 </div>
@@ -807,7 +831,7 @@ function ItineraryStopCardComponent({
                   <button
                     type="button"
                     onClick={() => setShowTimeTuner((v) => !v)}
-                    className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#475569] dark:text-[#c3c6d7] bg-[#f1f5f9] dark:bg-[#080e19] px-2.5 py-0.5 rounded-full border border-[#e2e8f0] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#475569] dark:text-[#c3c6d7] bg-[#f1f5f9] dark:bg-[#080e19] px-2.5 py-0.5 rounded-full border border-[#e2e8f0] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6] transition-colors cursor-pointer"
                     title="แตะเพื่อปรับเวลาแวะพัก / เวลานัดหมาย / เวลาเปิด-ปิดร้าน (คำนวณไหลอัตโนมัติ)"
                   >
                     <span>
@@ -820,13 +844,13 @@ function ItineraryStopCardComponent({
                 )}
 
                 {!isSkipped && computedSchedule && computedSchedule.waitMin > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">
                     ⏱️ รอคิว/รอเปิด ~{computedSchedule.waitMin} น.
                   </span>
                 )}
 
                 {!isSkipped && computedSchedule && computedSchedule.lateMin > 0 && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-[#ffb4ab] bg-rose-50 dark:bg-rose-950/50 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/60 animate-pulse">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 dark:text-[#ffb4ab] bg-rose-50 dark:bg-rose-950/50 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/60 animate-pulse">
                     ⚠️ {computedSchedule.lateReason || `สาย ${computedSchedule.lateMin} นาที!`}
                   </span>
                 )}
@@ -840,7 +864,7 @@ function ItineraryStopCardComponent({
                   )}&travelmode=transit`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-[11px] font-semibold hover:bg-[#dbeafe] dark:hover:bg-[#1a202c] transition-colors shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-xs font-semibold hover:bg-[#dbeafe] dark:hover:bg-[#1a202c] transition-colors shrink-0"
                 >
                   <span>🚉 {transitGuide.platform ? `ชานชาลา ${transitGuide.platform}` : 'เช็กชานชาลาสด'}</span>
                   <ExternalLink className="h-2.5 w-2.5 opacity-75" />
@@ -888,18 +912,18 @@ function ItineraryStopCardComponent({
                       {detailChips.slice(0, 4).map((chip) => (
                         <span
                           key={chip}
-                          className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-[#161c27] border border-[#e2e8f0] dark:border-[#24324a] text-[#334155] dark:text-[#c3c6d7]"
+                          className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-[#161c27] border border-[#e2e8f0] dark:border-[#24324a] text-[#334155] dark:text-[#c3c6d7]"
                         >
                           {chip}
                         </span>
                       ))}
                       {detailChips.length > 4 && (
-                        <span className="text-[10px] font-mono font-bold text-[#64748b] dark:text-[#94a3b8]">
+                        <span className="text-xs font-mono font-bold text-[#64748b] dark:text-[#94a3b8]">
                           +{detailChips.length - 4}
                         </span>
                       )}
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0 text-[#1d4ed8] dark:text-[#4cd7f6]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold shrink-0 text-[#1d4ed8] dark:text-[#4cd7f6]">
                       <span>{isDetailsOpen ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียด'}</span>
                       {isDetailsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     </span>
@@ -915,7 +939,7 @@ function ItineraryStopCardComponent({
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#0d131f] hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200 dark:border-[#24324a] text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors tactile-press"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#0d131f] hover:bg-blue-50 dark:hover:bg-blue-950/40 border border-slate-200 dark:border-[#24324a] text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors tactile-press"
                         >
                           <span>🛅</span>
                           <span>ตู้ฝากกระเป๋า (Locker)</span>
@@ -926,7 +950,7 @@ function ItineraryStopCardComponent({
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#0d131f] hover:bg-cyan-50 dark:hover:bg-cyan-950/40 border border-slate-200 dark:border-[#24324a] text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors tactile-press"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#0d131f] hover:bg-cyan-50 dark:hover:bg-cyan-950/40 border border-slate-200 dark:border-[#24324a] text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors tactile-press"
                         >
                           <span>🚻</span>
                           <span>ห้องน้ำใกล้สุด</span>
@@ -948,7 +972,7 @@ function ItineraryStopCardComponent({
                         <div className="space-y-2 text-left">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {transitGuide.bestTip && (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#eff6ff] dark:bg-[#2563eb]/20 border border-[#bfdbfe] dark:border-[#3b82f6]/35 text-[#1d4ed8] dark:text-[#b4c5ff]">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#eff6ff] dark:bg-[#2563eb]/20 border border-[#bfdbfe] dark:border-[#3b82f6]/35 text-[#1d4ed8] dark:text-[#b4c5ff]">
                                 <span>✨ {transitGuide.bestTip}</span>
                               </span>
                             )}
@@ -956,7 +980,7 @@ function ItineraryStopCardComponent({
                             {amenities.map((tag) => (
                               <span
                                 key={tag.id}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#f1f5f9] dark:bg-[#080e19]/80 border border-[#e2e8f0] dark:border-[#24324a] text-[#334155] dark:text-[#c3c6d7]"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#f1f5f9] dark:bg-[#080e19]/80 border border-[#e2e8f0] dark:border-[#24324a] text-[#334155] dark:text-[#c3c6d7]"
                               >
                                 <span>{tag.emoji}</span>
                                 <span>{tag.label}</span>
@@ -967,7 +991,7 @@ function ItineraryStopCardComponent({
                               <button
                                 type="button"
                                 onClick={() => setShowTimeTuner((v) => !v)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                                   showTimeTuner
                                     ? 'bg-[#2563eb] text-white border-[#2563eb]'
                                     : 'bg-[#f1f5f9] dark:bg-[#080e19] text-[#334155] dark:text-[#c3c6d7] border-[#e2e8f0] dark:border-[#24324a]'
@@ -984,7 +1008,7 @@ function ItineraryStopCardComponent({
                               <button
                                 type="button"
                                 onClick={() => setShowStopShopping((v) => !v)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer bg-[#e0f2fe] dark:bg-[#03b5d3]/20 text-[#0369a1] dark:text-[#4cd7f6] border-[#bae6fd] dark:border-[#4cd7f6]/30"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer bg-[#e0f2fe] dark:bg-[#03b5d3]/20 text-[#0369a1] dark:text-[#4cd7f6] border-[#bae6fd] dark:border-[#4cd7f6]/30"
                               >
                                 <ShoppingBag className="h-3 w-3" />
                                 <span>
@@ -997,7 +1021,7 @@ function ItineraryStopCardComponent({
                               <button
                                 type="button"
                                 onClick={() => setShowStopNotes((v) => !v)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer bg-[#f1f5f9] dark:bg-[#080e19] text-[#334155] dark:text-[#c3c6d7] border-[#e2e8f0] dark:border-[#24324a]"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer bg-[#f1f5f9] dark:bg-[#080e19] text-[#334155] dark:text-[#c3c6d7] border-[#e2e8f0] dark:border-[#24324a]"
                               >
                                 <MessageSquare className="h-3 w-3" />
                                 <span>โน้ตกลุ่ม ({pinnedNotesCount})</span>
@@ -1006,13 +1030,13 @@ function ItineraryStopCardComponent({
                           </div>
 
                           {elevatorTip && (
-                            <div className="px-3 py-2 rounded-xl bg-[#f0f9ff] dark:bg-sky-950/35 border border-[#bae6fd] dark:border-[#38bdf8]/25 text-[11px] font-medium text-[#0c4a6e] dark:text-[#bae6fd] leading-relaxed">
+                            <div className="px-3 py-2 rounded-xl bg-[#f0f9ff] dark:bg-sky-950/35 border border-[#bae6fd] dark:border-[#38bdf8]/25 text-xs font-medium text-[#0c4a6e] dark:text-[#bae6fd] leading-relaxed">
                               {elevatorTip}
                             </div>
                           )}
 
                           {lastTrainTip && (
-                            <div className="px-3 py-2 rounded-xl bg-[#eff6ff] dark:bg-indigo-950/40 border border-[#bfdbfe] dark:border-indigo-700/50 text-[11px] font-semibold text-[#1e3a8a] dark:text-[#b4c5ff] leading-relaxed">
+                            <div className="px-3 py-2 rounded-xl bg-[#eff6ff] dark:bg-indigo-950/40 border border-[#bfdbfe] dark:border-indigo-700/50 text-xs font-semibold text-[#1e3a8a] dark:text-[#b4c5ff] leading-relaxed">
                               {lastTrainTip}
                             </div>
                           )}
@@ -1024,7 +1048,7 @@ function ItineraryStopCardComponent({
                         <div className="bg-[#f8fafc] dark:bg-[#080e19]/80 border border-[#e2e8f0] dark:border-[#24324a] border-l-2 border-l-[#2563eb] dark:border-l-[#4cd7f6] rounded-xl p-3.5 space-y-2.5 text-left">
                           {hasTransitNote && (
                             <div>
-                              <div className="text-[10px] font-mono font-bold tracking-widest text-[#1d4ed8] dark:text-[#4cd7f6] uppercase mb-0.5">
+                              <div className="text-xs font-mono font-bold tracking-widest text-[#1d4ed8] dark:text-[#4cd7f6] uppercase mb-0.5">
                                 Transit & Route Note
                               </div>
                               <p className="text-xs text-[#334155] dark:text-[#dde2f3] leading-relaxed selectable-text">
@@ -1045,7 +1069,7 @@ function ItineraryStopCardComponent({
                             return (
                               <div className={hasTransitNote ? 'pt-2.5 border-t border-[#e2e8f0] dark:border-[#24324a]' : ''}>
                                 <div className="flex items-center justify-between gap-2 mb-0.5">
-                                  <span className="text-[10px] font-mono font-bold tracking-widest text-[#0284c7] dark:text-[#7bd0ff] uppercase">
+                                  <span className="text-xs font-mono font-bold tracking-widest text-[#0284c7] dark:text-[#7bd0ff] uppercase">
                                     Traveler’s Note · ร้านแนะนำ
                                   </span>
                                   {foodSearchUrl && (
@@ -1053,7 +1077,7 @@ function ItineraryStopCardComponent({
                                       href={foodSearchUrl}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#1e3a8a] hover:bg-[#1d4ed8] dark:bg-[#2563eb] dark:hover:bg-[#3b82f6] text-white transition-all shrink-0 cursor-pointer"
+                                      className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#1e3a8a] hover:bg-[#1d4ed8] dark:bg-[#2563eb] dark:hover:bg-[#3b82f6] text-white transition-all shrink-0 cursor-pointer"
                                     >
                                       <span>แผนที่ร้าน 📍</span>
                                       <ExternalLink className="h-2.5 w-2.5 opacity-80" />
@@ -1079,7 +1103,7 @@ function ItineraryStopCardComponent({
                                           type="button"
                                           aria-label={`โหวตร้าน ${opt}`}
                                           onClick={() => handleVoteOption(optKey, opt)}
-                                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border transition-all cursor-pointer active:scale-95 ${
+                                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 ${
                                             votedByMe
                                               ? 'bg-[#2563eb] text-white border-[#2563eb] shadow-2xs'
                                               : 'bg-white dark:bg-[#161c27] text-[#334155] dark:text-[#c3c6d7] border-[#cbd5e1] dark:border-[#24324a] hover:border-[#2563eb]'
@@ -1089,7 +1113,7 @@ function ItineraryStopCardComponent({
                                           <span className="truncate max-w-[140px]">{opt}</span>
                                           <span className="font-mono">({votes.length})</span>
                                           {isTopChoice && (
-                                            <span className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[9px] font-black">
+                                            <span className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black">
                                               🏆 อันดับ 1
                                             </span>
                                           )}
@@ -1125,7 +1149,7 @@ function ItineraryStopCardComponent({
                 </button>
                 {isPlanBOpen && (
                   <div className="p-3.5 mt-2 rounded-xl bg-[#f8fafc] dark:bg-[#080e19]/90 text-xs text-[#334155] dark:text-[#dde2f3] space-y-2 border border-[#dbeafe] dark:border-[#24324a] text-left">
-                    <div className="text-[10px] font-mono font-bold tracking-widest uppercase text-[#0284c7] dark:text-[#7bd0ff] text-left">
+                    <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#0284c7] dark:text-[#7bd0ff] text-left">
                       Backup Spots & Dining
                     </div>
                     <div className="space-y-1.5">
@@ -1169,7 +1193,7 @@ function ItineraryStopCardComponent({
                                   {line}
                                 </span>
                                 {isTopPlanB && (
-                                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-400/30 text-[10px] font-black">
+                                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-400/30 text-xs font-black">
                                     🏆 เพื่อนโหวตอันดับ 1
                                   </span>
                                 )}
@@ -1179,7 +1203,7 @@ function ItineraryStopCardComponent({
                                   type="button"
                                   aria-label={`โหวตแผนสำรอง ${cleanName || line}`}
                                   onClick={() => handleVoteOption(optKey, cleanName || line)}
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer active:scale-95 ${
                                     votedByMe
                                       ? 'bg-[#2563eb] text-white border-[#2563eb]'
                                       : 'bg-[#f8fafc] dark:bg-[#080e19] text-[#334155] dark:text-[#c3c6d7] border-[#cbd5e1] dark:border-[#24324a] hover:border-[#2563eb]'
@@ -1192,7 +1216,7 @@ function ItineraryStopCardComponent({
                                   href={lineMapsUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 hover:bg-[#2563eb] hover:text-white transition-all shrink-0 cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 hover:bg-[#2563eb] hover:text-white transition-all shrink-0 cursor-pointer"
                                 >
                                   <span>แผนที่ 📍</span>
                                   <ExternalLink className="h-2.5 w-2.5" />
@@ -1222,14 +1246,14 @@ function ItineraryStopCardComponent({
                   <button
                     type="button"
                     onClick={() => setShowTimeTuner(false)}
-                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
                     ปิด
                   </button>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
                     เวลาที่ใช้ในจุดนี้ (นาที):
                   </label>
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1241,7 +1265,7 @@ function ItineraryStopCardComponent({
                           key={mins}
                           type="button"
                           onClick={() => handlePatchMeta({ durationMin: mins })}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black border cursor-pointer transition-all ${
+                          className={`px-2.5 py-1 rounded-lg text-xs font-black border cursor-pointer transition-all ${
                             activeDur === mins
                               ? 'bg-indigo-600 text-white border-indigo-600'
                               : 'bg-white dark:bg-[#1a202c] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -1256,7 +1280,7 @@ function ItineraryStopCardComponent({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
                       เวลานัดจอง (ถ้ามี)
                     </label>
                     <input
@@ -1269,7 +1293,7 @@ function ItineraryStopCardComponent({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
                       เวลาเปิดร้าน
                     </label>
                     <input
@@ -1280,7 +1304,7 @@ function ItineraryStopCardComponent({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
                       เวลาปิดร้าน
                     </label>
                     <input
@@ -1291,7 +1315,7 @@ function ItineraryStopCardComponent({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
                       ค่ารถไปจุดถัดไป (¥)
                     </label>
                     <input
@@ -1321,14 +1345,14 @@ function ItineraryStopCardComponent({
                   <button
                     type="button"
                     onClick={() => setShowStopShopping(false)}
-                    className="text-[11px] font-bold text-fuchsia-600 dark:text-fuchsia-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-fuchsia-600 dark:text-fuchsia-400 hover:underline cursor-pointer"
                   >
                     ปิด
                   </button>
                 </div>
 
                 {activeShoppingItems.length === 0 ? (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     ยังไม่มีรายการของต้องซื้อผูกกับจุดนี้ เพิ่มด่วนด้านล่างได้เลย!
                   </p>
                 ) : (
@@ -1357,17 +1381,17 @@ function ItineraryStopCardComponent({
                               >
                                 {shopItem.name}
                               </span>
-                              <span className="text-[10px] font-mono font-bold text-fuchsia-700 dark:text-fuchsia-300 bg-fuchsia-100/70 dark:bg-fuchsia-900/40 px-1.5 py-0.2 rounded">
+                              <span className="text-xs font-mono font-bold text-fuchsia-700 dark:text-fuchsia-300 bg-fuchsia-100/70 dark:bg-fuchsia-900/40 px-1.5 py-0.2 rounded">
                                 ¥{(shopItem.actualPrice ?? shopItem.estPrice).toLocaleString()} × {shopItem.quantity || 1}
                               </span>
                               {shopItem.taxFreeEligible && (
-                                <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                                <span className="text-xs font-black px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-600 dark:text-rose-300">
                                   Tax-Free
                                 </span>
                               )}
                             </div>
                             {shopItem.note && (
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                                 💡 {shopItem.note}
                               </p>
                             )}
@@ -1375,7 +1399,7 @@ function ItineraryStopCardComponent({
                           <button
                             type="button"
                             onClick={() => onToggleShoppingItemStatus?.(shopItem)}
-                            className={`px-2.5 py-1 rounded-xl text-[11px] font-black shrink-0 cursor-pointer transition-all ${
+                            className={`px-2.5 py-1 rounded-xl text-xs font-black shrink-0 cursor-pointer transition-all ${
                               isBought
                                 ? 'bg-emerald-600 text-white shadow-2xs'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-fuchsia-600 hover:text-white'
@@ -1426,7 +1450,7 @@ function ItineraryStopCardComponent({
                   <button
                     type="button"
                     onClick={() => setShowStopNotes(false)}
-                    className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
                   >
                     ปิด
                   </button>
@@ -1441,10 +1465,10 @@ function ItineraryStopCardComponent({
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-black text-[11px] text-emerald-700 dark:text-emerald-400">
+                          <span className="font-black text-xs text-emerald-700 dark:text-emerald-400">
                             {note.author}
                           </span>
-                          <span className="text-[10px] text-slate-400">{note.createdAt}</span>
+                          <span className="text-xs text-slate-400">{note.createdAt}</span>
                         </div>
                         <p className="text-xs text-slate-700 dark:text-slate-200 mt-0.5 break-words">
                           {note.text}
@@ -1595,7 +1619,7 @@ function ItineraryThumbnailCardComponent({
   const [showLightbox, setShowLightbox] = React.useState(false);
 
   const visual = usePlaceVisualMeta(item.main_place, item.city, idx, item.id, item.trip_id);
-  const { activeSrc, handleImgError } = useResilientPlaceImage(visual);
+  const { activeSrc, isImgLoaded, handleImgLoad, handleImgError } = useResilientPlaceImage(visual);
   const transitGuide = React.useMemo(() => parseTransitInfo(item.transport_info), [item.transport_info]);
   const hasTransitNote = hasMeaningfulText(transitGuide.details);
   const hasFoodNote = hasMeaningfulText(item.food_recommendation);
@@ -1615,15 +1639,31 @@ function ItineraryThumbnailCardComponent({
             title="แตะที่รูปเพื่อขยายเต็มจอ / ดูหน้าร้าน Street View"
           >
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
-              {activeSrc && (
+              {activeSrc && !isImgLoaded && (
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-slate-800/45 animate-pulse"
+                />
+              )}
+              {activeSrc ? (
                 <img
                   src={activeSrc}
                   alt={item.main_place || 'Destination'}
                   loading="lazy"
                   referrerPolicy="no-referrer"
+                  onLoad={handleImgLoad}
                   onError={handleImgError}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
+              ) : (
+                <div
+                  data-testid="thumbnail-image-fallback"
+                  className={`absolute inset-0 bg-gradient-to-br ${visual.gradient} flex items-center justify-center`}
+                >
+                  <span className="text-3xl opacity-85 drop-shadow-md" aria-hidden="true">
+                    {visual.emoji}
+                  </span>
+                </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-[#080e19]/70 via-transparent to-black/30" />
             </div>
@@ -1634,11 +1674,11 @@ function ItineraryThumbnailCardComponent({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-1 flex-wrap min-w-0 flex-1">
-                <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-bold tracking-wider uppercase bg-white/95 text-[#0f172a]">
+                <span className="px-2 py-0.5 rounded-[3px] text-xs font-bold tracking-wider uppercase bg-white/95 text-[#0f172a]">
                   STOP {String(idx + 1).padStart(2, '0')}
                 </span>
                 {item.time_slot && (
-                  <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-[#1e3a8a]/90 text-white">
+                  <span className="px-2 py-0.5 rounded-[3px] text-xs font-bold bg-[#1e3a8a]/90 text-white">
                     {item.time_slot}
                   </span>
                 )}
@@ -1647,7 +1687,7 @@ function ItineraryThumbnailCardComponent({
               <button
                 type="button"
                 onClick={toggleVisited}
-                className={`px-2 py-0.5 rounded-[3px] text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer active:scale-95 shrink-0 ${
+                className={`px-2 py-0.5 rounded-[3px] text-xs font-bold tracking-wider uppercase transition-all cursor-pointer active:scale-95 shrink-0 ${
                   visited
                     ? 'bg-[#eff6ff]/95 text-[#2563eb] border border-[#2563eb] -rotate-2'
                     : 'bg-[#2563eb] text-white hover:bg-[#1d4ed8]'
@@ -1659,7 +1699,7 @@ function ItineraryThumbnailCardComponent({
 
             {/* Bottom Landmark Tag & Quick Photo Controls */}
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-[10px] font-semibold text-white/95 tracking-wide truncate min-w-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-xs font-semibold text-white/95 tracking-wide truncate min-w-0">
                 <span>{visual.emoji}</span>
                 <span className="truncate">
                   {visual.tagLabel}
@@ -1715,21 +1755,21 @@ function ItineraryThumbnailCardComponent({
             </a>
 
             {hasTransitNote ? (
-              <p className="text-[11px] text-[#334155] dark:text-slate-300 line-clamp-1 flex items-center gap-1.5 font-medium">
+              <p className="text-xs text-[#334155] dark:text-slate-300 line-clamp-1 flex items-center gap-1.5 font-medium">
                 <Bus className="h-3 w-3 text-[#2563eb] shrink-0" />
                 <span className="truncate">{transitGuide.details}</span>
               </p>
             ) : null}
 
             {hasFoodNote ? (
-              <p className="text-[11px] text-[#1d4ed8] dark:text-amber-300 line-clamp-1 flex items-center gap-1.5 font-semibold">
+              <p className="text-xs text-[#1d4ed8] dark:text-amber-300 line-clamp-1 flex items-center gap-1.5 font-semibold">
                 <Utensils className="h-3 w-3 text-[#2563eb] shrink-0" />
                 <span className="truncate">{item.food_recommendation}</span>
               </p>
             ) : null}
 
             {!hasTransitNote && !hasFoodNote && (
-              <p className="text-[11px] text-[#64748b] dark:text-slate-500 font-medium">
+              <p className="text-xs text-[#64748b] dark:text-slate-500 font-medium">
                 {item.date_label || `Day ${idx + 1}`} · แตะที่รูปเพื่อขยายเต็มจอ
               </p>
             )}
@@ -1742,7 +1782,7 @@ function ItineraryThumbnailCardComponent({
             href={mainPlaceDirectionsUrl}
             target="_blank"
             rel="noreferrer"
-            className="min-h-9 py-1.5 px-2 rounded bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer touch-manipulation"
+            className="min-h-9 py-1.5 px-2 rounded bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer touch-manipulation"
           >
             <Navigation className="h-3 w-3 shrink-0" />
             <span className="truncate">นำทาง</span>
@@ -1750,7 +1790,7 @@ function ItineraryThumbnailCardComponent({
           <button
             type="button"
             onClick={() => setShowStaffModal(true)}
-            className="min-h-9 py-1.5 px-2 rounded bg-white hover:bg-[#f8fafd] dark:bg-[#1a202c] text-[#1e293b] dark:text-slate-200 border border-[#cbd5e1] dark:border-[#24324a] text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer touch-manipulation"
+            className="min-h-9 py-1.5 px-2 rounded bg-white hover:bg-[#f8fafd] dark:bg-[#1a202c] text-[#1e293b] dark:text-slate-200 border border-[#cbd5e1] dark:border-[#24324a] text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer touch-manipulation"
           >
             <MessageSquare className="h-3 w-3 text-[#2563eb] shrink-0" />
             <span className="truncate">โชว์ชื่อญี่ปุ่น</span>
@@ -1763,7 +1803,7 @@ function ItineraryThumbnailCardComponent({
                 onLogExpenseForStop(item);
               }}
               aria-label="จดรายจ่ายจุดนี้"
-              className="min-h-9 py-1.5 px-2 rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer touch-manipulation"
+              className="min-h-9 py-1.5 px-2 rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer touch-manipulation"
               title="จดรายจ่ายที่จุดแวะนี้"
             >
               <Receipt className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -1923,7 +1963,7 @@ function ItineraryCompactRowComponent({
           </button>
 
           <div className="min-w-0 flex-1 text-left">
-            <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-semibold text-[#475569] dark:text-slate-400">
+            <div className="flex items-center gap-1.5 flex-wrap text-xs font-semibold text-[#475569] dark:text-slate-400">
               <span>{item.time_slot || item.date_label || `STOP ${idx + 1}`}</span>
               {item.city && <span>· {item.city}</span>}
             </div>
@@ -1948,7 +1988,7 @@ function ItineraryCompactRowComponent({
           <button
             type="button"
             onClick={toggleVisited}
-            className={`px-2 py-0.5 rounded-[3px] text-[10px] font-bold tracking-wider uppercase transition-all cursor-pointer ${
+            className={`px-2 py-0.5 rounded-[3px] text-xs font-bold tracking-wider uppercase transition-all cursor-pointer ${
               visited
                 ? 'border border-[#2563eb] text-[#2563eb] -rotate-2 bg-[#eff6ff]/60'
                 : 'border border-[#cbd5e1] dark:border-slate-700 text-[#475569] dark:text-slate-300 hover:border-[#2563eb] hover:text-[#2563eb]'

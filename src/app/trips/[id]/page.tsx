@@ -33,14 +33,22 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import PullToRefreshIndicator from '@/components/PullToRefreshIndicator';
 import { getCatAvatar } from '@/lib/avatars';
 import { CatAvatarBadge } from '@/components/CatAvatarBadge';
-import { getCustomJpyToThbRate, setCustomJpyToThbRate, convertCurrency } from '@/lib/currency';
+import {
+  getCustomJpyToThbRate,
+  setCustomJpyToThbRate,
+  convertCurrency,
+  getTripExpenseHistoricalRates,
+  setExpenseHistoricalRate,
+  resolveExpenseFxRate,
+} from '@/lib/currency';
 import { triggerConfetti } from '@/lib/confetti';
 import { toast } from 'sonner';
 import { copyToClipboard } from '@/lib/clipboard';
 import { buildQuickExpensePrefillFromStop } from '@/lib/quickStopExpense';
-import { GoshuinPassportModal } from '@/components/trip-detail/GoshuinPassportModal';
 import { isSuperAdmin, TripRole, ROLE_INFO, canModifyExpense } from '@/lib/permissions';
-import { getSafeSession, trackCurrentDevice } from '@/lib/sessionManager';
+import { getSafeSession, trackCurrentDevice, performSecureSignOut } from '@/lib/sessionManager';
+import { formatThaiDate } from '@/lib/dateFormat';
+import { DEMO_TRIP_ID, DEMO_TRIP, DEMO_ITINERARY, DEMO_EXPENSES, DEMO_MEMBERS } from '@/data/demoTripData';
 import { 
   CategoryItem, 
   CategoryBudgetMap, 
@@ -61,20 +69,18 @@ import { getTripPaymentMethods, setExpensePaymentMethod, PaymentMethod } from '@
 import { syncExpenseToAccommodation } from '@/lib/accommodations';
 import { syncExpenseToFlight } from '@/lib/flights';
 import { calculateSettlement } from '@/lib/settlement';
-import CurrencyPillSwitcher from '@/components/CurrencyPillSwitcher';
 import { hydrateCustomPlacePhotosFromMap, triggerViewTransition } from '@/lib/placeThumbnails';
 import { hydrateVisitedStampsFromSupabase } from '@/lib/visitedStamps';
 import { hydrateStopMetaFromSupabase } from '@/lib/smartTimeline';
 import { hydrateShoppingBagFromSupabase, updateShoppingBagItem, ShoppingBagItem, ShoppingItemStatus } from '@/lib/shoppingBag';
 import { hydrateTicketsVaultFromSupabase } from '@/lib/ticketsVault';
 import { hydratePackingChecklistFromSupabase } from '@/lib/packingChecklist';
-import { hydrateStarredPlacesFromSupabase } from '@/lib/starredPlaces';
-import { ensureKansaiSeikoWatchPlanAndStars } from '@/lib/kansaiSeikoSeed';
+import { hydrateStarredPlacesFromSupabase, getStarredPlaces } from '@/lib/starredPlaces';
+import { fetchTripSharedSettingsFromDb } from '@/lib/tripMetadata';
+import { downloadTripBackupJson, downloadTripExpensesCsv } from '@/lib/tripBackupExport';
+import { getAccommodations } from '@/lib/accommodations';
+import { getFlights } from '@/lib/flights';
 import { useTripModals } from '@/hooks/useTripModals';
-import { ScanExpenseModal } from '@/components/trip-detail/modals/ScanExpenseModal';
-import { ActivityFormModal } from '@/components/trip-detail/modals/ActivityFormModal';
-import { ShareTripModal } from '@/components/trip-detail/modals/ShareTripModal';
-import { ReceiptPreviewModal, AiKeySetupModal } from '@/components/trip-detail/modals/ReceiptAndAiKeyModals';
 import type { 
   TripRow, 
   ItineraryItemRow, 
@@ -83,7 +89,31 @@ import type {
   ProfileRow 
 } from '@/types/database.types';
 
-// Code Splitting / Lazy Loaded Modals for 50%+ lighter initial bundle
+// Code Splitting / Lazy Loaded Modals for lighter initial /trips/[id] bundle (P3.1)
+const GoshuinPassportModal = dynamic(
+  () => import('@/components/trip-detail/GoshuinPassportModal').then((m) => m.GoshuinPassportModal),
+  { ssr: false }
+);
+const ScanExpenseModal = dynamic(
+  () => import('@/components/trip-detail/modals/ScanExpenseModal').then((m) => m.ScanExpenseModal),
+  { ssr: false }
+);
+const ActivityFormModal = dynamic(
+  () => import('@/components/trip-detail/modals/ActivityFormModal').then((m) => m.ActivityFormModal),
+  { ssr: false }
+);
+const ShareTripModal = dynamic(
+  () => import('@/components/trip-detail/modals/ShareTripModal').then((m) => m.ShareTripModal),
+  { ssr: false }
+);
+const ReceiptPreviewModal = dynamic(
+  () => import('@/components/trip-detail/modals/ReceiptAndAiKeyModals').then((m) => m.ReceiptPreviewModal),
+  { ssr: false }
+);
+const AiKeySetupModal = dynamic(
+  () => import('@/components/trip-detail/modals/ReceiptAndAiKeyModals').then((m) => m.AiKeySetupModal),
+  { ssr: false }
+);
 const ProfileModal = dynamic(() => import('@/components/ProfileModal'), { ssr: false });
 const SettlementModal = dynamic(() => import('@/components/SettlementModal'), { ssr: false });
 const AIAssistantModal = dynamic(() => import('@/components/AIAssistantModal'), { ssr: false });
@@ -114,9 +144,10 @@ import {
 
 const getNowMs = () => Date.now();
 
-function omitPaymentMethod<T extends Record<string, any>>(row: T): Omit<T, 'payment_method'> {
+function omitOptionalExpenseCols<T extends Record<string, any>>(row: T): Omit<T, 'payment_method' | 'exchange_rate'> {
   const copy = { ...row };
   delete copy.payment_method;
+  delete copy.exchange_rate;
   return copy;
 }
 
@@ -223,8 +254,6 @@ export default function TripDetailPage() {
     copiedCode, setCopiedCode,
   } = useTripModals();
 
-  const [geminiApiKeyInput, setGeminiApiKeyInput] = useState('');
-  const [hasSavedGeminiKey, setHasSavedGeminiKey] = useState(false);
   const [sharePrivacy, setSharePrivacy] = useState<{
     hideDates?: boolean;
     hideHotels?: boolean;
@@ -336,6 +365,7 @@ export default function TripDetailPage() {
     amount: '',
     category: 'shopping',
     currency: 'THB',
+    exchange_rate: '',
     receipt_url: '',
     spent_at: new Date().toISOString().split('T')[0],
     payer_id: 'me',
@@ -365,37 +395,24 @@ export default function TripDetailPage() {
 
   // State เปิดดู Plan B แบบ Accordion
   const [expandedPlanB, setExpandedPlanB] = useState<{ [key: string]: boolean }>({});
-  const [hideFloatingPills, setHideFloatingPills] = useState(false);
-
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-    let idleTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const handleScroll = () => {
-      const currentY = window.scrollY;
-      const delta = currentY - lastScrollY;
-      if (delta > 12 && currentY > 120) {
-        setHideFloatingPills(true);
-      } else if (delta < -8 || currentY < 80) {
-        setHideFloatingPills(false);
-      }
-      lastScrollY = currentY;
-
-      if (idleTimer) clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => {
-        setHideFloatingPills(false);
-      }, 900);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (idleTimer) clearTimeout(idleTimer);
-    };
-  }, []);
+  const isDemoMode = tripId === DEMO_TRIP_ID;
 
   const fetchTripData = useCallback(async () => {
     if (!tripId) return;
+
+    if (tripId === DEMO_TRIP_ID) {
+      setFxRate(getCustomJpyToThbRate());
+      setCategories(getTripCategories(tripId));
+      setCategoryBudgets(getCategoryBudgets(tripId));
+      setMemberBudgets(getMemberBudgets(tripId));
+      setUnauthorized(false);
+      setTrip(DEMO_TRIP as any);
+      setItinerary(DEMO_ITINERARY as any);
+      setExpenses(DEMO_EXPENSES as any);
+      setMembers(DEMO_MEMBERS as any);
+      setLoading(false);
+      return;
+    }
     
     let hasCachedTrip = false;
     try {
@@ -428,22 +445,68 @@ export default function TripDetailPage() {
         return;
       }
 
-      // Parallelize auth session + all 4 database queries simultaneously for instant load!
+      // 1. Verify session first so unauthenticated guests never query private expenses or trip_members
+      const sessionRes = await getSafeSession();
+      const session = sessionRes.session;
+
+      if (!session?.user) {
+        if (!isReadOnlyParam) {
+          router.push(`/login?returnUrl=/trips/${tripId}`);
+          return;
+        }
+
+        const [{ data: guestTripData }, { data: guestPlanData }] = await Promise.all([
+          supabase.from('trips').select('*').eq('id', tripId).maybeSingle(),
+          supabase.from('itinerary_items').select('*').eq('trip_id', tripId).order('sort_order', { ascending: true }),
+        ]);
+
+        const guestMetaItem = guestPlanData?.find((item: any) => item.date_label === '__meta_trip_data__');
+        let guestMeta: any = null;
+        if (guestMetaItem?.backup_plan) {
+          try {
+            guestMeta = JSON.parse(guestMetaItem.backup_plan);
+          } catch {}
+        }
+        if (guestMeta?.sharePrivacy?.allowPublicReadOnly === false) {
+          router.push(`/login?returnUrl=/trips/${tripId}`);
+          return;
+        }
+
+        setCurrentUser(null);
+        if (!guestTripData) {
+          setTrip(null);
+          setLoading(false);
+          return;
+        }
+        setUnauthorized(false);
+        setTrip(guestTripData);
+        setExpenses([]);
+        setMembers([]);
+        const guestPlan = (guestPlanData || []).filter((item: any) => item.date_label !== '__meta_trip_data__');
+        setItinerary(guestPlan);
+        if (guestMeta?.sharePrivacy) {
+          setSharePrivacy(guestMeta.sharePrivacy);
+        }
+        if (guestMeta?.customPlacePhotos && typeof guestMeta.customPlacePhotos === 'object' && typeof window !== 'undefined') {
+          hydrateCustomPlacePhotosFromMap(guestMeta.customPlacePhotos, tripId);
+        }
+        setLoading(false);
+        return;
+      }
+
+      // 2. Authenticated user: parallelize all 4 authorized trip queries
       const [
-        sessionRes,
         { data: tripData },
         { data: planData },
         { data: expData },
         { data: memberData, error: memErr }
       ] = await Promise.all([
-        getSafeSession(),
         supabase.from('trips').select('*').eq('id', tripId).maybeSingle(),
         supabase.from('itinerary_items').select('*').eq('trip_id', tripId).order('sort_order', { ascending: true }),
         supabase.from('expenses').select('*').eq('trip_id', tripId).order('spent_at', { ascending: false }),
         supabase.from('trip_members').select('*, profiles(*)').eq('trip_id', tripId)
       ]);
 
-      const session = sessionRes.session;
       const rawMetaItem = planData?.find((item: any) => item.date_label === '__meta_trip_data__');
       let parsedMeta: any = null;
       if (rawMetaItem?.backup_plan) {
@@ -453,32 +516,6 @@ export default function TripDetailPage() {
       }
       const allowGuestReadOnly = isReadOnlyParam && parsedMeta?.sharePrivacy?.allowPublicReadOnly !== false;
 
-      if (!session?.user) {
-        if (!allowGuestReadOnly) {
-          router.push(`/login?returnUrl=/trips/${tripId}`);
-          return;
-        }
-        setCurrentUser(null);
-        if (!tripData) {
-          setTrip(null);
-          setLoading(false);
-          return;
-        }
-        setUnauthorized(false);
-        setTrip(tripData);
-        setExpenses([]);
-        setMembers([]);
-        const guestPlan = (planData || []).filter((item: any) => item.date_label !== '__meta_trip_data__');
-        setItinerary(guestPlan);
-        if (parsedMeta?.sharePrivacy) {
-          setSharePrivacy(parsedMeta.sharePrivacy);
-        }
-        if (parsedMeta?.customPlacePhotos && typeof parsedMeta.customPlacePhotos === 'object' && typeof window !== 'undefined') {
-          hydrateCustomPlacePhotosFromMap(parsedMeta.customPlacePhotos, tripId);
-        }
-        setLoading(false);
-        return;
-      }
       setCurrentUser(session.user);
       trackCurrentDevice(session.user.id);
 
@@ -488,11 +525,22 @@ export default function TripDetailPage() {
         return;
       }
 
-      // ตรวจสอบสิทธิ์การเข้าถึงทริป (ต้องเป็นผู้สร้าง หรือเป็นสมาชิกในตาราง trip_members หรือ Super Admin หรือเปิดลิงก์ Read-Only)
-      const isSuper = isSuperAdmin(session.user, null);
-      const isCreator = tripData.created_by === session.user.id;
+      // ตรวจสอบสิทธิ์การเข้าถึงทริป (ต้องเป็นผู้สร้าง หรือเป็นสมาชิกในตาราง trip_members หรือ Super Admin ฝั่งเซิร์ฟเวอร์ หรือเปิดลิงก์ Read-Only)
       const matchedMember = memberData?.find((m: any) => m.user_id === session.user.id);
       const isMember = Boolean(matchedMember);
+      const isCreator = tripData.created_by === session.user.id;
+      let isSuper = isSuperAdmin(session.user, matchedMember?.profiles || null);
+      if (!isCreator && !isMember && !isSuper && session.access_token) {
+        try {
+          const adminRes = await fetch('/api/admin/verify', {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          });
+          if (adminRes.ok) {
+            const adminJson = await adminRes.json();
+            isSuper = Boolean(adminJson?.isSuperAdmin);
+          }
+        } catch {}
+      }
 
       if (!isCreator && !isMember && !isSuper) {
         if (allowGuestReadOnly) {
@@ -538,9 +586,22 @@ export default function TripDetailPage() {
         cleanPlanData = planData.filter((item: any) => item.date_label !== '__meta_trip_data__');
         setItinerary(cleanPlanData);
 
+        const sharedDbSettings = await fetchTripSharedSettingsFromDb(tripId);
+        let parsedMetaObj: Record<string, any> = {};
         if (metaItem?.backup_plan) {
           try {
-            const parsed = JSON.parse(metaItem.backup_plan);
+            parsedMetaObj = JSON.parse(metaItem.backup_plan) || {};
+          } catch {}
+        }
+        const parsed: Record<string, any> = {
+          ...parsedMetaObj,
+          ...(sharedDbSettings
+            ? Object.fromEntries(Object.entries(sharedDbSettings).filter(([, v]) => v !== undefined))
+            : {}),
+        };
+
+        if (Object.keys(parsed).length > 0) {
+          try {
             if (parsed.accommodations !== undefined && Array.isArray(parsed.accommodations)) {
               if (typeof window !== 'undefined') {
                 localStorage.setItem(`travel_tracker_accommodations_${tripId}`, JSON.stringify(parsed.accommodations));
@@ -553,24 +614,37 @@ export default function TripDetailPage() {
             } else if (parsed.flight && typeof window !== 'undefined') {
               localStorage.setItem(`flight_pass_${tripId}`, JSON.stringify(parsed.flight));
             }
-            const writeStorageIfChanged = (storageKey: string, value: unknown) => {
+            const writeStorageIfChanged = (storageKey: string, value: unknown): boolean => {
               try {
                 const serialized = JSON.stringify(value);
                 if (localStorage.getItem(storageKey) !== serialized) {
                   localStorage.setItem(storageKey, serialized);
+                  return true;
                 }
               } catch {}
+              return false;
             };
 
+            // P1.1 Split-Brain Fix: Cloud DB is authoritative; only preserve unsynced offline-exp-* keys locally
             if (parsed.splits && typeof window !== 'undefined') {
               const localSplits = getTripExpenseSplits(tripId);
-              const mergedSplits = { ...parsed.splits, ...localSplits };
-              writeStorageIfChanged(`travel_tracker_expense_splits_${tripId}`, mergedSplits);
+              const offlinePendingSplits = Object.fromEntries(
+                Object.entries(localSplits).filter(([k]) => k.startsWith('offline-exp-'))
+              );
+              const mergedSplits = { ...offlinePendingSplits, ...parsed.splits };
+              if (writeStorageIfChanged(`travel_tracker_expense_splits_${tripId}`, mergedSplits)) {
+                window.dispatchEvent(new CustomEvent('travel_tracker_splits_updated', { detail: { tripId, splits: mergedSplits } }));
+              }
             }
             if (parsed.paymentMethods && typeof window !== 'undefined') {
               const localMethods = getTripPaymentMethods(tripId);
-              const mergedMethods = { ...parsed.paymentMethods, ...localMethods };
-              writeStorageIfChanged(`travel_tracker_expense_payment_methods_${tripId}`, mergedMethods);
+              const offlinePendingMethods = Object.fromEntries(
+                Object.entries(localMethods).filter(([k]) => k.startsWith('offline-exp-'))
+              );
+              const mergedMethods = { ...offlinePendingMethods, ...parsed.paymentMethods };
+              if (writeStorageIfChanged(`travel_tracker_expense_payment_methods_${tripId}`, mergedMethods)) {
+                window.dispatchEvent(new CustomEvent('travel_tracker_payment_methods_updated', { detail: { tripId } }));
+              }
             }
             if (parsed.customCategories && Array.isArray(parsed.customCategories) && typeof window !== 'undefined') {
               writeStorageIfChanged(`travel_tracker_custom_categories_${tripId}`, parsed.customCategories);
@@ -588,14 +662,9 @@ export default function TripDetailPage() {
               writeStorageIfChanged(`travel_tracker_photos_${tripId}`, parsed.photos);
             }
             if (parsed.settledTransfers && typeof window !== 'undefined') {
-              const localSettled = (() => {
-                try {
-                  const raw = localStorage.getItem(`travel_tracker_settled_transfers_${tripId}`);
-                  return raw ? JSON.parse(raw) : {};
-                } catch { return {}; }
-              })();
-              const mergedSettled = { ...parsed.settledTransfers, ...localSettled };
-              writeStorageIfChanged(`travel_tracker_settled_transfers_${tripId}`, mergedSettled);
+              if (writeStorageIfChanged(`travel_tracker_settled_transfers_${tripId}`, parsed.settledTransfers)) {
+                window.dispatchEvent(new CustomEvent('travel_tracker_settled_updated', { detail: { tripId } }));
+              }
             }
             if (parsed.fxRate && typeof window !== 'undefined') {
               setFxRate(parsed.fxRate);
@@ -639,25 +708,13 @@ export default function TripDetailPage() {
             console.warn('Trip meta parse error:', e);
           }
         }
-
-        const canEditOnFetch =
-          isCreator || isSuper || matchedMember?.role === 'owner' || matchedMember?.role === 'editor';
-        const syncedPlanData = await ensureKansaiSeikoWatchPlanAndStars({
-          tripId,
-          tripData,
-          itinerary: cleanPlanData,
-          canEdit: canEditOnFetch,
-        });
-        if (syncedPlanData !== cleanPlanData) {
-          cleanPlanData = syncedPlanData;
-          setItinerary(cleanPlanData);
-        }
       }
 
       let uniqueExpList: any[] = [];
       if (expData) {
         const seenExpIds = new Set<string>();
         const paymentMap = getTripPaymentMethods(tripId);
+        const historicalFxMap = getTripExpenseHistoricalRates(tripId);
         uniqueExpList = expData
           .filter((e) => {
             if (!e.id) return true;
@@ -668,6 +725,12 @@ export default function TripDetailPage() {
           .map((e) => ({
             ...e,
             payment_method: e.payment_method || paymentMap[e.id] || 'cash',
+            exchange_rate:
+              Number((e as any).exchange_rate) > 0
+                ? Number((e as any).exchange_rate)
+                : historicalFxMap[e.id] > 0
+                ? historicalFxMap[e.id]
+                : null,
           }));
         setExpenses(uniqueExpList);
       }
@@ -730,7 +793,7 @@ export default function TripDetailPage() {
 
   // 100% Offline-First Expense Queue Auto-Flush when internet reconnects
   useEffect(() => {
-    if (!isOnline || !tripId) return;
+    if (!isOnline || !tripId || tripId === DEMO_TRIP_ID) return;
     const queued = getOfflineExpenseQueue(tripId);
     if (queued.length === 0) return;
 
@@ -741,22 +804,39 @@ export default function TripDetailPage() {
         if (cancelled) break;
         try {
           const row = item.payload;
+          let syncedRealId: string | null = null;
           const { data: insertedRows, error } = await supabase
             .from('expenses')
             .insert([row as any])
             .select();
           if (error) {
-            const fallbackRow = omitPaymentMethod(row as Record<string, any>);
+            const fallbackRow = omitOptionalExpenseCols(row as Record<string, any>);
             const { data: fbRows, error: err2 } = await supabase
               .from('expenses')
               .insert([fallbackRow as any])
               .select();
             if (err2) throw err2;
             if (fbRows && fbRows[0]) {
+              syncedRealId = fbRows[0].id;
               setExpensePaymentMethod(tripId, fbRows[0].id, row.payment_method || 'cash');
+              if (Number(row.exchange_rate) > 0) {
+                setExpenseHistoricalRate(tripId, fbRows[0].id, Number(row.exchange_rate));
+              }
             }
           } else if (insertedRows && insertedRows[0]) {
+            syncedRealId = insertedRows[0].id;
             setExpensePaymentMethod(tripId, insertedRows[0].id, row.payment_method || 'cash');
+            if (Number(row.exchange_rate) > 0) {
+              setExpenseHistoricalRate(tripId, insertedRows[0].id, Number(row.exchange_rate));
+            }
+          }
+          // Migrate any custom split members saved against localId to the permanent Supabase UUID
+          if (syncedRealId) {
+            const currentSplits = getTripExpenseSplits(tripId);
+            if (currentSplits[item.localId]) {
+              setExpenseSplitMembers(tripId, syncedRealId, currentSplits[item.localId]);
+              deleteExpenseSplit(tripId, item.localId);
+            }
           }
           removeOfflineQueuedExpense(tripId, item.localId);
           syncedCount += 1;
@@ -780,7 +860,7 @@ export default function TripDetailPage() {
   // Supabase Realtime Subscription: ฟังการเปลี่ยนแปลงแบบ Real-time (พร้อม debounce เพื่อลด query ซ้ำซ้อนเมื่อมี batch edits)
   const currentUserId = currentUser?.id;
   useEffect(() => {
-    if (!tripId) return;
+    if (!tripId || tripId === DEMO_TRIP_ID) return;
 
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const scheduleFetchTripData = () => {
@@ -893,6 +973,18 @@ export default function TripDetailPage() {
           scheduleFetchTripData();
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'trip_shared_settings',
+          filter: `trip_id=eq.${tripId}`,
+        },
+        () => {
+          scheduleFetchTripData();
+        }
+      )
       .subscribe((status) => {
         console.log(`[Realtime] Subscription status for trip ${tripId}:`, status);
       });
@@ -906,34 +998,31 @@ export default function TripDetailPage() {
   const handleJoinTripDirectly = async (codeToUse?: string) => {
     if (!currentUser || !tripId) return;
     const finalCode = (codeToUse || manualJoinCode || inviteParam || '').trim();
-    if (finalCode !== tripId) {
-      toast.error('รหัสเชิญไม่ถูกต้อง กรุณาขอรหัสเชิญที่ถูกต้องจากเจ้าของทริป');
+    if (!finalCode) {
+      toast.error('กรุณากรอกรหัสเชิญเข้าร่วมทริป');
       return;
     }
     setJoiningTrip(true);
     try {
-      // ตรวจสอบว่าเคยเป็นสมาชิกอยู่แล้วหรือไม่
-      const { data: existingMember } = await supabase
-        .from('trip_members')
-        .select('id, role')
-        .eq('trip_id', tripId)
-        .eq('user_id', currentUser.id)
-        .maybeSingle();
-
-      if (!existingMember) {
-        const { error } = await supabase.from('trip_members').insert([
-          {
-            trip_id: tripId,
-            user_id: currentUser.id,
-            role: 'plan_only', // เริ่มต้นด้วยสิทธิ์ดูเฉพาะแผนเที่ยวเสมอ (ปลอดภัยที่สุด)
-          },
-        ]);
-        if (error) {
-          toast.error('ไม่สามารถเข้าร่วมทริปได้: ' + error.message);
-          return;
-        }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        toast.error('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
+        return;
       }
-      toast.success('เข้าร่วมทริปเรียบร้อยแล้ว! (เริ่มต้นด้วยสิทธิ์ดูเฉพาะแผนเที่ยว) 🎉');
+      const res = await fetch('/api/trips/join', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ code: finalCode }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        toast.error(json?.error || 'รหัสเชิญไม่ถูกต้องหรือถูกเพิกถอนแล้ว');
+        return;
+      }
+      toast.success('เข้าร่วมทริปเรียบร้อยแล้ว! (เริ่มต้นสิทธิ์ผู้เข้าชม) 🎉');
       setUnauthorized(false);
       fetchTripData();
     } catch (e: any) {
@@ -943,37 +1032,16 @@ export default function TripDetailPage() {
     }
   };
 
-  // ตรวจสอบ Gemini API Key จาก Browser LocalStorage
+  // Server-managed AI OCR status (no plaintext API keys stored in browser localStorage)
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const savedKey = localStorage.getItem('travel_tracker_gemini_api_key');
-    if (!savedKey) return;
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      setHasSavedGeminiKey(true);
-      setGeminiApiKeyInput(savedKey);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handleSaveGeminiKey = (key: string) => {
-    const trimmed = key.trim();
-    if (trimmed) {
-      localStorage.setItem('travel_tracker_gemini_api_key', trimmed);
-      setHasSavedGeminiKey(true);
-      setShowAiKeyModal(false);
-      setOcrErrorToast(null);
-      setOcrSuccessToast('✅ บันทึก Gemini API Key เรียบร้อยแล้ว พร้อมสแกนใบเสร็จจริง!');
-      setTimeout(() => setOcrSuccessToast(null), 4000);
-    } else {
+    try {
       localStorage.removeItem('travel_tracker_gemini_api_key');
-      setHasSavedGeminiKey(false);
-      setShowAiKeyModal(false);
-    }
-  };
+      localStorage.removeItem('travel_tracker_anthropic_api_key');
+      localStorage.removeItem('gemini_api_key');
+      localStorage.removeItem('anthropic_api_key');
+    } catch {}
+  }, []);
 
   const userDisplayName = userProfile?.display_name || currentUser?.user_metadata?.display_name || currentUser?.email?.split('@')[0] || 'นักเดินทาง';
   const userCat = getCatAvatar(userProfile?.avatar_id || currentUser?.user_metadata?.avatar_id);
@@ -1403,6 +1471,7 @@ export default function TripDetailPage() {
           title: `🛍️ ช้อป: ${shopItem.name}${shopItem.quantity > 1 ? ` (x${shopItem.quantity})` : ''}`,
           amount: totalAmt,
           currency: 'JPY',
+          exchange_rate: fxRate,
           category: 'shopping',
           spent_at: new Date().toISOString().split('T')[0],
           payer_id: currentUser?.id || null,
@@ -1411,13 +1480,28 @@ export default function TripDetailPage() {
         };
 
         markLocalAction();
+        let insertedExpId: string | null = null;
         const { data: insertedRows, error } = await supabase
           .from('expenses')
-          .insert([rowToInsert])
+          .insert([rowToInsert as any])
           .select();
 
-        if (!error && insertedRows && insertedRows[0]?.id) {
-          updateShoppingBagItem(tripId, shopItem.id, { linkedExpenseId: insertedRows[0].id });
+        if (error) {
+          const fallbackShopRow = omitOptionalExpenseCols(rowToInsert);
+          const { data: fbRows, error: err2 } = await supabase
+            .from('expenses')
+            .insert([fallbackShopRow])
+            .select();
+          if (!err2 && fbRows && fbRows[0]?.id) {
+            insertedExpId = fbRows[0].id;
+          }
+        } else if (insertedRows && insertedRows[0]?.id) {
+          insertedExpId = insertedRows[0].id;
+        }
+
+        if (insertedExpId) {
+          setExpenseHistoricalRate(tripId, insertedExpId, fxRate);
+          updateShoppingBagItem(tripId, shopItem.id, { linkedExpenseId: insertedExpId });
           fetchTripData();
           triggerConfetti();
           toast.success(`🛍️ ซื้อ "${shopItem.name}" แล้ว! ตัดงบอัตโนมัติ ${totalAmt.toLocaleString()} ${rowToInsert.currency}`);
@@ -1465,19 +1549,11 @@ export default function TripDetailPage() {
       // 1. Client-Side Image Compression (ย่อขนาดรูปทันทีก่อนอัปโหลด ลดจาก 5-15MB เหลือ ~250KB)
       const compressed = await compressReceiptImage(file, 1200, 0.82);
 
-      // 2. ดึง Session Token สำหรับ Auth Check และคีย์ AI จาก LocalStorage
+      // 2. ดึง Session Token สำหรับ Auth Check (AI Key ประมวลผลฝั่งเซิร์ฟเวอร์เท่านั้น)
       const { data: { session } } = await supabase.auth.getSession();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (session?.access_token) {
         headers['Authorization'] = `Bearer ${session.access_token}`;
-      }
-      const localGeminiKey = typeof window !== 'undefined' ? localStorage.getItem('travel_tracker_gemini_api_key') : null;
-      if (localGeminiKey) {
-        headers['x-gemini-key'] = localGeminiKey;
-      }
-      const localAnthropicKey = typeof window !== 'undefined' ? localStorage.getItem('travel_tracker_anthropic_api_key') : null;
-      if (localAnthropicKey) {
-        headers['x-anthropic-key'] = localAnthropicKey;
       }
 
       // 3. ส่งข้อมูลภาพที่บีบอัดแล้วไปยัง API พร้อม Trip Currency Context
@@ -1494,7 +1570,7 @@ export default function TripDetailPage() {
 
       if (json.noKey) {
         setScannedData((prev: any) => ({ ...prev, receipt_url: compressed.dataUrl }));
-        setOcrErrorToast('ยังไม่ได้เชื่อมต่อ AI API Key ในระบบ กรุณาใส่ Gemini API Key เพื่อให้อ่านภาพจริง หรือกรอกรายการด้วยตนเอง');
+        setOcrErrorToast('ระบบสแกนอัตโนมัติกำลังพักชั่วคราว กรุณากรอกยอดเงินจากรูปใบเสร็จด้วยตนเอง');
         setShowAiKeyModal(true);
         return;
       }
@@ -1601,6 +1677,8 @@ export default function TripDetailPage() {
         receiptStorageRef = uploadedReceipt.url;
       }
 
+      const effectiveSaveRate =
+        Number(scannedData.exchange_rate) > 0 ? Number(scannedData.exchange_rate) : fxRate;
       let primaryExpenseId: string | undefined;
       // ตรวจสอบว่าเลือกแยกบันทึกเป็นรายคนหรือไม่
       if (splitAsSeparateExpenses && scannedData.items && scannedData.items.length > 0) {
@@ -1632,6 +1710,7 @@ export default function TripDetailPage() {
               title: `${finalTitle} (${mt.member.name.replace(' (ฉัน)', '')})`,
               amount: Math.round(mt.total),
               currency: scannedData.currency || trip?.currency || 'THB',
+              exchange_rate: effectiveSaveRate,
               category: scannedData.category || 'shopping',
               receipt_url: receiptStorageRef,
               spent_at: scannedData.spent_at || new Date().toISOString().split('T')[0],
@@ -1643,19 +1722,35 @@ export default function TripDetailPage() {
           });
 
         if (rowsToInsert.length > 0) {
-          const { data: insertedRows, error } = await supabase.from('expenses').insert(rowsToInsert).select();
-          if (error) {
-            // Supabase fallback if column payment_method doesn't exist yet
-            const fallbackRows = rowsToInsert.map((r) => omitPaymentMethod(r));
-            const { data: fbRows, error: err2 } = await supabase.from('expenses').insert(fallbackRows).select();
-            if (err2) throw err2;
-            if (fbRows) {
-              fbRows.forEach((r: any) => setExpensePaymentMethod(tripId, r.id, scannedData.payment_method || 'cash'));
-              primaryExpenseId = fbRows[0]?.id;
+          if (!isOnline) {
+            rowsToInsert.forEach((r) => {
+              const qItem = enqueueOfflineExpense(tripId, r);
+              setExpensePaymentMethod(tripId, qItem.localId, scannedData.payment_method || 'cash');
+              setExpenseHistoricalRate(tripId, qItem.localId, effectiveSaveRate);
+              if (!primaryExpenseId) primaryExpenseId = qItem.localId;
+              setExpenses((prev) => [{ id: qItem.localId, ...r, created_at: qItem.queuedAt } as any, ...prev]);
+            });
+          } else {
+            const { data: insertedRows, error } = await supabase.from('expenses').insert(rowsToInsert as any).select();
+            if (error) {
+              // Supabase fallback if column payment_method or exchange_rate doesn't exist yet
+              const fallbackRows = rowsToInsert.map((r) => omitOptionalExpenseCols(r));
+              const { data: fbRows, error: err2 } = await supabase.from('expenses').insert(fallbackRows).select();
+              if (err2) throw err2;
+              if (fbRows) {
+                fbRows.forEach((r: any) => {
+                  setExpensePaymentMethod(tripId, r.id, scannedData.payment_method || 'cash');
+                  setExpenseHistoricalRate(tripId, r.id, effectiveSaveRate);
+                });
+                primaryExpenseId = fbRows[0]?.id;
+              }
+            } else if (insertedRows) {
+              insertedRows.forEach((r: any) => {
+                setExpensePaymentMethod(tripId, r.id, scannedData.payment_method || 'cash');
+                setExpenseHistoricalRate(tripId, r.id, effectiveSaveRate);
+              });
+              primaryExpenseId = insertedRows[0]?.id;
             }
-          } else if (insertedRows) {
-            insertedRows.forEach((r: any) => setExpensePaymentMethod(tripId, r.id, scannedData.payment_method || 'cash'));
-            primaryExpenseId = insertedRows[0]?.id;
           }
         }
       } else {
@@ -1665,6 +1760,7 @@ export default function TripDetailPage() {
           title: finalTitle,
           amount: calculatedAmount,
           currency: scannedData.currency || trip?.currency || 'THB',
+          exchange_rate: effectiveSaveRate,
           category: scannedData.category || 'shopping',
           receipt_url: receiptStorageRef,
           spent_at: scannedData.spent_at || new Date().toISOString().split('T')[0],
@@ -1678,6 +1774,7 @@ export default function TripDetailPage() {
           const queuedItem = enqueueOfflineExpense(tripId, rowToInsert);
           primaryExpenseId = queuedItem.localId;
           setExpensePaymentMethod(tripId, queuedItem.localId, scannedData.payment_method || 'cash');
+          setExpenseHistoricalRate(tripId, queuedItem.localId, effectiveSaveRate);
           setExpenses((prev) => [
             {
               id: queuedItem.localId,
@@ -1687,15 +1784,16 @@ export default function TripDetailPage() {
             ...prev,
           ]);
         } else {
-          const { data: insertedRows, error } = await supabase.from('expenses').insert([rowToInsert]).select();
+          const { data: insertedRows, error } = await supabase.from('expenses').insert([rowToInsert as any]).select();
           if (error) {
-            const fallbackRow = omitPaymentMethod(rowToInsert);
+            const fallbackRow = omitOptionalExpenseCols(rowToInsert);
             const { data: fbRows, error: err2 } = await supabase.from('expenses').insert([fallbackRow]).select();
             if (err2) {
               // If network failed mid-request, fallback to offline queue seamlessly
               const queuedItem = enqueueOfflineExpense(tripId, rowToInsert);
               primaryExpenseId = queuedItem.localId;
               setExpensePaymentMethod(tripId, queuedItem.localId, scannedData.payment_method || 'cash');
+              setExpenseHistoricalRate(tripId, queuedItem.localId, effectiveSaveRate);
               setExpenses((prev) => [
                 {
                   id: queuedItem.localId,
@@ -1706,17 +1804,19 @@ export default function TripDetailPage() {
               ]);
             } else if (fbRows && fbRows[0]) {
               setExpensePaymentMethod(tripId, fbRows[0].id, scannedData.payment_method || 'cash');
+              setExpenseHistoricalRate(tripId, fbRows[0].id, effectiveSaveRate);
               primaryExpenseId = fbRows[0].id;
             }
           } else if (insertedRows && insertedRows[0]) {
             setExpensePaymentMethod(tripId, insertedRows[0].id, scannedData.payment_method || 'cash');
+            setExpenseHistoricalRate(tripId, insertedRows[0].id, effectiveSaveRate);
             primaryExpenseId = insertedRows[0].id;
           }
         }
       }
 
-      // บันทึก custom split สมาชิกที่ร่วมหาร (Split With) สำหรับบิลรวม
-      if (tripId && primaryExpenseId && (!scannedData.items || scannedData.items.length === 0)) {
+      // บันทึก custom split สมาชิกที่ร่วมหาร (Split With) สำหรับบิลรวม (รวมถึงใบเสร็จที่มีรายการย่อยแต่ไม่ได้แยกบิลรายคน)
+      if (tripId && primaryExpenseId && !(splitAsSeparateExpenses && scannedData.items && scannedData.items.length > 0)) {
         const finalSplit = (addSplitWith && addSplitWith.length > 0)
           ? addSplitWith
           : allMembersForSplit.map((m) => m.id);
@@ -1757,6 +1857,7 @@ export default function TripDetailPage() {
         amount: '',
         category: 'shopping',
         currency: trip?.currency || 'THB',
+        exchange_rate: '',
         receipt_url: '',
         spent_at: new Date().toISOString().split('T')[0],
         payer_id: 'me',
@@ -2061,14 +2162,56 @@ export default function TripDetailPage() {
     return (currentMember?.role as TripRole) || 'viewer';
   }, [currentUser, trip, members, isSuper]);
 
-  const canSeeMoney = !isReadOnlyParam && (isSuper || currentUserRole !== 'plan_only');
-  const canEditPlan = !isReadOnlyParam && (isSuper || currentUserRole === 'owner' || currentUserRole === 'editor');
-  const canAddExpense = canSeeMoney && (isSuper || currentUserRole === 'owner' || currentUserRole === 'editor' || currentUserRole === 'contributor');
+  const handleExportTripBackupJson = useCallback(() => {
+    if (!tripId || !trip) return;
+    let settledTransfers: Record<string, boolean> = {};
+    try {
+      const raw = localStorage.getItem(`travel_tracker_settled_transfers_${tripId}`);
+      if (raw) settledTransfers = JSON.parse(raw);
+    } catch {}
+    downloadTripBackupJson(trip.name || 'trip', {
+      trip,
+      itinerary,
+      expenses,
+      sharedSettings: {
+        expenseSplits: getTripExpenseSplits(tripId),
+        paymentMethods: getTripPaymentMethods(tripId),
+        settledTransfers,
+        categories,
+        categoryBudgets,
+        memberBudgets,
+        accommodations: getAccommodations(tripId),
+        flights: getFlights(tripId),
+        starredPlaces: getStarredPlaces(tripId),
+        fxRate,
+      },
+    });
+    toast.success('สำรองข้อมูลทริปเป็นไฟล์ JSON เรียบร้อยแล้ว 💾');
+  }, [tripId, trip, itinerary, expenses, categories, categoryBudgets, memberBudgets, fxRate]);
+
+  const handleExportTripExpensesCsv = useCallback(() => {
+    if (!trip) return;
+    const categoryNames: Record<string, string> = {};
+    categories.forEach((c) => {
+      categoryNames[c.id] = c.label;
+    });
+    downloadTripExpensesCsv(trip.name || 'trip', {
+      expenses,
+      tripCurrency: tripBaseCurrency,
+      fxRate,
+      categoryNames,
+    });
+    toast.success('ส่งออกตารางค่าใช้จ่ายไฟล์ CSV เรียบร้อยแล้ว 📊');
+  }, [trip, expenses, tripBaseCurrency, fxRate, categories]);
+
+  const canSeeMoney = !isReadOnlyParam && (isDemoMode || isSuper || currentUserRole !== 'plan_only');
+  const canEditPlan = !isDemoMode && !isReadOnlyParam && (isSuper || currentUserRole === 'owner' || currentUserRole === 'editor');
+  const canAddExpense = !isDemoMode && canSeeMoney && (isSuper || currentUserRole === 'owner' || currentUserRole === 'editor');
   const checkCanModifyExpense = useCallback((exp: any) => {
-    if (isReadOnlyParam) return false;
+    if (isDemoMode || isReadOnlyParam) return false;
     return canModifyExpense(currentUserRole, isSuper, exp, currentUser?.id);
-  }, [isReadOnlyParam, currentUserRole, isSuper, currentUser?.id]);
-  const canImportExcel = !isReadOnlyParam && isOwner;
+  }, [isDemoMode, isReadOnlyParam, currentUserRole, isSuper, currentUser?.id]);
+  const canImportExcel = !isDemoMode && !isReadOnlyParam && isOwner;
 
   const handleSwitchTab = useCallback((tab: 'plan' | 'expenses' | 'analytics' | 'members') => {
     if (!canSeeMoney && (tab === 'expenses' || tab === 'analytics')) {
@@ -2226,7 +2369,8 @@ export default function TripDetailPage() {
   const totalSpent = useMemo(() => {
     return expenses.reduce((acc, curr) => {
       const amt = Number(curr.amount || 0);
-      const converted = convertCurrency(amt, curr.currency || tripBaseCurrency, tripBaseCurrency, fxRate);
+      const effectiveRate = resolveExpenseFxRate(curr as any, fxRate);
+      const converted = convertCurrency(amt, curr.currency || tripBaseCurrency, tripBaseCurrency, effectiveRate);
       return acc + converted;
     }, 0);
   }, [expenses, tripBaseCurrency, fxRate]);
@@ -2270,7 +2414,7 @@ export default function TripDetailPage() {
       const diff = Math.abs(totalSpent - targetBudget);
 
       return {
-        title: 'ยอดค่าใช้จ่ายรวมทุกคน (Total Spent)',
+        title: 'ยอดค่าใช้จ่ายรวมทุกคน',
         spent: totalSpent,
         targetBudget: targetBudget,
         budgetLabel: 'งบประมาณรวมทริป',
@@ -2286,7 +2430,8 @@ export default function TripDetailPage() {
       const myName = userDisplayName?.trim().toLowerCase();
 
       const mySpent = expenses.reduce((acc, curr) => {
-        const amt = convertCurrency(Number(curr.amount || 0), curr.currency || tripBaseCurrency, tripBaseCurrency, fxRate);
+        const effectiveRate = resolveExpenseFxRate(curr as any, fxRate);
+        const amt = convertCurrency(Number(curr.amount || 0), curr.currency || tripBaseCurrency, tripBaseCurrency, effectiveRate);
         const splits = splitsMap[curr.id];
         if (!splits || splits.length === 0) {
           return acc + (amt / totalMembersCount);
@@ -2328,7 +2473,8 @@ export default function TripDetailPage() {
       const targetName = mName.toLowerCase();
 
       const memberSpent = expenses.reduce((acc, curr) => {
-        const amt = convertCurrency(Number(curr.amount || 0), curr.currency || tripBaseCurrency, tripBaseCurrency, fxRate);
+        const effectiveRate = resolveExpenseFxRate(curr as any, fxRate);
+        const amt = convertCurrency(Number(curr.amount || 0), curr.currency || tripBaseCurrency, tripBaseCurrency, effectiveRate);
         const splits = splitsMap[curr.id];
         if (!splits || splits.length === 0) {
           return acc + (amt / totalMembersCount);
@@ -2381,7 +2527,8 @@ export default function TripDetailPage() {
         map.set(key, { name, avatar, total: 0, isMe, key });
       }
       const amt = Number(e.amount || 0);
-      map.get(key)!.total += convertCurrency(amt, e.currency || tripBaseCurrency, tripBaseCurrency, fxRate);
+      const effectiveRate = resolveExpenseFxRate(e as any, fxRate);
+      map.get(key)!.total += convertCurrency(amt, e.currency || tripBaseCurrency, tripBaseCurrency, effectiveRate);
     });
 
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
@@ -2548,7 +2695,7 @@ export default function TripDetailPage() {
             🔒
           </div>
           <div className="space-y-2">
-            <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
               พื้นที่เฉพาะสมาชิกทริป
             </span>
             <h2 className="text-xl font-black text-slate-900 dark:text-white">
@@ -2588,7 +2735,7 @@ export default function TripDetailPage() {
                   ยืนยัน
                 </button>
               </div>
-              <p className="text-[10px] text-slate-400 font-medium">
+              <p className="text-xs text-slate-400 font-medium">
                 * หากไม่มีรหัสเชิญ กรุณาติดต่อผู้สร้างทริปเพื่อขอลิงก์เชิญ
               </p>
             </div>
@@ -2701,18 +2848,18 @@ export default function TripDetailPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#475569] dark:text-[#94a3b8] font-semibold truncate pt-0.5">
+                <div className="flex items-center gap-1.5 text-xs sm:text-xs text-[#475569] dark:text-[#94a3b8] font-semibold truncate pt-0.5">
                   <span
                     className={`sm:hidden w-2 h-2 rounded-full shrink-0 ${isOnline ? 'bg-emerald-500 dark:bg-[#4cd7f6]' : 'bg-amber-500'}`}
                     title={isOnline ? 'ออนไลน์' : 'ออฟไลน์'}
                   />
                   <span className="text-[#0284c7] dark:text-[#4cd7f6] font-mono font-bold">{trip?.currency || 'JPY'}</span>
                   <span>•</span>
-                  <span className="truncate font-mono text-[10px] sm:text-xs">
+                  <span className="truncate font-mono text-xs sm:text-xs">
                     {isReadOnlyParam && sharePrivacy.hideDates
                       ? `${availableDays.length || 1} วัน`
                       : trip?.start_date
-                      ? new Date(trip.start_date).toLocaleDateString('th-TH')
+                      ? formatThaiDate(trip.start_date)
                       : 'ไม่ระบุวัน'}
                   </span>
                   {isSuper && <span className="sm:hidden shrink-0" title="Super Admin">👑</span>}
@@ -2779,22 +2926,16 @@ export default function TripDetailPage() {
                     if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการออกจากระบบ?')) return;
                     toast.info('กำลังออกจากระบบ...');
                     try {
-                      await Promise.race([
-                        supabase.auth.signOut(),
-                        new Promise((resolve) => setTimeout(resolve, 600)),
-                      ]);
+                      await performSecureSignOut();
                     } catch (e) {
                       console.error('Signout error', e);
                     } finally {
-                      try {
-                        localStorage.removeItem('travel_tracker_cached_profile');
-                        sessionStorage.clear();
-                      } catch {}
                       window.location.replace('/login');
                     }
                   }}
-                  className="hidden sm:flex p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-400 hover:text-rose-500 hover:border-rose-300 shadow-2xs transition-all cursor-pointer items-center justify-center"
-                  title="ออกจากระบบ (Sign Out)"
+                  className="hidden sm:flex p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-400 hover:text-rose-500 hover:border-rose-300 shadow-2xs transition-all cursor-pointer items-center justify-center min-w-[44px] min-h-[44px]"
+                  title="ออกจากระบบ"
+                  aria-label="ออกจากระบบ"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
@@ -2823,7 +2964,7 @@ export default function TripDetailPage() {
               <span className="relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 truncate">
                 <MapPin className="h-3.5 w-3.5" />
                 <span className="truncate">แผนเที่ยว</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold hidden md:inline transition-colors ${
+                <span className={`text-xs px-1.5 py-0.2 rounded-full font-bold hidden md:inline transition-colors ${
                   activeTab === 'plan' ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-[#24324a] text-slate-500 dark:text-slate-400'
                 }`}>
                   {itinerary.length}
@@ -2851,7 +2992,7 @@ export default function TripDetailPage() {
                 <span className="relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 truncate">
                   <Receipt className="h-3.5 w-3.5" />
                   <span className="truncate">รายจ่าย</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold hidden md:inline transition-colors ${
+                  <span className={`text-xs px-1.5 py-0.2 rounded-full font-bold hidden md:inline transition-colors ${
                     activeTab === 'expenses' ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-[#24324a] text-slate-500 dark:text-slate-400'
                   }`}>
                     {expenses.length}
@@ -2903,7 +3044,7 @@ export default function TripDetailPage() {
               <span className="relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 truncate">
                 <Users className="h-3.5 w-3.5" />
                 <span className="truncate">สมาชิก</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold hidden md:inline transition-colors ${
+                <span className={`text-xs px-1.5 py-0.2 rounded-full font-bold hidden md:inline transition-colors ${
                   activeTab === 'members' ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-[#24324a] text-slate-500 dark:text-slate-400'
                 }`}>
                   {members.length}
@@ -2917,8 +3058,30 @@ export default function TripDetailPage() {
       {/* ==================== MAIN CONTENT CONTAINER ==================== */}
       <main className="relative z-10 max-w-5xl mx-auto px-3.5 sm:px-4 safe-area-x pt-3 sm:pt-4 pb-48 sm:pb-28 space-y-3.5 sm:space-y-4">
 
-        {/* Public Read-Only Share Banner & Guest Preview Invitation */}
-        {isReadOnlyParam ? (
+        {/* Public Read-Only Share Banner, Demo Mode Banner, & Guest Preview Invitation */}
+        {isDemoMode ? (
+          <div className="p-3.5 sm:p-4 rounded-3xl bg-[#eff6ff]/95 dark:bg-[#161c27] border border-[#bfdbfe] dark:border-[#4cd7f6]/30 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm animate-in fade-in">
+            <div className="flex items-center gap-3 text-left">
+              <div className="w-10 h-10 rounded-2xl bg-[#2563eb] flex items-center justify-center text-white shadow-xs shrink-0">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                  โหมดทริปตัวอย่าง (Interactive Demo)
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                  ลองกดสลับดูแผนเที่ยว แผนสำรอง หน้ารายจ่ายหลายสกุลเงิน การหารบิล และกราฟงบประมาณได้ครบทุกแท็บ
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/login"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-black shadow-xs transition-all shrink-0 cursor-pointer"
+            >
+              สร้างทริปของคุณฟรี
+            </Link>
+          </div>
+        ) : isReadOnlyParam ? (
           <div className="p-3.5 sm:p-4 rounded-3xl bg-[#eff6ff]/95 dark:bg-[#161c27] border border-[#bfdbfe] dark:border-[#4cd7f6]/30 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm animate-in fade-in">
             <div className="flex items-center gap-3 text-left">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#2563eb] flex items-center justify-center text-white shadow-xs shrink-0">
@@ -2928,7 +3091,7 @@ export default function TripDetailPage() {
                 <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                   โหมดดูแพลนเที่ยวอย่างเดียว (Read-Only Share)
                 </h3>
-                <p className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                <p className="text-xs sm:text-xs text-slate-600 dark:text-slate-300 font-medium">
                   เปิดดูแผนการเดินทางและกดนำทาง Google Maps ได้ทันที โดยซ่อนข้อมูลการเงินและปิดการแก้ไข
                 </p>
               </div>
@@ -2959,7 +3122,7 @@ export default function TripDetailPage() {
                 <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                   คุณกำลังดูทริปนี้ในฐานะผู้มาเยือน (Guest Preview)
                 </h3>
-                <p className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                <p className="text-xs sm:text-xs text-slate-600 dark:text-slate-300 font-medium">
                   เข้าสู่ระบบเพื่อร่วมบันทึกค่าใช้จ่าย แก้ไขแผนเที่ยว และสแกนบิลด้วย AI
                 </p>
               </div>
@@ -3025,6 +3188,8 @@ export default function TripDetailPage() {
                 onLogExpenseForStop={canAddExpense ? handleLogExpenseForStop : undefined}
                 onOpenPassport={handleOpenPassport}
                 onReorderActivity={canEditPlan ? handleReorderActivity : undefined}
+                onExportBackupJson={handleExportTripBackupJson}
+                onExportCsv={handleExportTripExpensesCsv}
                 hideHotels={Boolean(isReadOnlyParam && sharePrivacy.hideHotels)}
               />
             </div>
@@ -3037,6 +3202,16 @@ export default function TripDetailPage() {
                 tripBaseCurrency={tripBaseCurrency}
                 fxRate={fxRate}
                 currencyView={currencyView}
+                onToggleCurrencyView={(view) => {
+                  setCurrencyView(view);
+                  showToast(
+                    view === 'thb'
+                      ? 'สลับดูยอดเป็นเงินบาทไทย (THB)'
+                      : `สลับดูยอดเป็นสกุลเงิน ${trip?.currency || 'JPY'}`,
+                    'info'
+                  );
+                }}
+                onOpenCurrencyCalculator={() => setShowCurrencyCalculator(true)}
                 heroDisplayData={heroDisplayData}
                 heroBudgetView={heroBudgetView}
                 setHeroBudgetView={setHeroBudgetView}
@@ -3064,6 +3239,8 @@ export default function TripDetailPage() {
                 handleOpenReceiptPreview={handleOpenReceiptPreview}
                 handleDeleteExpense={handleDeleteExpense}
                 exportExpensesToExcel={exportExpensesToExcel}
+                onExportExpensesCsv={handleExportTripExpensesCsv}
+                onExportBackupJson={handleExportTripBackupJson}
                 onSelectExpense={handleSelectExpense}
                 onEditExpense={handleEditExpense}
               />
@@ -3155,7 +3332,7 @@ export default function TripDetailPage() {
             )}
             <div className="relative z-10 flex flex-col items-center justify-center">
               <MapPin className="h-4 w-4 mb-0.5" />
-              <span className="text-[10px]">แผนเที่ยว ({itinerary.length})</span>
+              <span className="text-xs">แผนเที่ยว ({itinerary.length})</span>
             </div>
           </button>
 
@@ -3178,7 +3355,7 @@ export default function TripDetailPage() {
               )}
               <div className="relative z-10 flex flex-col items-center justify-center">
                 <DollarSign className="h-4 w-4 mb-0.5" />
-                <span className="text-[10px]">รายจ่าย ({expenses.length})</span>
+                <span className="text-xs">รายจ่าย ({expenses.length})</span>
               </div>
             </button>
           )}
@@ -3202,7 +3379,7 @@ export default function TripDetailPage() {
               )}
               <div className="relative z-10 flex flex-col items-center justify-center">
                 <PieChart className="h-4 w-4 mb-0.5" />
-                <span className="text-[10px]">สถิติ & งบ</span>
+                <span className="text-xs">สถิติ & งบ</span>
               </div>
             </button>
           )}
@@ -3225,7 +3402,7 @@ export default function TripDetailPage() {
             )}
             <div className="relative z-10 flex flex-col items-center justify-center">
               <Users className="h-4 w-4 mb-0.5" />
-              <span className="text-[10px]">สมาชิก ({members.length})</span>
+              <span className="text-xs">สมาชิก ({members.length})</span>
             </div>
           </button>
         </div>
@@ -3526,82 +3703,88 @@ export default function TripDetailPage() {
         />
       )}
 
-      {/* 10. Scan / Add Expense Modal (Extracted Component with 1-Tap Japan Tax-Free) */}
-      <ScanExpenseModal
-        isOpen={showScanModal}
-        mounted={mounted}
-        onClose={() => setShowScanModal(false)}
-        userCat={userCat}
-        scanning={scanning}
-        savingExpense={savingExpense}
-        hasSavedGeminiKey={hasSavedGeminiKey}
-        onOpenAiKeyModal={() => setShowAiKeyModal(true)}
-        onReceiptImageChange={handleReceiptImage}
-        ocrErrorToast={ocrErrorToast}
-        ocrSuccessToast={ocrSuccessToast}
-        scannedData={scannedData}
-        setScannedData={setScannedData}
-        fxRate={fxRate}
-        categories={categories}
-        allMembersForSplit={allMembersForSplit}
-        addSplitMode={addSplitMode}
-        setAddSplitMode={setAddSplitMode}
-        addSplitWith={addSplitWith}
-        setAddSplitWith={setAddSplitWith}
-        splitAsSeparateExpenses={splitAsSeparateExpenses}
-        setSplitAsSeparateExpenses={setSplitAsSeparateExpenses}
-        onSaveExpense={handleSaveExpense}
-        existingExpenses={expenses}
-      />
+      {/* 10. Scan / Add Expense Modal (Lazy Loaded on Demand) */}
+      {showScanModal && (
+        <ScanExpenseModal
+          isOpen={showScanModal}
+          mounted={mounted}
+          onClose={() => setShowScanModal(false)}
+          userCat={userCat}
+          scanning={scanning}
+          savingExpense={savingExpense}
+          hasSavedGeminiKey={true}
+          onOpenAiKeyModal={() => setShowAiKeyModal(true)}
+          onReceiptImageChange={handleReceiptImage}
+          ocrErrorToast={ocrErrorToast}
+          ocrSuccessToast={ocrSuccessToast}
+          scannedData={scannedData}
+          setScannedData={setScannedData}
+          fxRate={fxRate}
+          categories={categories}
+          allMembersForSplit={allMembersForSplit}
+          addSplitMode={addSplitMode}
+          setAddSplitMode={setAddSplitMode}
+          addSplitWith={addSplitWith}
+          setAddSplitWith={setAddSplitWith}
+          splitAsSeparateExpenses={splitAsSeparateExpenses}
+          setSplitAsSeparateExpenses={setSplitAsSeparateExpenses}
+          onSaveExpense={handleSaveExpense}
+          existingExpenses={expenses}
+        />
+      )}
 
-      {/* 11. Activity Form Modal (Extracted Component) */}
-      <ActivityFormModal
-        isOpen={showActivityModal}
-        mounted={mounted}
-        editingActivity={editingActivity}
-        savingActivity={savingActivity}
-        activityForm={activityForm}
-        setActivityForm={setActivityForm}
-        onClose={() => setShowActivityModal(false)}
-        onSubmit={handleSaveActivity}
-      />
+      {/* 11. Activity Form Modal (Lazy Loaded on Demand) */}
+      {showActivityModal && (
+        <ActivityFormModal
+          isOpen={showActivityModal}
+          mounted={mounted}
+          editingActivity={editingActivity}
+          savingActivity={savingActivity}
+          activityForm={activityForm}
+          setActivityForm={setActivityForm}
+          onClose={() => setShowActivityModal(false)}
+          onSubmit={handleSaveActivity}
+        />
+      )}
 
-      {/* 12. Receipt Fullscreen Preview Modal (Extracted Component) */}
-      <ReceiptPreviewModal
-        previewImage={previewImage}
-        mounted={mounted}
-        onClose={() => setPreviewImage(null)}
-        onDownloadReceipt={handleDownloadReceiptImage}
-      />
+      {/* 12. Receipt Fullscreen Preview Modal (Lazy Loaded on Demand) */}
+      {previewImage && (
+        <ReceiptPreviewModal
+          previewImage={previewImage}
+          mounted={mounted}
+          onClose={() => setPreviewImage(null)}
+          onDownloadReceipt={handleDownloadReceiptImage}
+        />
+      )}
 
-      {/* 13. Share Trip & Public Read-Only Link Modal (Extracted Component) */}
-      <ShareTripModal
-        isOpen={showShareModal}
-        isOwner={isOwner}
-        mounted={mounted}
-        tripId={tripId}
-        copiedLink={copiedLink}
-        copiedAuthLink={copiedAuthLink}
-        copiedCode={copiedCode}
-        sharePrivacy={sharePrivacy}
-        setSharePrivacy={setSharePrivacy}
-        onClose={() => setShowShareModal(false)}
-        onNativeShare={handleNativeShare}
-        onCopyInviteLink={copyInviteLink}
-        onCopyAuthInviteLink={copyAuthInviteLink}
-        onCopyTripCode={copyTripCode}
-      />
+      {/* 13. Share Trip & Public Read-Only Link Modal (Lazy Loaded on Demand) */}
+      {showShareModal && (
+        <ShareTripModal
+          isOpen={showShareModal}
+          isOwner={isOwner}
+          mounted={mounted}
+          tripId={tripId}
+          copiedLink={copiedLink}
+          copiedAuthLink={copiedAuthLink}
+          copiedCode={copiedCode}
+          sharePrivacy={sharePrivacy}
+          setSharePrivacy={setSharePrivacy}
+          onClose={() => setShowShareModal(false)}
+          onNativeShare={handleNativeShare}
+          onCopyInviteLink={copyInviteLink}
+          onCopyAuthInviteLink={copyAuthInviteLink}
+          onCopyTripCode={copyTripCode}
+        />
+      )}
 
-      {/* 13.5 Gemini AI Key Setup Modal (Extracted Component) */}
-      <AiKeySetupModal
-        isOpen={showAiKeyModal}
-        mounted={mounted}
-        geminiApiKeyInput={geminiApiKeyInput}
-        setGeminiApiKeyInput={setGeminiApiKeyInput}
-        hasSavedGeminiKey={hasSavedGeminiKey}
-        onSaveGeminiKey={handleSaveGeminiKey}
-        onClose={() => setShowAiKeyModal(false)}
-      />
+      {/* 13.5 Server AI OCR Status Modal */}
+      {showAiKeyModal && (
+        <AiKeySetupModal
+          isOpen={showAiKeyModal}
+          mounted={mounted}
+          onClose={() => setShowAiKeyModal(false)}
+        />
+      )}
 
       {/* Global Success / Feedback Floating Toast (Positioned at bottom for iPhone 17 Pro Max Safe Zone) */}
       <AnimatePresence>
@@ -3643,19 +3826,6 @@ export default function TripDetailPage() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Floating Global Currency Switcher Pill & Quick Calculator Dock (Micro-Interactions) */}
-      <CurrencyPillSwitcher
-        primaryCurrency={trip?.currency || 'JPY'}
-        activeView={currencyView}
-        onToggle={(view) => {
-          setCurrencyView(view);
-          showToast(view === 'thb' ? 'สลับดูยอดเป็นเงินบาทไทย (THB) 🇹🇭' : `สลับดูยอดเป็นสกุลเงิน ${trip?.currency || 'JPY'} 🇯🇵`, 'info');
-        }}
-        fxRate={fxRate}
-        onOpenCalculator={() => setShowCurrencyCalculator(true)}
-        hiddenOnScroll={hideFloatingPills}
-      />
 
       {/* 14. Transfer Ownership Modal with Password Confirmation */}
       {showTransferModal && mounted && (

@@ -346,11 +346,11 @@ export default function QuickCurrencyCalculator({
             <div>
               <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <span>Tax-Free & คิดเงินช้อปปิ้งด่วน</span>
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/70 px-2 py-0.5 rounded-full font-mono">
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/70 px-2 py-0.5 rounded-full font-mono">
                   1-Click Save
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 คำนวณหักภาษี Tax-Free ญี่ปุ่น + บันทึกลงทริปได้ใน 1 วินาที
               </p>
             </div>
@@ -403,7 +403,7 @@ export default function QuickCurrencyCalculator({
                 />
                 <button
                   onClick={handleSaveRate}
-                  className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-bold cursor-pointer"
+                  className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-bold cursor-pointer"
                 >
                   บันทึก
                 </button>
@@ -421,7 +421,7 @@ export default function QuickCurrencyCalculator({
                   type="button"
                   onClick={handleSyncLiveRate}
                   disabled={isSyncingRate}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-bold cursor-pointer transition-all active:scale-95 disabled:opacity-50"
                   title="ดึงเรท JPY/THB ล่าสุดจากตลาดสด"
                 >
                   <RefreshCw className={`h-3 w-3 ${isSyncingRate ? 'animate-spin' : ''}`} />
@@ -431,7 +431,7 @@ export default function QuickCurrencyCalculator({
                   type="button"
                   onClick={handleToggleRateLock}
                   aria-pressed={rateLocked}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer transition-all active:scale-95 ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold cursor-pointer transition-all active:scale-95 ${
                     rateLocked
                       ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/40'
                       : 'bg-slate-200/70 dark:bg-[#0d131f] text-slate-600 dark:text-slate-400 hover:text-slate-900'
@@ -461,9 +461,9 @@ export default function QuickCurrencyCalculator({
         {/* Tax-Free Selector Tabs (Only active for JPY or foreign) */}
         {foreignCurrency === 'JPY' && (
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between">
               <span>โหมดภาษี Tax-Free ญี่ปุ่น</span>
-              <span className="text-[10px] text-slate-400">หักภาษีอัตโนมัติจากป้ายราคา</span>
+              <span className="text-xs text-slate-400">หักภาษีอัตโนมัติจากป้ายราคา</span>
             </label>
             <div className="grid grid-cols-3 gap-1.5">
               <button
@@ -479,7 +479,7 @@ export default function QuickCurrencyCalculator({
                   <span className="text-xs font-black">🛍️ Tax-Free 10%</span>
                   {taxMode === '10' && <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
                 </div>
-                <span className="text-[10px] opacity-80 mt-0.5">ดองกี้ / เสื้อผ้า / ของใช้</span>
+                <span className="text-xs opacity-80 mt-0.5">ดองกี้ / เสื้อผ้า / ของใช้</span>
               </button>
 
               <button
@@ -495,7 +495,7 @@ export default function QuickCurrencyCalculator({
                   <span className="text-xs font-black">🍱 Tax-Free 8%</span>
                   {taxMode === '8' && <Check className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />}
                 </div>
-                <span className="text-[10px] opacity-80 mt-0.5">ขนม / อาหาร / ของฝาก</span>
+                <span className="text-xs opacity-80 mt-0.5">ขนม / อาหาร / ของฝาก</span>
               </button>
 
               <button
@@ -511,7 +511,7 @@ export default function QuickCurrencyCalculator({
                   <span className="text-xs font-black">🔖 ราคาตามป้าย</span>
                   {taxMode === 'none' && <Check className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />}
                 </div>
-                <span className="text-[10px] opacity-80 mt-0.5">ไม่หักภาษี (Net)</span>
+                <span className="text-xs opacity-80 mt-0.5">ไม่หักภาษี (Net)</span>
               </button>
             </div>
           </div>
@@ -519,7 +519,7 @@ export default function QuickCurrencyCalculator({
 
         {/* Quick Shopping Store Chips */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between">
             <span className="flex items-center gap-1">
               <Store className="h-3 w-3 text-blue-500" />
               <span>ร้านยอดนิยม (คลิกเพื่อเลือกชื่อร้านด่วน)</span>
@@ -546,7 +546,7 @@ export default function QuickCurrencyCalculator({
 
         {/* Item Title Input */}
         <div className="space-y-1">
-          <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
             ชื่อรายการ / ร้านค้า
           </label>
           <input
@@ -567,7 +567,7 @@ export default function QuickCurrencyCalculator({
                 : 'ยอดเงินบาท (THB ฿)'}
             </span>
             {taxMode !== 'none' && foreignCurrency === 'JPY' && (
-              <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800">
+              <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800">
                 หักภาษี {taxMode}%
               </span>
             )}
@@ -615,11 +615,11 @@ export default function QuickCurrencyCalculator({
         {/* Converted Result Display Box */}
         <div className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50/50 dark:from-[#1a202c] dark:to-[#161c27] border border-blue-200/80 dark:border-[#24324a] space-y-1.5 text-center shadow-xs">
           <div className="flex items-center justify-between px-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
               {direction === 'foreign_to_thb' ? 'ยอดที่ต้องจ่ายจริง (THB)' : `ยอดเงิน ${activeMeta.code}`}
             </span>
             {taxMode !== 'none' && foreignCurrency === 'JPY' && (
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 font-mono">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 font-mono">
                 ยอดหลังหักภาษี: {adjustedInput.toLocaleString()} JPY
               </span>
             )}
@@ -631,7 +631,7 @@ export default function QuickCurrencyCalculator({
           </div>
 
           {savedTaxAmount > 0 && foreignCurrency === 'JPY' && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 text-[11px] text-emerald-800 dark:text-emerald-300 font-black animate-in fade-in">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 font-black animate-in fade-in">
               <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>
                 ประหยัดภาษีไปได้ ¥{savedTaxAmount.toLocaleString()} (≈ ฿{(savedTaxAmount * fxRate).toFixed(2)})
@@ -643,7 +643,7 @@ export default function QuickCurrencyCalculator({
         {/* Quick Split & Payment Method Controls (For 1-Click Save) */}
         {tripId && (
           <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200 dark:border-[#24324a] space-y-2.5">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
               <span className="flex items-center gap-1">
                 <Users className="h-3.5 w-3.5 text-blue-500" />
                 <span>การหารค่าใช้จ่าย:</span>
@@ -652,7 +652,7 @@ export default function QuickCurrencyCalculator({
                 <button
                   type="button"
                   onClick={() => setSplitMode('me_only')}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                     splitMode === 'me_only'
                       ? 'bg-blue-600 text-white shadow-2xs'
                       : 'bg-white dark:bg-[#0d131f] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#24324a]'
@@ -663,7 +663,7 @@ export default function QuickCurrencyCalculator({
                 <button
                   type="button"
                   onClick={() => setSplitMode('all')}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                     splitMode === 'all'
                       ? 'bg-blue-600 text-white shadow-2xs'
                       : 'bg-white dark:bg-[#0d131f] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#24324a]'
@@ -674,7 +674,7 @@ export default function QuickCurrencyCalculator({
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
               <span className="flex items-center gap-1">
                 <CreditCard className="h-3.5 w-3.5 text-blue-500" />
                 <span>วิธีจ่ายเงิน:</span>
@@ -683,7 +683,7 @@ export default function QuickCurrencyCalculator({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('travel_card')}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                     paymentMethod === 'travel_card'
                       ? 'bg-indigo-600 text-white'
                       : 'bg-white dark:bg-[#0d131f] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#24324a]'
@@ -694,7 +694,7 @@ export default function QuickCurrencyCalculator({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('cash')}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                     paymentMethod === 'cash'
                       ? 'bg-emerald-600 text-white'
                       : 'bg-white dark:bg-[#0d131f] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#24324a]'
@@ -705,7 +705,7 @@ export default function QuickCurrencyCalculator({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('credit_card')}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                     paymentMethod === 'credit_card'
                       ? 'bg-blue-600 text-white'
                       : 'bg-white dark:bg-[#0d131f] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#24324a]'
@@ -725,7 +725,7 @@ export default function QuickCurrencyCalculator({
               <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>บันทึกสำเร็จ: {recentlySaved}</span>
             </span>
-            <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-mono">
+            <span className="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full font-mono">
               Saved
             </span>
           </div>

@@ -250,7 +250,7 @@ export const DailyStoryCardModal = React.memo(function DailyStoryCardModal({
               <h3 className="text-sm font-black text-slate-900 dark:text-white">
                 การ์ดสรุปวัน 9:16 (IG Story / LINE)
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 เซฟเป็นรูปแนวตั้ง 1080×1920 หรือคัดลอกสรุปส่งเข้ากลุ่ม
               </p>
             </div>
@@ -270,33 +270,33 @@ export const DailyStoryCardModal = React.memo(function DailyStoryCardModal({
           className="relative aspect-[9/16] w-full max-w-[310px] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-[#080e19] via-[#0d131f] to-[#1e3a8a] border border-[#4cd7f6]/35 shadow-xl p-5 flex flex-col justify-between text-white select-none"
         >
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono font-bold tracking-widest text-[#4cd7f6] uppercase">
+            <div className="flex items-center justify-between text-xs font-mono font-bold tracking-widest text-[#4cd7f6] uppercase">
               <span>OCEANIC JOURNEY LOG</span>
               <span>DAY {storyData.dayNumber}</span>
             </div>
             <h4 className="font-serif text-xl font-bold leading-tight text-white">
               {storyData.primaryCity}
             </h4>
-            <p className="text-[11px] text-slate-300 font-medium truncate">
+            <p className="text-xs text-slate-300 font-medium truncate">
               {storyData.tripTitle} • {storyData.dayLabel}
             </p>
 
             {/* Telemetry Mini Bar */}
             <div className="grid grid-cols-3 gap-1.5 pt-1">
               <div className="p-2 rounded-xl bg-[#161c27]/90 border border-[#4cd7f6]/25 text-center">
-                <div className="text-[9px] text-slate-400 font-bold">CHECK-IN</div>
+                <div className="text-xs text-slate-400 font-bold">CHECK-IN</div>
                 <div className="text-xs font-mono font-black text-[#4cd7f6]">
                   {storyData.visitedStops}/{storyData.totalStops}
                 </div>
               </div>
               <div className="p-2 rounded-xl bg-[#161c27]/90 border border-[#4cd7f6]/25 text-center">
-                <div className="text-[9px] text-slate-400 font-bold">DURATION</div>
+                <div className="text-xs text-slate-400 font-bold">DURATION</div>
                 <div className="text-xs font-mono font-black text-white">
                   {storyData.sightseeingHours}h
                 </div>
               </div>
               <div className="p-2 rounded-xl bg-[#161c27]/90 border border-[#4cd7f6]/25 text-center">
-                <div className="text-[9px] text-slate-400 font-bold">SUNSET</div>
+                <div className="text-xs text-slate-400 font-bold">SUNSET</div>
                 <div className="text-xs font-mono font-black text-amber-300">
                   {storyData.sunsetTime || '16:48'}
                 </div>
@@ -317,16 +317,16 @@ export const DailyStoryCardModal = React.memo(function DailyStoryCardModal({
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`w-5 h-5 rounded-md font-mono text-[10px] font-black flex items-center justify-center shrink-0 ${
+                    className={`w-5 h-5 rounded-md font-mono text-xs font-black flex items-center justify-center shrink-0 ${
                       h.visited ? 'bg-[#4cd7f6] text-[#080e19]' : 'bg-white/10 text-slate-300'
                     }`}
                   >
                     {h.visited ? '済' : i + 1}
                   </span>
-                  <span className="font-bold truncate text-[11px]">{h.name}</span>
+                  <span className="font-bold truncate text-xs">{h.name}</span>
                 </div>
                 {h.timeSlot && (
-                  <span className="text-[9px] font-mono text-slate-300 shrink-0">
+                  <span className="text-xs font-mono text-slate-300 shrink-0">
                     {h.timeSlot.split('-')[0].trim()}
                   </span>
                 )}
@@ -335,7 +335,7 @@ export const DailyStoryCardModal = React.memo(function DailyStoryCardModal({
           </div>
 
           {/* Bottom Stay & Signature */}
-          <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[10px]">
+          <div className="pt-2 border-t border-white/15 flex items-center justify-between text-xs">
             <span className="text-[#7bd0ff] font-bold truncate max-w-[200px]">
               {storyData.activeStayName ? `🏨 ${storyData.activeStayName}` : `🇯🇵 ${storyData.tripTitle}`}
             </span>

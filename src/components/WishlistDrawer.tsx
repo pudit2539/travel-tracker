@@ -613,7 +613,7 @@ export default function WishlistDrawer({
               <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 กระเป๋าช้อปปิ้ง & คลังพิกัดสำรอง (TabiPlan Smart Bag)
               </h2>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
                 ผูกของฝากเข้ากับจุดแวะ ติ๊กซื้อแล้วซิงก์เข้าหน้ารายจ่ายอัตโนมัติ + กรองร้านเด็ด 8 มิติ
               </p>
             </div>
@@ -711,7 +711,7 @@ export default function WishlistDrawer({
                     key={st.id}
                     type="button"
                     onClick={() => setShopStatusFilter(st.id)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer transition-all ${
+                    className={`px-2.5 py-1 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-all ${
                       shopStatusFilter === st.id
                         ? 'bg-fuchsia-600 text-white shadow-2xs'
                         : 'bg-white dark:bg-[#161c27] border border-slate-200 dark:border-[#2b2f3d] text-slate-600 dark:text-slate-400'
@@ -721,7 +721,7 @@ export default function WishlistDrawer({
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-2 text-[11px] font-mono font-bold">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold">
                 <span className="text-slate-600 dark:text-slate-300">
                   งบตั้งไว้: ¥{shoppingSummary.totalEstJpy.toLocaleString()}
                 </span>
@@ -770,7 +770,7 @@ export default function WishlistDrawer({
                       key={f.id}
                       type="button"
                       onClick={() => toggleFacet(f.id)}
-                      className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold shrink-0 border cursor-pointer transition-all ${
+                      className={`px-2.5 py-0.5 rounded-lg text-xs font-bold shrink-0 border cursor-pointer transition-all ${
                         active
                           ? 'bg-indigo-600 text-white border-indigo-600'
                           : 'bg-white dark:bg-[#1a202c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -810,21 +810,21 @@ export default function WishlistDrawer({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-md bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 text-[10px] font-black">
+                        <span className="px-2 py-0.5 rounded-md bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 text-xs font-black">
                           {catMeta.emoji} {catMeta.label}
                         </span>
                         {shopItem.dayLabel && (
-                          <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold">
                             📅 {shopItem.dayLabel}
                           </span>
                         )}
                         {shopItem.taxFreeEligible && (
-                          <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[10px] font-black">
+                          <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs font-black">
                             🛍️ Tax-Free 10%
                           </span>
                         )}
                         {shopItem.forWhom && (
-                          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                             🎁 สำหรับ: {shopItem.forWhom}
                           </span>
                         )}
@@ -852,7 +852,7 @@ export default function WishlistDrawer({
                       <div className="text-sm font-mono font-black text-emerald-600 dark:text-emerald-400">
                         ¥{totalYen.toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono">
+                      <div className="text-xs text-slate-400 font-mono">
                         ¥{(shopItem.actualPrice ?? shopItem.estPrice).toLocaleString()} ×{' '}
                         {shopItem.quantity || 1} ชิ้น
                       </div>
@@ -860,7 +860,7 @@ export default function WishlistDrawer({
                   </div>
 
                   {shopItem.note && (
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#161c27] p-2 rounded-xl border border-slate-100 dark:border-[#2b2f3d] text-left">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#161c27] p-2 rounded-xl border border-slate-100 dark:border-[#2b2f3d] text-left">
                       💡 {shopItem.note}
                     </p>
                   )}
@@ -927,7 +927,7 @@ export default function WishlistDrawer({
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                        <span className="text-xs font-black uppercase px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400">
                           {item.category === 'food'
                             ? '🍜 อาหาร'
                             : item.category === 'shopping'
@@ -936,15 +936,15 @@ export default function WishlistDrawer({
                             ? '⛩️ ท่องเที่ยว'
                             : '☕ คาเฟ่'}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
                           <MapPin className="h-3 w-3 text-blue-600 dark:text-blue-400" />
                           <span>{item.district}</span>
                         </span>
-                        <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
                           {item.costEstimate}
                         </span>
                         {alreadyInPlan && (
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
+                          <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
                             ✓ มีในแผนแล้ว
                           </span>
                         )}
@@ -987,7 +987,7 @@ export default function WishlistDrawer({
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#161c27] p-2.5 rounded-xl leading-relaxed border border-slate-100 dark:border-[#2b2f3d]">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#161c27] p-2.5 rounded-xl leading-relaxed border border-slate-100 dark:border-[#2b2f3d]">
                     💡 {item.highlight}
                   </p>
 
@@ -1221,7 +1221,7 @@ export default function WishlistDrawer({
                     placeholder="เช่น Namba, Kyoto"
                     value={newDistrict}
                     onChange={(e) => setNewDistrict(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#2b2f3d] bg-white dark:bg-[#15171e] text-base sm:text-xs font-bold outline-none focus:border-blue-500 text-slate-900 dark:text-white"
+                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#2b2f3d] bg-white dark:bg-[#15171e] text-base font-bold outline-none focus:border-blue-500 text-slate-900 dark:text-white"
                   />
                 </div>
               </div>
@@ -1235,7 +1235,7 @@ export default function WishlistDrawer({
                   placeholder="เช่น ¥1,500 - ¥2,000"
                   value={newCost}
                   onChange={(e) => setNewCost(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#2b2f3d] bg-white dark:bg-[#15171e] text-base sm:text-xs font-bold outline-none focus:border-blue-500 text-slate-900 dark:text-white"
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#2b2f3d] bg-white dark:bg-[#15171e] text-base font-bold outline-none focus:border-blue-500 text-slate-900 dark:text-white"
                 />
               </div>
 
@@ -1248,7 +1248,7 @@ export default function WishlistDrawer({
                   placeholder="เช่น เมนูแนะนำคือข้าวหน้าเนื้อ, ต้องจองก่อน 1 วัน..."
                   value={newHighlight}
                   onChange={(e) => setNewHighlight(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#2b2f3d] bg-white dark:bg-[#15171e] text-base sm:text-xs font-medium outline-none focus:border-blue-500 text-slate-900 dark:text-white"
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#2b2f3d] bg-white dark:bg-[#15171e] text-base font-medium outline-none focus:border-blue-500 text-slate-900 dark:text-white"
                 />
               </div>
 

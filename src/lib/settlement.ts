@@ -69,8 +69,9 @@ export function calculateSettlement(
     if (rawAmount <= 0) return;
 
     const expCurrency = (e.currency || baseCurrency).toUpperCase();
-    // Normalize every expense into the trip's base settlement currency
-    const normalizedAmount = convertCurrency(rawAmount, expCurrency, baseCurrency, jpyThbRate);
+    const effectiveRate = Number(e.exchange_rate) > 0 ? Number(e.exchange_rate) : jpyThbRate;
+    // Normalize every expense into the trip's base settlement currency using its historical exchange_rate when present
+    const normalizedAmount = convertCurrency(rawAmount, expCurrency, baseCurrency, effectiveRate);
     totalSpent += normalizedAmount;
 
     // Match payer against membersList by ID or cleaned name

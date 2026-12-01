@@ -56,6 +56,8 @@ interface TripToolsSheetProps {
   onOpenPhrasebook?: () => void;
   onOpenStarredPlaces?: () => void;
   onOpenTripReel?: () => void;
+  onExportBackupJson?: () => void;
+  onExportCsv?: () => void;
   starredCount?: number;
 }
 
@@ -100,6 +102,8 @@ export function TripToolsSheet({
   onOpenPhrasebook,
   onOpenStarredPlaces,
   onOpenTripReel,
+  onExportBackupJson,
+  onExportCsv,
   starredCount = 0,
 }: TripToolsSheetProps) {
   const [dragY, setDragY] = useState(0);
@@ -351,6 +355,30 @@ export function TripToolsSheet({
       accent: 'bg-slate-500/10 text-slate-700 dark:text-slate-300',
       onClick: () => runAction(onOpenPrintable),
     },
+    ...(onExportBackupJson
+      ? [
+          {
+            id: 'backup-json',
+            label: 'สำรองข้อมูล JSON',
+            subtitle: 'เก็บไฟล์สำรองครบทั้งทริป',
+            icon: <FileText className="h-4 w-4" />,
+            accent: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+            onClick: () => runAction(onExportBackupJson),
+          },
+        ]
+      : []),
+    ...(onExportCsv
+      ? [
+          {
+            id: 'export-csv',
+            label: 'ส่งออกตาราง CSV',
+            subtitle: 'เปิดใน Excel / Sheets',
+            icon: <FileText className="h-4 w-4" />,
+            accent: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+            onClick: () => runAction(onExportCsv),
+          },
+        ]
+      : []),
   ];
 
   const sections = [
@@ -397,7 +425,7 @@ export function TripToolsSheet({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#0284c7] dark:text-[#4cd7f6]">
+                    <span className="inline-flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider text-[#0284c7] dark:text-[#4cd7f6]">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#2563eb] dark:bg-[#4cd7f6] animate-pulse" />
                       QUICK LAUNCHER · {totalToolsCount} TOOLS
                     </span>
@@ -405,7 +433,7 @@ export function TripToolsSheet({
                   <h2 className="font-serif text-base sm:text-lg font-bold text-[#0f172a] dark:text-[#f8fafc] leading-tight">
                     เครื่องมือทริปทั้งหมด
                   </h2>
-                  <p className="text-[11px] font-medium text-[#475569] dark:text-[#94a3b8]">
+                  <p className="text-xs font-medium text-[#475569] dark:text-[#94a3b8]">
                     รวมทุกฟีเจอร์ไว้เป็นหมวดหมู่ ใช้งานได้ใน 1 แตะ
                   </p>
                 </div>
@@ -426,11 +454,11 @@ export function TripToolsSheet({
             {sections.map((section) => (
               <div key={section.title} className="space-y-2.5">
                 <div className="flex items-center justify-between px-0.5">
-                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#0f172a] dark:text-[#dde2f3] flex items-center gap-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0f172a] dark:text-[#dde2f3] flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#2563eb] dark:bg-[#4cd7f6]" />
                     <span>{section.title}</span>
                   </h3>
-                  <span className="text-[10px] font-mono font-semibold text-[#64748b] dark:text-[#8d90a0]">
+                  <span className="text-xs font-mono font-semibold text-[#64748b] dark:text-[#8d90a0]">
                     {section.items.length} ITEMS
                   </span>
                 </div>
@@ -456,7 +484,7 @@ export function TripToolsSheet({
                         </span>
                         {tool.badge && (
                           <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                            className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${
                               tool.active
                                 ? 'bg-white/20 text-white'
                                 : 'bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#dbeafe] dark:border-[#4cd7f6]/20'
@@ -469,7 +497,7 @@ export function TripToolsSheet({
                       <div className="min-w-0">
                         <div className="text-xs font-bold truncate">{tool.label}</div>
                         <div
-                          className={`text-[10px] font-medium truncate ${
+                          className={`text-xs font-medium truncate ${
                             tool.active
                               ? 'text-blue-100'
                               : 'text-[#64748b] dark:text-[#94a3b8]'

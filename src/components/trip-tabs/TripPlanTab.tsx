@@ -4,12 +4,12 @@ import React, { useMemo, useState, useDeferredValue, useRef } from 'react';
 import { 
   Coins, ChevronRight, ChevronUp, ChevronDown, 
   FileText, Upload, Download, Plus, Navigation, MapPin, Compass,
-  List, Building2, Utensils, Dices, QrCode,
+  List, Building2, Dices, QrCode,
   LayoutGrid, Rows3, Plane, FolderDown, Sparkles, ExternalLink,
   Clock, ArrowUpToLine, ArrowDownToLine,
   Search, X, Shield, Calendar, Copy, Users,
   SlidersHorizontal, Zap, Receipt, CheckCircle2, CloudRain, Eye, EyeOff,
-  Star, Film, Luggage
+  Star, Luggage
 } from 'lucide-react';
 import { copyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
@@ -36,6 +36,7 @@ import { AccommodationsCard, formatStayDateDisplay } from '@/components/trip-det
 import { TripHeroCover } from '@/components/trip-detail/TripHeroCover';
 import AnimatedNumber from '@/components/AnimatedNumber';
 import { formatExchangeRateDisplay } from '@/lib/currency';
+import { formatDayLabelThai } from '@/lib/dateFormat';
 import { resolveDisplayCurrency } from '@/lib/tripStatus';
 import { triggerViewTransition } from '@/lib/placeThumbnails';
 import {
@@ -49,10 +50,22 @@ import {
   getJapanGoldenHourInfo,
   findOutdoorStopsAfterSunset,
 } from '@/lib/smartTimeline';
-import { DailyStoryCardModal } from '@/components/trip-detail/modals/DailyStoryCardModal';
-import { JapanesePhrasebookModal } from '@/components/trip-detail/modals/JapanesePhrasebookModal';
-import { StarredPlacesModal } from '@/components/trip-detail/modals/StarredPlacesModal';
-import { TripReelModal } from '@/components/trip-detail/modals/TripReelModal';
+const DailyStoryCardModal = dynamic(
+  () => import('@/components/trip-detail/modals/DailyStoryCardModal').then((m) => m.DailyStoryCardModal),
+  { ssr: false }
+);
+const JapanesePhrasebookModal = dynamic(
+  () => import('@/components/trip-detail/modals/JapanesePhrasebookModal').then((m) => m.JapanesePhrasebookModal),
+  { ssr: false }
+);
+const StarredPlacesModal = dynamic(
+  () => import('@/components/trip-detail/modals/StarredPlacesModal').then((m) => m.StarredPlacesModal),
+  { ssr: false }
+);
+const TripReelModal = dynamic(
+  () => import('@/components/trip-detail/modals/TripReelModal').then((m) => m.TripReelModal),
+  { ssr: false }
+);
 import { getStarredPlaces, subscribeStarredPlaces } from '@/lib/starredPlaces';
 import { useIsMounted } from '@/lib/useIsMounted';
 import {
@@ -124,6 +137,8 @@ interface TripPlanTabProps {
   onLogExpenseForStop?: (item?: any) => void;
   onOpenPassport?: (tab?: 'passport' | 'wrapped') => void;
   onReorderActivity?: (draggedId: string, targetId: string) => void;
+  onExportBackupJson?: () => void;
+  onExportCsv?: () => void;
   hideHotels?: boolean;
 }
 
@@ -172,6 +187,8 @@ export const TripPlanTab = React.memo(function TripPlanTab({
   onLogExpenseForStop,
   onOpenPassport,
   onReorderActivity,
+  onExportBackupJson,
+  onExportCsv,
   hideHotels = false,
 }: TripPlanTabProps) {
   const [showWishlistDrawer, setShowWishlistDrawer] = useState(false);
@@ -718,150 +735,81 @@ export const TripPlanTab = React.memo(function TripPlanTab({
         showBudget={canSeeMoney}
       />
 
-      {/* 2. Decluttered Quick-Glance Tray + On-Trip Focus Toggle + Tools Sheet */}
+      {/* 2. Decluttered Quick-Glance Tray (4 Core Pills + Focus + More Sheet — Zero Scrollbar Clutter) */}
       <div className="p-2 sm:p-2.5 rounded-2xl bg-white/95 dark:bg-[#161c27]/95 backdrop-blur-md border border-[#dbeafe] dark:border-[#24324a] shadow-[0_4px_16px_rgba(15,23,42,0.05)] dark:shadow-[0_6px_24px_rgba(4,9,20,0.45)] space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          {/* Core High-Frequency Actions (5 compact pills instead of 12) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={() => toggleLogisticsPanel('flights')}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0 active:scale-95 ${
-                showFlights
-                  ? 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-white border-[#2563eb] shadow-xs'
-                  : 'bg-[#f1f5f9] dark:bg-[#080e19] text-[#1e293b] dark:text-[#dde2f3] border-[#e2e8f0] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6]/50'
-              }`}
-            >
-              <Plane className="h-3.5 w-3.5 text-[#0284c7] dark:text-[#4cd7f6] shrink-0" />
-              <span>ตั๋วบิน</span>
-              {showFlights ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3 opacity-60" />}
-            </button>
-
-            {!hideHotels && (
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          {/* 4 Primary High-Frequency Actions with hidden scrollbar & right edge fade */}
+          <div className="relative flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pr-4 min-w-0">
               <button
                 type="button"
-                onClick={() => toggleLogisticsPanel('hotels')}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0 active:scale-95 ${
-                  showHotels
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                    : 'bg-[#f1f5f9] dark:bg-[#080e19] text-[#1e293b] dark:text-[#dde2f3] border-[#e2e8f0] dark:border-[#24324a] hover:border-emerald-500'
+                onClick={() => toggleLogisticsPanel('flights')}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0 active:scale-95 ${
+                  showFlights
+                    ? 'bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] text-white border-[#2563eb] shadow-xs'
+                    : 'bg-[#f1f5f9] dark:bg-[#080e19] text-[#1e293b] dark:text-[#dde2f3] border-[#e2e8f0] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6]/50'
                 }`}
               >
-                <Building2 className="h-3.5 w-3.5 text-emerald-600 dark:text-[#7bd0ff] shrink-0" />
-                <span>ที่พัก ({stays.length})</span>
-                {showHotels ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3 opacity-60" />}
+                <Plane className="h-4 w-4 text-[#0284c7] dark:text-[#4cd7f6] shrink-0" />
+                <span>ตั๋วบิน</span>
+                {showFlights ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5 opacity-60" />}
               </button>
-            )}
 
-            {canSeeMoney && (
+              {!hideHotels && (
+                <button
+                  type="button"
+                  onClick={() => toggleLogisticsPanel('hotels')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0 active:scale-95 ${
+                    showHotels
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                      : 'bg-[#f1f5f9] dark:bg-[#080e19] text-[#1e293b] dark:text-[#dde2f3] border-[#e2e8f0] dark:border-[#24324a] hover:border-emerald-500'
+                  }`}
+                >
+                  <Building2 className="h-4 w-4 text-emerald-600 dark:text-[#7bd0ff] shrink-0" />
+                  <span>ที่พัก ({stays.length})</span>
+                  {showHotels ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5 opacity-60" />}
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => toggleLogisticsPanel('budget')}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer shrink-0 active:scale-95 ${
-                  showBudget
-                    ? 'bg-gradient-to-r from-[#0284c7] to-[#2563eb] text-white border-[#0284c7] shadow-xs'
-                    : 'bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border-[#bfdbfe] dark:border-[#4cd7f6]/25 hover:border-[#2563eb]'
-                }`}
+                onClick={onOpenTicketLocker}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e293b] dark:text-[#dde2f3] bg-[#f1f5f9] dark:bg-[#080e19] border border-[#e2e8f0] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6]/50 px-3 py-2 min-h-[44px] rounded-full transition-all cursor-pointer shrink-0 active:scale-95"
               >
-                <Coins className="h-3.5 w-3.5 shrink-0" />
-                <span className="font-mono">{spentDisp.primaryText}</span>
-                {showBudget ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3 opacity-60" />}
+                <QrCode className="h-4 w-4 text-[#2563eb] dark:text-[#4cd7f6] shrink-0" />
+                <span>QR Pass</span>
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={onOpenTicketLocker}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e293b] dark:text-[#dde2f3] bg-[#f1f5f9] dark:bg-[#080e19] border border-[#e2e8f0] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6]/50 px-2.5 sm:px-3 py-1.5 rounded-full transition-all cursor-pointer shrink-0 active:scale-95"
-            >
-              <QrCode className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#4cd7f6] shrink-0" />
-              <span>QR Pass</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenGourmetRadar}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e293b] dark:text-[#dde2f3] bg-[#f1f5f9] dark:bg-[#080e19] border border-[#e2e8f0] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6]/50 px-2.5 sm:px-3 py-1.5 rounded-full transition-all cursor-pointer shrink-0 active:scale-95"
-            >
-              <Utensils className="h-3.5 w-3.5 text-[#0284c7] dark:text-[#b4c5ff] shrink-0" />
-              <span>ร้านอร่อย</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setShowPhrasebookModal(true);
-              }}
-              aria-label="เปิดสมุดคำพูดภาษาญี่ปุ่น"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8] dark:text-[#4cd7f6] bg-[#eff6ff] dark:bg-[#080e19] border border-[#bfdbfe] dark:border-[#4cd7f6]/30 hover:border-[#2563eb] px-2.5 sm:px-3 py-1.5 rounded-full transition-all cursor-pointer shrink-0 active:scale-95"
-            >
-              <span>🇯🇵</span>
-              <span>คำพูดญี่ปุ่น</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setShowStarredModal(true);
-              }}
-              aria-label="เปิดรายการสถานที่และร้านติดดาว"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 hover:border-amber-400 px-2.5 sm:px-3 py-1.5 rounded-full transition-all cursor-pointer shrink-0 active:scale-95 tactile-press"
-            >
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500 shrink-0" />
-              <span>ติดดาว{starredCount > 0 ? ` (${starredCount})` : ''}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setShowTripReelModal(true);
-              }}
-              aria-label="เล่น Trip Reel สไลด์โชว์"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-[#4cd7f6] bg-cyan-50 dark:bg-[#080e19] border border-cyan-200 dark:border-[#4cd7f6]/30 hover:border-cyan-400 px-2.5 sm:px-3 py-1.5 rounded-full transition-all cursor-pointer shrink-0 active:scale-95 tactile-press"
-            >
-              <Film className="h-3.5 w-3.5 shrink-0" />
-              <span>Reel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={async () => {
-                triggerHaptic('success');
-                const targetStop = displayedItinerary[0] || itinerary[0];
-                const placeLabel = targetStop?.main_place || trip?.destination || trip?.name || 'จุดนัดพบทริป';
-                const cityLabel = targetStop?.city ? ` (${targetStop.city})` : '';
-                const mapsUrl =
-                  targetStop?.main_place_links?.[0] ||
-                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${placeLabel}${cityLabel} Japan`)}`;
-                const msg = `📍 นัดเจอกันที่นี่นะ!\nสถานที่: ${placeLabel}${cityLabel}\nแผนที่: ${mapsUrl}`;
-                await copyToClipboard(msg);
-                toast.success('คัดลอกพิกัดนัดเจอสำหรับส่งใน LINE แล้ว 📍');
-              }}
-              aria-label="คัดลอกหมุดนัดเจอส่ง LINE"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 hover:border-emerald-400 px-2.5 sm:px-3 py-1.5 rounded-full transition-all cursor-pointer shrink-0 active:scale-95 tactile-press"
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0" />
-              <span>นัดเจอ</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setShowStarredModal(true);
+                }}
+                aria-label="เปิดรายการสถานที่และร้านติดดาว"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 hover:border-amber-400 px-3 py-2 min-h-[44px] rounded-full transition-all cursor-pointer shrink-0 active:scale-95 tactile-press"
+              >
+                <Star className="h-4 w-4 fill-amber-400 text-amber-500 shrink-0" />
+                <span>ติดดาว{starredCount > 0 ? ` (${starredCount})` : ''}</span>
+              </button>
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white dark:from-[#161c27] to-transparent" />
           </div>
 
-          {/* Right Pinned Controls: On-Trip Focus Toggle + All Tools Sheet */}
+          {/* Right Pinned Controls: On-Trip Focus Toggle + More Sheet */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleToggleFocusMode}
               aria-pressed={onTripFocusMode}
-              className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-full border transition-all cursor-pointer shrink-0 active:scale-95 ${
+              className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 min-h-[44px] rounded-full border transition-all cursor-pointer shrink-0 active:scale-95 ${
                 onTripFocusMode
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs shadow-emerald-600/25'
                   : 'bg-[#e0f2fe] dark:bg-[#03b5d3]/15 text-[#0369a1] dark:text-[#4cd7f6] border-[#bae6fd] dark:border-[#4cd7f6]/30 hover:bg-[#bae6fd]'
               }`}
               title={onTripFocusMode ? 'ออกจากโหมดลุยหน้างาน' : 'เปิดโหมดลุยหน้างาน (ซ่อนเมนูแก้ไข ใช้งานมือเดียว)'}
             >
-              <Zap className="h-3.5 w-3.5 shrink-0" />
+              <Zap className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{onTripFocusMode ? 'ลุยหน้างาน: เปิด' : 'ลุยหน้างาน'}</span>
               <span className="sm:hidden">{onTripFocusMode ? 'หน้างาน' : 'ลุยเที่ยว'}</span>
             </button>
@@ -873,10 +821,10 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 setShowToolsSheet(true);
               }}
               aria-label="เปิดศูนย์รวมเครื่องมือทริปทั้งหมด"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] hover:from-[#1e40af] hover:to-[#1d4ed8] px-3 sm:px-3.5 py-1.5 rounded-full shadow-[0_4px_14px_rgba(37,99,235,0.3)] active:scale-95 transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] hover:from-[#1e40af] hover:to-[#1d4ed8] px-3.5 py-2 min-h-[44px] rounded-full shadow-[0_4px_14px_rgba(37,99,235,0.3)] active:scale-95 transition-all cursor-pointer shrink-0"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-              <span>เครื่องมือ</span>
+              <SlidersHorizontal className="h-4 w-4 shrink-0" />
+              <span>เพิ่มเติม</span>
             </button>
           </div>
         </div>
@@ -910,7 +858,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                     triggerHaptic('light');
                     onOpenPacking();
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black cursor-pointer tactile-press"
+                  className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-black cursor-pointer tactile-press"
                 >
                   จัดกระเป๋าเลย
                 </button>
@@ -930,7 +878,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
         {/* Active On-Trip Focus Mode Quick One-Hand Bar */}
         {onTripFocusMode && (
           <div className="pt-2 border-t border-[#e2e8f0] dark:border-[#24324a] flex flex-wrap items-center justify-between gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span>โหมดลุยหน้างาน · เน้นนำทาง เช็กอิน และจดจ่ายเร็ว</span>
             </div>
@@ -939,7 +887,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 <button
                   type="button"
                   onClick={() => onOpenDiningDecision()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-800/60 text-[11px] font-bold cursor-pointer active:scale-95"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-800/60 text-xs font-bold cursor-pointer active:scale-95"
                 >
                   <Dices className="h-3 w-3" />
                   <span>สุ่มมื้อ</span>
@@ -949,7 +897,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 type="button"
                 onClick={handleToggleRainyDayMode}
                 aria-pressed={rainyDayMode}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer active:scale-95 ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer active:scale-95 ${
                   rainyDayMode
                     ? 'bg-sky-600 text-white border-sky-600'
                     : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/60'
@@ -962,7 +910,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 <button
                   type="button"
                   onClick={() => onLogExpenseForStop(displayedItinerary[0])}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer active:scale-95 shadow-2xs"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer active:scale-95 shadow-2xs"
                 >
                   <Receipt className="h-3 w-3" />
                   <span>จดจ่ายด่วน</span>
@@ -971,7 +919,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
               <button
                 type="button"
                 onClick={() => setShowTravelHubModal(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1a202c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#24324a] text-[11px] font-bold cursor-pointer active:scale-95"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1a202c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#24324a] text-xs font-bold cursor-pointer active:scale-95"
               >
                 <Compass className="h-3 w-3" />
                 <span>แปลภาษา / SOS</span>
@@ -1025,9 +973,9 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 <Coins className="h-4 w-4" />
               </div>
               <span>สรุปงบประมาณทริป ({heroDisplayData.title})</span>
-              <span className="text-[10px] font-mono text-slate-400">{formatExchangeRateDisplay(tripBaseCurrency, fxRate)}</span>
+              <span className="text-xs font-mono text-slate-400">{formatExchangeRateDisplay(tripBaseCurrency, fxRate)}</span>
             </div>
-            <div className="flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-0.5 transition-transform">
+            <div className="flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-0.5 transition-transform">
               <span>ไปหน้ารายจ่าย</span>
               <ChevronRight className="h-3.5 w-3.5" />
             </div>
@@ -1035,21 +983,21 @@ export const TripPlanTab = React.memo(function TripPlanTab({
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div className="min-w-0 rounded-2xl p-2 sm:p-3 bg-blue-500/10 border border-blue-500/20 flex flex-col justify-between">
-              <div className="text-[10px] sm:text-[11px] font-bold text-blue-600 dark:text-blue-400 truncate">
+              <div className="text-xs sm:text-xs font-bold text-blue-600 dark:text-blue-400 truncate">
                 ใช้ไปแล้ว ({spentDisp.primaryCurrency})
               </div>
               <div className="mt-1 min-w-0">
                 <div className="text-xs sm:text-base md:text-lg font-black text-slate-900 dark:text-white leading-tight font-mono tabular-nums truncate">
                   <AnimatedNumber value={spentDisp.primaryAmount} />
                 </div>
-                <div className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                   {spentDisp.secondaryText || spentDisp.primaryCurrency}
                 </div>
               </div>
             </div>
 
             <div className="min-w-0 rounded-2xl p-2 sm:p-3 bg-slate-50 dark:bg-[#0d131f] border border-slate-200 dark:border-[#24324a] flex flex-col justify-between">
-              <div className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate">
+              <div className="text-xs sm:text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
                 ตั้งเป้าไว้ ({targetDisp.primaryCurrency})
               </div>
               <div className="mt-1 min-w-0">
@@ -1060,7 +1008,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                     '-'
                   )}
                 </div>
-                <div className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-xs sm:text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
                   {heroDisplayData.targetBudget > 0 ? (targetDisp.secondaryText || targetDisp.primaryCurrency) : 'ยังไม่ระบุงบ'}
                 </div>
               </div>
@@ -1071,7 +1019,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 ? 'bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/40' 
                 : 'bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/40'
             }`}>
-              <div className={`text-[10px] sm:text-[11px] font-bold truncate ${
+              <div className={`text-xs sm:text-xs font-bold truncate ${
                 heroDisplayData.isOver ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-300'
               }`}>
                 {heroDisplayData.isOver ? 'เกินงบ' : 'คงเหลือ'} ({remDisp.primaryCurrency})
@@ -1082,7 +1030,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 }`}>
                   <AnimatedNumber value={remDisp.primaryAmount} />
                 </div>
-                <div className={`text-[9px] sm:text-[10px] font-semibold truncate ${
+                <div className={`text-xs sm:text-xs font-semibold truncate ${
                   heroDisplayData.isOver ? 'text-rose-600/80 dark:text-rose-300/70' : 'text-amber-600/80 dark:text-amber-300/70'
                 }`}>
                   {remDisp.secondaryText || remDisp.primaryCurrency}
@@ -1307,7 +1255,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
             <button
               type="button"
               onClick={() => setGroupViewFilter('all')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 groupViewFilter === 'all'
                   ? 'bg-white dark:bg-[#161c27] text-blue-600 dark:text-blue-400 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1320,7 +1268,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
             <button
               type="button"
               onClick={() => setGroupViewFilter('mine')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 groupViewFilter === 'mine'
                   ? 'bg-white dark:bg-[#161c27] text-[#2563eb] dark:text-rose-300 shadow-2xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1335,7 +1283,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
             <button
               type="button"
               onClick={handleToggleAllPlanB}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border shrink-0 transition-all cursor-pointer active:scale-95 ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border shrink-0 transition-all cursor-pointer active:scale-95 ${
                 allPlanBExpanded
                   ? 'bg-amber-500 text-white border-amber-500 shadow-2xs'
                   : 'bg-slate-50 dark:bg-[#0d131f] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-[#24324a] hover:border-amber-400'
@@ -1363,7 +1311,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 } catch {}
               }}
               aria-pressed={showCardDetails}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border shrink-0 transition-all cursor-pointer active:scale-95 ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border shrink-0 transition-all cursor-pointer active:scale-95 ${
                 showCardDetails
                   ? 'bg-[#2563eb] text-white border-[#2563eb] shadow-2xs'
                   : 'bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border-[#bfdbfe] dark:border-[#4cd7f6]/30 hover:border-[#2563eb]'
@@ -1380,7 +1328,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
             type="button"
             onClick={handleToggleRainyDayMode}
             aria-pressed={rainyDayMode}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border shrink-0 transition-all cursor-pointer active:scale-95 ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border shrink-0 transition-all cursor-pointer active:scale-95 ${
               rainyDayMode
                 ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
                 : 'bg-sky-50/70 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/60 hover:border-sky-400'
@@ -1411,7 +1359,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                     triggerHaptic('light');
                     handleSelectDay(recommendedDay);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-black bg-emerald-600 text-white shadow-xs shrink-0 cursor-pointer tactile-press"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-black bg-emerald-600 text-white shadow-xs shrink-0 cursor-pointer tactile-press"
                   title={`ข้ามกลับมาที่ ${recommendedDay}`}
                 >
                   <Calendar className="h-3 w-3" />
@@ -1428,7 +1376,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
               }`}
             >
               <span>📅 ทุกวัน</span>
-              <span className={`text-[10px] font-mono ${selectedDayFilter === 'all' ? 'text-blue-100' : 'text-[#64748b] dark:text-[#8d90a0]'}`}>
+              <span className={`text-xs font-mono ${selectedDayFilter === 'all' ? 'text-blue-100' : 'text-[#64748b] dark:text-[#8d90a0]'}`}>
                 {itinerary.length} จุด
               </span>
             </button>
@@ -1454,7 +1402,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 >
                   <div className="flex items-center gap-1.5 text-xs font-bold leading-tight">
                     <span className="font-mono">D{summary.dayNumber}</span>
-                    <span className={isSelected ? 'text-white font-bold' : 'font-bold'}>{summary.day}</span>
+                    <span className={isSelected ? 'text-white font-bold' : 'font-bold'}>{formatDayLabelThai(summary.day)}</span>
                     {summary.isComplete && (
                       <CheckCircle2
                         className={`h-3 w-3 shrink-0 ${isSelected ? 'text-[#acedff]' : 'text-emerald-500'}`}
@@ -1462,7 +1410,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                     )}
                   </div>
                   <div
-                    className={`flex items-center gap-1.5 text-[10px] font-semibold mt-0.5 leading-tight ${
+                    className={`flex items-center gap-1.5 text-xs font-semibold mt-0.5 leading-tight ${
                       isSelected ? 'text-blue-100' : 'text-[#64748b] dark:text-[#94a3b8]'
                     }`}
                   >
@@ -1505,7 +1453,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
               <Building2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 block uppercase">
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 block uppercase">
                 🏨 ที่พักของวันนี้ ({selectedDayFilter})
               </span>
               <span className="font-black text-slate-900 dark:text-white truncate block">
@@ -1526,7 +1474,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
               target="_blank"
               rel="noopener noreferrer"
               aria-label="เช็กรถไฟขบวนสุดท้ายกลับที่พัก"
-              className="px-3 py-1.5 rounded-xl bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white text-[11px] font-bold border border-[#3b82f6]/40 shadow-2xs flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white text-xs font-bold border border-[#3b82f6]/40 shadow-2xs flex items-center gap-1 shrink-0 cursor-pointer"
               title="เปิด Google Maps เช็กเส้นทางรถไฟจากจุดแวะสุดท้ายของวันกลับโรงแรมคืนนี้ (ระวังขบวนสุดท้าย ~23:45)"
             >
               <span>🚃 รถไฟขบวนสุดท้ายกลับที่พัก</span>
@@ -1535,7 +1483,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
               href={getGoogleMapsUrl(activeStayForSelectedDay)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#161c27] text-[11px] font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shadow-2xs hover:bg-emerald-50 flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#161c27] text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shadow-2xs hover:bg-emerald-50 flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <MapPin className="h-3 w-3 text-rose-500" />
               <span>นำทางกลับที่พัก</span>
@@ -1555,7 +1503,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
               <span className="font-black text-sky-900 dark:text-sky-200 block">
                 ☔ โหมดวันฝนตก (Plan B) เปิดอยู่
               </span>
-              <span className="text-[11px] font-medium text-sky-700 dark:text-sky-300/90 block">
+              <span className="text-xs font-medium text-sky-700 dark:text-sky-300/90 block">
                 กางแผนสำรอง & ที่เที่ยวในร่มให้ครบ {stopsWithPlanB.length} จุดแล้ว เที่ยวต่อได้ไม่สะดุด
               </span>
             </div>
@@ -1563,7 +1511,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
           <button
             type="button"
             onClick={handleToggleRainyDayMode}
-            className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#161c27] border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-bold text-[11px] hover:bg-sky-100 cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#161c27] border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-bold text-xs hover:bg-sky-100 cursor-pointer shrink-0"
           >
             กลับแผนปกติ
           </button>
@@ -1611,7 +1559,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 {dayPace && (
                   <span
                     title={dayPace.detailTip}
-                    className={`px-2 py-0.5 rounded-lg text-[11px] font-black border ${
+                    className={`px-2 py-0.5 rounded-lg text-xs font-black border ${
                       dayPace.level === 'packed'
                         ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-300 dark:border-rose-800'
                         : dayPace.level === 'balanced'
@@ -1625,28 +1573,28 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 <span
                   data-testid="golden-hour-pill"
                   title={`ช่วงแสงทองถ่ายรูปสวย ${goldenHour.goldenHourStart}–${goldenHour.sunsetTime} (Blue Hour ถึง ${goldenHour.blueHourEnd})`}
-                  className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60"
+                  className="px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60"
                 >
                   {goldenHour.badgeText}
                 </span>
-                <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50">
+                <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50">
                   🎯 เวลาเที่ยว {(dayCascadeSchedule.totalSightseeingMin / 60).toFixed(1)} ชม.
                 </span>
-                <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/50">
+                <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/50">
                   🚆 เดินทางรวม {dayCascadeSchedule.totalTravelMin} นาที
                 </span>
                 {dayCascadeSchedule.totalTransitFareJpy > 0 && (
-                  <span className="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/50">
+                  <span className="px-2 py-0.5 rounded-lg text-xs font-mono font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/50">
                     💴 ค่ารถไฟ ≈ ¥{dayCascadeSchedule.totalTransitFareJpy.toLocaleString()}
                   </span>
                 )}
                 {dayCascadeSchedule.skippedStopsCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     ⏭️ ข้ามชั่วคราว {dayCascadeSchedule.skippedStopsCount} จุด
                   </span>
                 )}
                 {dayCascadeSchedule.lateStopsCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-lg text-[11px] font-black bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-800 animate-pulse">
+                  <span className="px-2 py-0.5 rounded-lg text-xs font-black bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-800 animate-pulse">
                     ⚠️ สายกว่าเวลานัด {dayCascadeSchedule.lateStopsCount} จุด!
                   </span>
                 )}
@@ -1660,7 +1608,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                     setShowDailyStoryModal(true);
                   }}
                   aria-label="เปิดการ์ดสรุปวัน 9:16"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#eff6ff] hover:bg-blue-100 dark:bg-[#080e19] dark:hover:bg-[#1a202c] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/35 text-[11px] font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#eff6ff] hover:bg-blue-100 dark:bg-[#080e19] dark:hover:bg-[#1a202c] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/35 text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
                   title="สร้างการ์ดสรุปวัน 9:16 สำหรับแชร์ลง IG Story หรือ LINE"
                 >
                   <Sparkles className="h-3 w-3" />
@@ -1671,7 +1619,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                     href={lastTrainUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[11px] font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
                     title="เช็กเส้นทางรถไฟจากจุดสุดท้ายกลับที่พักคืนนี้"
                   >
                     <span>🚃 รถไฟกลับที่พัก</span>
@@ -1680,7 +1628,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 <button
                   type="button"
                   onClick={() => void handleCopyDaySummary(selectedDayFilter, displayedItinerary)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
                   title="คัดลอกสรุปแผนทั้งวันสำหรับวางใน LINE"
                 >
                   <Copy className="h-3 w-3" />
@@ -1691,7 +1639,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                     href={multiStopRouteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-2xs hover:scale-102 active:scale-95 transition-all shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs hover:scale-102 active:scale-95 transition-all shrink-0 cursor-pointer"
                   >
                     <Navigation className="h-3 w-3" />
                     <span>เปิดเส้นทางใน Google Maps</span>
@@ -1704,7 +1652,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
             {afterSunsetWarnings.length > 0 && (
               <div
                 data-testid="after-sunset-warning"
-                className="px-3 py-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-[11px] font-bold text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2"
+                className="px-3 py-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2"
               >
                 <span>{afterSunsetWarnings[0].tip}</span>
               </div>
@@ -1728,17 +1676,17 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                       }`}
                     >
                       <span
-                        className={`w-4 h-4 rounded-full text-white text-[10px] font-mono font-black flex items-center justify-center shrink-0 ${
+                        className={`w-4 h-4 rounded-full text-white text-xs font-mono font-black flex items-center justify-center shrink-0 ${
                           isSkipped ? 'bg-slate-400' : 'bg-blue-600'
                         }`}
                       >
                         {sIdx + 1}
                       </span>
-                      <span className="font-bold text-[11px] max-w-[120px] sm:max-w-[160px] truncate" title={stopName}>
+                      <span className="font-bold text-xs max-w-[120px] sm:max-w-[160px] truncate" title={stopName}>
                         {stopName}
                       </span>
                       {!isSkipped && sched && (
-                        <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">
+                        <span className="text-xs text-indigo-600 dark:text-indigo-400 font-mono font-bold">
                           {sched.arriveTime}
                         </span>
                       )}
@@ -1836,7 +1784,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
         ) : displayLayout === 'compact' ? (
           /* Compact Timeline / Checklist Mode (Wanderlog / Google Calendar Style) */
           <div className="p-3 sm:p-4 rounded-3xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] card-elevation space-y-2">
-            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-100 dark:border-[#24324a] text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-100 dark:border-[#24324a] text-xs font-bold text-slate-500 dark:text-slate-400">
               <span>⚡ มุมมองตารางเวลาย่อ ({displayedItinerary.length} รายการ)</span>
               <span>
                 {canEditPlan && onReorderActivity
@@ -1889,15 +1837,14 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                         className="px-4 py-3 rounded-2xl bg-white dark:bg-[#161c27] border border-[#dbeafe] dark:border-[#24324a] border-l-4 border-l-[#2563eb] dark:border-l-[#4cd7f6] space-y-2 cursor-pointer hover:bg-[#f8fafd] dark:hover:bg-[#1a202c] transition-colors select-none shadow-[0_4px_14px_rgba(15,23,42,0.05)] dark:shadow-[0_6px_20px_rgba(4,9,20,0.45)]"
                         title="แตะเพื่อพับ/กางกิจกรรมของวันนี้"
                       >
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-mono font-semibold tracking-widest uppercase text-[#0284c7] dark:text-[#7bd0ff]">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0284c7] dark:text-[#7bd0ff]">
                           <span>
-                            {dayNumber > 0 ? `DAY ${String(dayNumber).padStart(2, '0')}` : 'TRAVEL DAY'}{' '}
-                            {'//'}{' '}
-                            {item.city || 'JAPAN'}
+                            {dayNumber > 0 ? `วันที่ ${dayNumber}` : 'วันเดินทาง'}
+                            {item.city ? ` · ${item.city}` : ''}
                           </span>
                           <span className="inline-flex items-center gap-1.5">
-                            <span>{dayStopsCount} STOPS</span>
-                            <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-[10px] font-bold">
+                            <span>{dayStopsCount} กิจกรรม</span>
+                            <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-xs font-bold">
                               {isDayCollapsed ? '▾ กางออก' : '▴ พับเก็บ'}
                             </span>
                           </span>
@@ -1905,10 +1852,10 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                         <div className="flex items-end justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <h3 className="font-serif text-lg sm:text-xl font-bold text-[#0f172a] dark:text-[#f8fafc] tracking-tight leading-tight">
-                              {item.date_label}
+                              {formatDayLabelThai(item.date_label)}
                             </h3>
                             {isDayCollapsed && (
-                              <span className="text-[11px] font-bold text-[#64748b] dark:text-[#94a3b8] truncate">
+                              <span className="text-xs font-bold text-[#64748b] dark:text-[#94a3b8] truncate">
                                 (พับเก็บ {dayStopsCount} กิจกรรม)
                               </span>
                             )}
@@ -1923,7 +1870,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                                 );
                                 void handleCopyDaySummary(item.date_label, dayStops);
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[10px] font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold cursor-pointer"
                               title="คัดลอกสรุปวันนี้ส่งเข้า LINE"
                             >
                               <Copy className="h-2.5 w-2.5" />
@@ -1935,7 +1882,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                                 e.stopPropagation();
                                 handleSelectDay(item.date_label);
                               }}
-                              className="text-[11px] font-bold text-[#2563eb] dark:text-[#4cd7f6] hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
+                              className="text-xs font-bold text-[#2563eb] dark:text-[#4cd7f6] hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
                             >
                               <span>ดูเฉพาะวันนี้</span>
                               <ChevronRight className="h-3.5 w-3.5" />
@@ -2067,64 +2014,74 @@ export const TripPlanTab = React.memo(function TripPlanTab({
         onOpenPhrasebook={() => setShowPhrasebookModal(true)}
         onOpenStarredPlaces={() => setShowStarredModal(true)}
         onOpenTripReel={() => setShowTripReelModal(true)}
+        onExportBackupJson={onExportBackupJson}
+        onExportCsv={onExportCsv}
         starredCount={starredCount}
       />
 
-      {/* Starred Places & Restaurants Modal */}
-      <StarredPlacesModal
-        isOpen={showStarredModal}
-        mounted={isMounted}
-        onClose={() => setShowStarredModal(false)}
-        tripId={trip?.id || ''}
-        onAddToItinerary={(place) => {
-          handleOpenAddActivity(
-            {
-              title: place.title,
-              location: place.city || '',
-            },
-            selectedDayFilter === 'all' ? availableDays[0] : selectedDayFilter
-          );
-        }}
-      />
+      {/* Starred Places & Restaurants Modal (Lazy Loaded on Demand) */}
+      {showStarredModal && (
+        <StarredPlacesModal
+          isOpen={showStarredModal}
+          mounted={isMounted}
+          onClose={() => setShowStarredModal(false)}
+          tripId={trip?.id || ''}
+          onAddToItinerary={(place) => {
+            handleOpenAddActivity(
+              {
+                title: place.title,
+                location: place.city || '',
+              },
+              selectedDayFilter === 'all' ? availableDays[0] : selectedDayFilter
+            );
+          }}
+        />
+      )}
 
-      {/* Trip Reel Auto Slideshow Modal */}
-      <TripReelModal
-        isOpen={showTripReelModal}
-        mounted={isMounted}
-        onClose={() => setShowTripReelModal(false)}
-        tripTitle={trip?.name || 'ทริปของคุณ'}
-        itinerary={displayedItinerary.length > 0 ? displayedItinerary : itinerary}
-      />
+      {/* Trip Reel Auto Slideshow Modal (Lazy Loaded on Demand) */}
+      {showTripReelModal && (
+        <TripReelModal
+          isOpen={showTripReelModal}
+          mounted={isMounted}
+          onClose={() => setShowTripReelModal(false)}
+          tripTitle={trip?.name || 'ทริปของคุณ'}
+          itinerary={displayedItinerary.length > 0 ? displayedItinerary : itinerary}
+        />
+      )}
 
-      {/* Japanese Dictionary & Speaking Phrasebook Modal */}
-      <JapanesePhrasebookModal
-        isOpen={showPhrasebookModal}
-        mounted={isMounted}
-        onClose={() => setShowPhrasebookModal(false)}
-      />
+      {/* Japanese Dictionary & Speaking Phrasebook Modal (Lazy Loaded on Demand) */}
+      {showPhrasebookModal && (
+        <JapanesePhrasebookModal
+          isOpen={showPhrasebookModal}
+          mounted={isMounted}
+          onClose={() => setShowPhrasebookModal(false)}
+        />
+      )}
 
-      {/* 9:16 Daily Story Card Modal (IG Story / LINE Share) */}
-      <DailyStoryCardModal
-        isOpen={showDailyStoryModal}
-        mounted={isMounted}
-        onClose={() => setShowDailyStoryModal(false)}
-        trip={trip}
-        dayLabel={selectedDayFilter === 'all' ? availableDays[0] || 'All Days' : selectedDayFilter}
-        dayNumber={
-          selectedDayFilter === 'all'
-            ? 1
-            : Math.max(1, availableDays.indexOf(selectedDayFilter) + 1)
-        }
-        dayStops={displayedItinerary}
-        visitedStamps={visitedStamps}
-        dayCascadeSchedule={dayCascadeSchedule}
-        goldenHour={getJapanGoldenHourInfo(
-          selectedDayFilter === 'all' ? availableDays[0] : selectedDayFilter,
-          displayedItinerary[0]?.city,
-          trip?.start_date
-        )}
-        activeStayName={activeStayForSelectedDay?.name || stays[0]?.name}
-      />
+      {/* 9:16 Daily Story Card Modal (IG Story / LINE Share - Lazy Loaded on Demand) */}
+      {showDailyStoryModal && (
+        <DailyStoryCardModal
+          isOpen={showDailyStoryModal}
+          mounted={isMounted}
+          onClose={() => setShowDailyStoryModal(false)}
+          trip={trip}
+          dayLabel={selectedDayFilter === 'all' ? availableDays[0] || 'All Days' : selectedDayFilter}
+          dayNumber={
+            selectedDayFilter === 'all'
+              ? 1
+              : Math.max(1, availableDays.indexOf(selectedDayFilter) + 1)
+          }
+          dayStops={displayedItinerary}
+          visitedStamps={visitedStamps}
+          dayCascadeSchedule={dayCascadeSchedule}
+          goldenHour={getJapanGoldenHourInfo(
+            selectedDayFilter === 'all' ? availableDays[0] : selectedDayFilter,
+            displayedItinerary[0]?.city,
+            trip?.start_date
+          )}
+          activeStayName={activeStayForSelectedDay?.name || stays[0]?.name}
+        />
+      )}
 
       {/* Wishlist & Shopping Bag Drawer Modal */}
       {showWishlistDrawer && (

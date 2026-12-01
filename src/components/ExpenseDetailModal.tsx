@@ -418,7 +418,7 @@ export function ExpenseDetailModal({
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate">
                 {isEditing ? 'แก้ไขค่าใช้จ่าย ✏️' : expense.title}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 {isEditing ? 'ปรับปรุงรายละเอียดรายการ' : 'รายละเอียดค่าใช้จ่าย'}
               </p>
             </div>
@@ -493,7 +493,7 @@ export function ExpenseDetailModal({
                         <button
                           type="button"
                           onClick={() => setForm({ ...form, currency: 'JPY' })}
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border cursor-pointer transition-all ${
+                          className={`px-1.5 py-0.5 rounded-md text-xs font-black border cursor-pointer transition-all ${
                             form.currency === 'JPY'
                               ? 'bg-blue-600 text-white border-blue-600'
                               : 'bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a]'
@@ -504,7 +504,7 @@ export function ExpenseDetailModal({
                         <button
                           type="button"
                           onClick={() => setForm({ ...form, currency: 'THB' })}
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-black border cursor-pointer transition-all ${
+                          className={`px-1.5 py-0.5 rounded-md text-xs font-black border cursor-pointer transition-all ${
                             form.currency === 'THB'
                               ? 'bg-emerald-600 text-white border-emerald-600'
                               : 'bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a]'
@@ -531,7 +531,7 @@ export function ExpenseDetailModal({
                   </div>
                 </div>
                 {Number(form.amount) > 0 && (
-                  <p className="text-[11px] font-bold text-blue-600 dark:text-blue-400">
+                  <p className="text-xs font-bold text-blue-600 dark:text-blue-400">
                     {form.currency === 'THB'
                       ? `≈ ¥${Math.round(convertCurrency(Number(form.amount), 'THB', 'JPY', fxRate)).toLocaleString()} JPY`
                       : `≈ ฿${Math.round(convertToThb(Number(form.amount), form.currency, fxRate)).toLocaleString()} THB`}
@@ -642,7 +642,7 @@ export function ExpenseDetailModal({
                   <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
                     👥 ใครร่วมหารรายการนี้บ้าง? (Split With)
                   </label>
-                  <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
+                  <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
                     {splitWith.length} คน
                   </span>
                 </div>
@@ -681,7 +681,7 @@ export function ExpenseDetailModal({
 
                 {/* Member Toggle Pills */}
                 <div className="p-2.5 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50/50 dark:bg-[#1a202c]/50 space-y-2">
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider block">
+                  <span className="text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider block">
                     แตะเลือกสมาชิกที่ร่วมหาร:
                   </span>
                   <div className="flex flex-wrap gap-2">
@@ -709,7 +709,7 @@ export function ExpenseDetailModal({
                           }`}
                         >
                           <div
-                            className={`w-4 h-4 rounded-md flex items-center justify-center text-[10px] transition-colors ${
+                            className={`w-4 h-4 rounded-md flex items-center justify-center text-xs transition-colors ${
                               isSelected ? 'bg-blue-600 text-white' : 'border border-slate-300 dark:border-slate-600'
                             }`}
                           >
@@ -733,11 +733,11 @@ export function ExpenseDetailModal({
                         {form.currency}
                       </span>
                       {form.currency === 'THB' ? (
-                        <span className="text-[10px] text-slate-400 block font-mono">
+                        <span className="text-xs text-slate-400 block font-mono">
                           (≈ ¥{Math.round(fxRate > 0 ? (Number(form.amount || 0) / Math.max(1, splitWith.length)) / fxRate : 0).toLocaleString()} JPY)
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-400 block font-mono">
+                        <span className="text-xs text-slate-400 block font-mono">
                           (≈ ฿{Math.round(convertToThb(Number(form.amount || 0) / Math.max(1, splitWith.length), form.currency, fxRate)).toLocaleString()})
                         </span>
                       )}
@@ -761,7 +761,7 @@ export function ExpenseDetailModal({
                       />
                       <div className="min-w-0">
                         <span className="text-xs font-bold text-slate-900 dark:text-white truncate block">มีรูปใบเสร็จแนบอยู่</span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400">แตะเปลี่ยนรูปใหม่ หรือกดลบ</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400">แตะเปลี่ยนรูปใหม่ หรือกดลบ</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -815,14 +815,14 @@ export function ExpenseDetailModal({
 
                   {(expense.currency || 'JPY') !== 'THB' ? (
                     <div className="text-right">
-                      <span className="text-[11px] font-bold text-blue-100 block mb-0.5">เทียบเท่าเงินบาท</span>
+                      <span className="text-xs font-bold text-blue-100 block mb-0.5">เทียบเท่าเงินบาท</span>
                       <span className="text-lg sm:text-xl font-black text-amber-300 font-mono">
                         ≈ ฿{Math.round(convertToThb(Number(expense.amount), expense.currency || 'JPY', fxRate)).toLocaleString()}
                       </span>
                     </div>
                   ) : (
                     <div className="text-right">
-                      <span className="text-[11px] font-bold text-blue-100 block mb-0.5">เทียบเท่าเงินเยน</span>
+                      <span className="text-xs font-bold text-blue-100 block mb-0.5">เทียบเท่าเงินเยน</span>
                       <span className="text-lg sm:text-xl font-black text-amber-300 font-mono">
                         ≈ ¥{Math.round(fxRate > 0 ? Number(expense.amount) / fxRate : 0).toLocaleString()}
                       </span>
@@ -835,7 +835,7 @@ export function ExpenseDetailModal({
               <div className="grid grid-cols-2 gap-2.5">
                 {/* Payer Card */}
                 <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-[#1a202c] border border-slate-200/80 dark:border-[#24324a]">
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block mb-1">
                     ผู้สำรองจ่ายเงิน
                   </span>
                   <div className="flex items-center gap-2">
@@ -845,7 +845,7 @@ export function ExpenseDetailModal({
                         {expense.payer_name || 'สมาชิก'}
                       </span>
                       {isMyExpense && (
-                        <span className="text-[9px] font-bold text-blue-600 dark:text-blue-400 block">
+                        <span className="text-xs font-bold text-blue-600 dark:text-blue-400 block">
                           (คุณเป็นคนจ่าย)
                         </span>
                       )}
@@ -855,7 +855,7 @@ export function ExpenseDetailModal({
 
                 {/* Category Card */}
                 <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-[#1a202c] border border-slate-200/80 dark:border-[#24324a]">
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block mb-1">
                     หมวดหมู่
                   </span>
                   <div className="flex items-center gap-2">
@@ -870,7 +870,7 @@ export function ExpenseDetailModal({
 
                 {/* Payment Method Card */}
                 <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-[#1a202c] border border-slate-200/80 dark:border-[#24324a]">
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block mb-1">
                     วิธีชำระเงิน
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -904,7 +904,7 @@ export function ExpenseDetailModal({
 
                 {/* Date Card */}
                 <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-[#1a202c] border border-slate-200/80 dark:border-[#24324a] flex flex-col justify-center">
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block mb-1">
                     วันที่ใช้จ่าย
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -923,16 +923,16 @@ export function ExpenseDetailModal({
                 title={canEdit ? 'คลิกเพื่อแก้ไขคนร่วมหาร' : undefined}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Users className="h-3.5 w-3.5 text-blue-500" />
                     <span>การหารค่าใช้จ่าย (Split)</span>
                     {canEdit && (
-                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold group-hover:underline">
+                      <span className="text-xs text-blue-600 dark:text-blue-400 font-bold group-hover:underline">
                         (แตะเพื่อแก้ไข ✎)
                       </span>
                     )}
                   </span>
-                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                  <span className={`text-xs font-extrabold px-2 py-0.5 rounded-full border ${
                     splitWith.length === 1
                       ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-900/60'
                       : 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-900/60'
@@ -963,7 +963,7 @@ export function ExpenseDetailModal({
                 </div>
 
                 {splitWith.length === memberOptions.length && memberOptions.length > 1 && (
-                  <div className="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/60 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <div className="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-900/60 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                     <span>รายการนี้หารเท่ากัน {memberOptions.length} คน ({memberOptions.map(m => m.name.replace(' (ฉัน)', '')).join(' และ ')}) แล้ว</span>
                   </div>
@@ -976,11 +976,11 @@ export function ExpenseDetailModal({
                       คนละ ≈ {Math.round(Number(expense.amount || 0) / Math.max(1, splitWith.length)).toLocaleString()} {expense.currency}
                     </span>
                     {(expense.currency || 'JPY') !== 'THB' ? (
-                      <span className="text-[10px] text-slate-400 block font-mono">
+                      <span className="text-xs text-slate-400 block font-mono">
                         (≈ ฿{Math.round(convertToThb(Number(expense.amount || 0) / Math.max(1, splitWith.length), expense.currency || 'JPY', fxRate)).toLocaleString()})
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-400 block font-mono">
+                      <span className="text-xs text-slate-400 block font-mono">
                         (≈ ¥{Math.round(fxRate > 0 ? (Number(expense.amount || 0) / Math.max(1, splitWith.length)) / fxRate : 0).toLocaleString()} JPY)
                       </span>
                     )}
@@ -1000,7 +1000,7 @@ export function ExpenseDetailModal({
                       <button
                         type="button"
                         onClick={handleDownloadReceipt}
-                        className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 hover:underline cursor-pointer"
+                        className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 hover:underline cursor-pointer"
                         title="ดาวน์โหลดหรือแชร์รูปใบเสร็จลงโทรศัพท์"
                       >
                         <Download className="h-3 w-3" />
@@ -1010,7 +1010,7 @@ export function ExpenseDetailModal({
                         <button
                           type="button"
                           onClick={() => onOpenReceiptFullscreen(receiptImage)}
-                          className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1 hover:underline cursor-pointer"
+                          className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1 hover:underline cursor-pointer"
                         >
                           <ZoomIn className="h-3 w-3" />
                           <span>ดูขนาดใหญ่</span>

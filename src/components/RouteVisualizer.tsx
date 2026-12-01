@@ -53,7 +53,7 @@ export default function RouteVisualizer({ dayLabel, items = [] }: RouteVisualize
           <div>
             <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
               <span>แผนที่เส้นทาง: <b className="text-blue-600 dark:text-blue-400">{dayLabel}</b></span>
-              <span className="text-[11px] sm:text-xs font-black text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded-full border border-blue-200/80 dark:border-blue-800 shadow-xs">
+              <span className="text-xs sm:text-xs font-black text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded-full border border-blue-200/80 dark:border-blue-800 shadow-xs">
                 {items.length} จุดหมาย
               </span>
             </h3>
@@ -107,7 +107,7 @@ export default function RouteVisualizer({ dayLabel, items = [] }: RouteVisualize
                     </span>
                     <ExternalLink className="h-3 w-3 text-slate-400 group-hover:text-blue-600 shrink-0" />
                   </div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-300 block font-semibold truncate mt-0.5">
+                  <span className="text-xs text-slate-500 dark:text-slate-300 block font-semibold truncate mt-0.5">
                     {item.date_label && item.time_slot
                       ? `${item.date_label} • ${item.time_slot}`
                       : (item.time_slot || item.date_label || item.city || 'จุดแวะ')}

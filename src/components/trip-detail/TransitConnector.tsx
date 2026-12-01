@@ -42,10 +42,10 @@ export const TransitConnector = React.memo(function TransitConnector({
         href={directionsUrl}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-[#161c27] border border-[#dbeafe] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6]/50 text-[11px] font-medium text-[#475569] dark:text-[#c3c6d7] hover:text-[#1d4ed8] dark:hover:text-[#4cd7f6] shadow-2xs transition-all cursor-pointer"
+        className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-[#161c27] border border-[#dbeafe] dark:border-[#24324a] hover:border-[#2563eb] dark:hover:border-[#4cd7f6]/50 text-xs font-medium text-[#475569] dark:text-[#c3c6d7] hover:text-[#1d4ed8] dark:hover:text-[#4cd7f6] shadow-2xs transition-all cursor-pointer"
         title="เปิดเส้นทางนำทางและเช็กชานชาลาแบบ Real-time ใน Google Maps"
       >
-        <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] font-mono text-[10px] font-semibold">
+        <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-[#080e19] text-[#1d4ed8] dark:text-[#4cd7f6] font-mono text-xs font-semibold">
           เส้นทางรถไฟ / นำทาง
         </span>
         <span className="truncate max-w-[160px] sm:max-w-[260px] text-[#0f172a] dark:text-[#dde2f3] font-semibold">

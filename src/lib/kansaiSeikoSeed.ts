@@ -90,7 +90,7 @@ export function buildKansaiSeikoPlanAdditions(itinerary: any[]): Array<{
       ],
       food_recommendation: 'งบ Seiko Automatic ≤ 10,000 บาท (~¥15,000-¥45,000): เช็ก Rank A/AB + พก Passport ทำ Tax-Free',
       food_links: [],
-      transport_info: 'เดินเท้าต่อเนื่องจาก 2nd STREET Kyoto Shijo-Kawaramachi (3–8 นาที) ใกล้โรงแรม Hotel Musse',
+      transport_info: 'เดินเท้าต่อเนื่องจากย่าน Kyoto Shijo-Kawaramachi (3–8 นาที)',
       backup_plan: 'ร้านเสริมในเกียวโต: Komehyo Kyoto Shijo / Okura / Yodobashi Camera Multimedia Kyoto (หน้าสถานีเกียวโต มือหนึ่ง SBSA)',
       backup_links: [
         'https://www.google.com/maps/search/?api=1&query=Yodobashi+Camera+Multimedia+Kyoto',
@@ -108,7 +108,7 @@ export function buildKansaiSeikoPlanAdditions(itinerary: any[]): Array<{
       ],
       food_recommendation: 'เทียบทั้ง Seiko วินเทจยุค 70s-90s (BB Amemura) และ Seiko 5 / Presage มือหนึ่งลดราคา (TOKIA)',
       food_links: [],
-      transport_info: 'เดินเท้าจากโรงแรม Quintessa Hotel Osaka Shinsaibashi (3–6 นาที)',
+      transport_info: 'เดินเท้าจากสถานี Shinsaibashi (3–6 นาที)',
       backup_plan: 'ร้านเสริมโซน Shinsaibashi: Komehyo Osaka Shinsaibashi (มือสองแท้ Rank A/B) & Seiko Boutique Midosuji (ลองทาบขนาดข้อมือ)',
       backup_links: [
         'https://www.google.com/maps/search/?api=1&query=Komehyo+Shinsaibashi',

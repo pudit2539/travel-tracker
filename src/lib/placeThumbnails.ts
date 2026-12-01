@@ -992,6 +992,21 @@ export function upscaleWikimediaThumbUrl(url: string, targetWidthPx = 1280): str
   });
 }
 
+/**
+ * Wraps Wikimedia image URLs with the app's `/api/place-photo?proxyUrl=...` caching proxy
+ * so client browsers never hit `thumb.wikimedia.org` / `upload.wikimedia.org` HTTP 429 limits directly (P3.2).
+ */
+export function toProxiedPlaceImageUrl(url: string): string {
+  if (!url || url.startsWith('/api/place-photo') || url.startsWith('data:')) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase().endsWith('wikimedia.org')) {
+      return `/api/place-photo?proxyUrl=${encodeURIComponent(url)}`;
+    }
+  } catch {}
+  return url;
+}
+
 async function queryGooglePlacesPhotoProxy(
   query: string,
   city?: string
@@ -1114,7 +1129,7 @@ export async function fetchRealPlacePhotoRecord(
 
     if (wikiUrl) {
       const record: ResolvedPhotoRecord = {
-        url: wikiUrl,
+        url: toProxiedPlaceImageUrl(wikiUrl),
         source: 'wikimedia_hd',
         attribution: 'Wikimedia Commons HD',
       };

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "destinations": [
+    {
+      "id": "kansai-classic",
+      "cityGroup": "Osaka & Kyoto",
+      "country": "Japan",
+      "currency": "JPY",
+      "defaultShoppingTemplates": [
+        {
+          "id": "tpl-matcha",
+          "name": "ผงมัทฉะและขนมของฝากประจำเมือง",
+          "category": "souvenir-food",
+          "estPrice": 2500,
+          "quantity": 1,
+          "taxFreeEligible": true,
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "tokyo-classic",
+      "cityGroup": "Tokyo",
+      "country": "Japan",
+      "currency": "JPY",
+      "defaultShoppingTemplates": []
+    },
+    {
+      "id": "blank-global",
+      "cityGroup": "Global",
+      "country": "Any",
+      "currency": "THB",
+      "defaultShoppingTemplates": []
+    }
+  ]
+}

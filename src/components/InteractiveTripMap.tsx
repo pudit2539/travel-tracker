@@ -130,7 +130,7 @@ export default function InteractiveTripMap({
               <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                 เส้นทางท่องเที่ยว {selectedDay !== 'all' ? selectedDay : 'ภาพรวม'} ({displayItems.length} จุดหมาย)
               </h3>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 คลิกที่หมุดแต่ละจุดเพื่อดูรายละเอียด & แตะนำทางด้วย Google Maps
               </p>
             </div>
@@ -176,14 +176,14 @@ export default function InteractiveTripMap({
                       ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900' 
                       : 'bg-blue-50 dark:bg-slate-800/80 text-blue-600 dark:text-blue-400 font-bold'
                   }`}>
-                    <span className="text-[8px] font-black uppercase tracking-tight leading-none opacity-80">จุดที่</span>
+                    <span className="text-xs font-black uppercase tracking-tight leading-none opacity-80">จุดที่</span>
                     <span className="text-xs font-black leading-tight">#{idx + 1}</span>
                   </div>
                   <div className="text-left min-w-0">
                     <span className="text-xs font-bold block max-w-[140px] sm:max-w-[200px] truncate text-left">
                       {cleanName}
                     </span>
-                    <span className="text-[10px] opacity-80 block font-medium text-left">
+                    <span className="text-xs opacity-80 block font-medium text-left">
                       {item.date_label && item.time_slot 
                         ? `${item.date_label} • ${item.time_slot}`
                         : (item.time_slot || item.date_label || `ลำดับที่ ${idx + 1}`)}
@@ -236,7 +236,7 @@ export default function InteractiveTripMap({
                 </span>
               )}
 
-              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 hidden sm:inline ml-1">
+              <span className="text-xs font-medium text-slate-400 dark:text-slate-500 hidden sm:inline ml-1">
                 ({selectedStopIdx + 1} จาก {displayItems.length} จุดหมาย)
               </span>
             </div>
@@ -281,7 +281,7 @@ export default function InteractiveTripMap({
             
             {/* Top-Right Badge: Google Maps Active */}
             <div className="absolute top-2.5 right-2.5 flex items-center gap-2 pointer-events-none">
-              <span className="px-2.5 py-1 rounded-xl bg-white/95 dark:bg-[#171a23]/95 text-[10px] font-black text-slate-800 dark:text-white shadow-md border border-slate-200/80 dark:border-[#262c3d] flex items-center gap-1 backdrop-blur-xs">
+              <span className="px-2.5 py-1 rounded-xl bg-white/95 dark:bg-[#171a23]/95 text-xs font-black text-slate-800 dark:text-white shadow-md border border-slate-200/80 dark:border-[#262c3d] flex items-center gap-1 backdrop-blur-xs">
                 <span>🗺️ Google Maps Live</span>
               </span>
             </div>
@@ -304,7 +304,7 @@ export default function InteractiveTripMap({
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeStop.food_recommendation.split(/[,(]/)[0].trim() + ' ' + (activeStop.city || 'Japan'))}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white dark:bg-amber-600 dark:hover:bg-amber-500 shadow-2xs hover:scale-102 active:scale-98 transition-all shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white dark:bg-amber-600 dark:hover:bg-amber-500 shadow-2xs hover:scale-102 active:scale-98 transition-all shrink-0 cursor-pointer"
                   >
                     <span>แผนที่ร้าน 📍</span>
                     <ExternalLink className="h-2.5 w-2.5 opacity-80" />
@@ -365,7 +365,7 @@ export default function InteractiveTripMap({
                           href={lineMapsUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 transition-all shrink-0 cursor-pointer shadow-2xs"
+                          className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 transition-all shrink-0 cursor-pointer shadow-2xs"
                           title="เปิด Google Maps สำหรับรายการนี้"
                         >
                           <span>แผนที่ 📍</span>

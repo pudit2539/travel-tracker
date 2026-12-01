@@ -1,5 +1,6 @@
 // src/lib/sessionManager.ts
 import { supabase } from '@/lib/supabase';
+import { clearAllOfflineStores } from '@/lib/offlineIdb';
 
 export interface DeviceSession {
   id?: string;
@@ -275,18 +276,100 @@ export async function signOutOtherDevices(userId: string): Promise<boolean> {
   }
 }
 
+export async function purgeClientAuthCaches(): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  // 1. Purge Cache Storage (travel-tracker-cache-*, travel-tracker-images-*)
+  try {
+    if ('caches' in window && window.caches) {
+      const cacheKeys = await window.caches.keys();
+      await Promise.all(
+        cacheKeys
+          .filter((key) => key.startsWith('travel-tracker-'))
+          .map((key) => window.caches.delete(key))
+      );
+    }
+  } catch {}
+
+  // 2. Notify active Service Worker to flush any in-flight/pre-cached private routes
+  try {
+    if ('serviceWorker' in navigator && navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_USER_CACHE' });
+    }
+  } catch {}
+
+  // 3. Remove user/trip keys from localStorage while preserving UI theme preference
+  try {
+    const savedTheme = localStorage.getItem('theme');
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k === 'theme') continue;
+      if (
+        k.startsWith('travel_tracker_') ||
+        k.startsWith('travel_') ||
+        k.startsWith('flight_pass_') ||
+        k.startsWith('receipt_cache_') ||
+        k.startsWith('sb-') ||
+        k.includes('api_key')
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    if (savedTheme) {
+      localStorage.setItem('theme', savedTheme);
+    }
+  } catch {}
+
+  // 4. Clear sessionStorage & IndexedDB stores
+  try {
+    sessionStorage.clear();
+  } catch {}
+
+  await clearAllOfflineStores();
+}
+
+/**
+ * Signs out from Supabase, clears Service Worker Cache Storage, localStorage, sessionStorage,
+ * IndexedDB, and triggers Clear-Site-Data header endpoint.
+ */
+export async function performSecureSignOut(): Promise<void> {
+  try {
+    await Promise.race([
+      supabase.auth.signOut(),
+      new Promise((resolve) => setTimeout(resolve, 800)),
+    ]);
+  } catch {}
+
+  await purgeClientAuthCaches();
+
+  try {
+    if (typeof fetch === 'function') {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    }
+  } catch {}
+}
+
 /**
  * Safe session retriever:
  * Automatically validates session timeout (1 week rule), attempts refresh if token is expiring,
  * and prevents premature kicking of users to the login screen.
  */
 export async function getSafeSession() {
+  // Always strip any legacy plaintext AI keys from localStorage
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem('travel_tracker_gemini_api_key');
+      localStorage.removeItem('travel_tracker_anthropic_api_key');
+      localStorage.removeItem('gemini_api_key');
+      localStorage.removeItem('anthropic_api_key');
+    } catch {}
+  }
+
   const { isExpired } = checkAndTouchSession();
   if (isExpired) {
-    try {
-      await supabase.auth.signOut();
-      localStorage.removeItem(STORAGE_KEYS.SESSION_EXPIRY);
-    } catch {}
+    await performSecureSignOut();
     return { session: null, reason: 'timeout_exceeded' };
   }
 
@@ -302,6 +385,17 @@ export async function getSafeSession() {
     } catch {
       // Keep session as null
     }
+  }
+
+  // 3. Cross-account guard on shared devices: if user ID changed, flush prior account caches
+  if (session?.user?.id && typeof window !== 'undefined') {
+    try {
+      const prevUid = localStorage.getItem('travel_tracker_last_uid');
+      if (prevUid && prevUid !== session.user.id) {
+        await purgeClientAuthCaches();
+      }
+      localStorage.setItem('travel_tracker_last_uid', session.user.id);
+    } catch {}
   }
 
   return { session, error };

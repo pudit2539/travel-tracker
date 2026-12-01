@@ -142,11 +142,11 @@ export default function PhotoScrapbookModal({
             <div>
               <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <span>สมุดภาพความทรงจำ (Polaroid Scrapbook)</span>
-                <span className="text-[10px] font-bold text-pink-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-pink-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full">
                   {photos.length} รูป
                 </span>
               </h2>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
                 แกลเลอรีรูปถ่ายสไตล์โพลารอยด์ ปักหมุดความทรงจำในทริป
               </p>
             </div>
@@ -188,7 +188,7 @@ export default function PhotoScrapbookModal({
                       <div className="flex flex-col items-center gap-1 p-3 text-center">
                         <Camera className="h-8 w-8 text-blue-500 mb-1 animate-float-slow" />
                         <span className="text-xs font-black text-pink-600 dark:text-blue-400">คลิกเพื่อเลือกรูปภาพจากโทรศัพท์</span>
-                        <span className="text-[10px] text-slate-400">รองรับไฟล์ภาพ JPG, PNG, HEIC</span>
+                        <span className="text-xs text-slate-400">รองรับไฟล์ภาพ JPG, PNG, HEIC</span>
                       </div>
                     )}
                     <input type="file" accept="image/*" className="hidden" onChange={handleImageFile} />
@@ -198,12 +198,12 @@ export default function PhotoScrapbookModal({
                 {/* Caption & Metadata */}
                 <div className="space-y-2.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-800 dark:text-slate-300 mb-1">คำบรรยายภาพ (Caption) *</label>
+                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-300 mb-1">คำบรรยายภาพ (Caption) *</label>
                     <input
                       type="text"
                       required
                       placeholder="เช่น ถ่ายรูปคู่ป้ายกูลิโกะ, ราเมงข้อสอบสุดฟิน..."
-                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-base sm:text-xs outline-none focus:border-blue-500 font-bold text-slate-900 dark:text-white"
+                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-base outline-none focus:border-blue-500 font-bold text-slate-900 dark:text-white"
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
                     />
@@ -211,21 +211,21 @@ export default function PhotoScrapbookModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-800 dark:text-slate-300 mb-1">สถานที่ / เมือง</label>
+                      <label className="block text-xs font-bold text-slate-800 dark:text-slate-300 mb-1">สถานที่ / เมือง</label>
                       <input
                         type="text"
                         placeholder="เช่น Dotonbori, Osaka"
-                        className="w-full p-2 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-base sm:text-xs outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium"
+                        className="w-full p-2 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-base outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium"
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-800 dark:text-slate-300 mb-1">วันที่ / Day</label>
+                      <label className="block text-xs font-bold text-slate-800 dark:text-slate-300 mb-1">วันที่ / Day</label>
                       <input
                         type="text"
                         placeholder="เช่น 5 ธ.ค., Day 2"
-                        className="w-full p-2 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-base sm:text-xs outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium"
+                        className="w-full p-2 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-base outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium"
                         value={dateLabel}
                         onChange={(e) => setDateLabel(e.target.value)}
                       />
@@ -301,7 +301,7 @@ export default function PhotoScrapbookModal({
                         {p.caption}
                       </h4>
 
-                      <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold pt-1 border-t border-slate-100 dark:border-[#24324a]">
+                      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-semibold pt-1 border-t border-slate-100 dark:border-[#24324a]">
                         <span className="flex items-center gap-1 truncate max-w-[120px]">
                           <MapPin className="h-3 w-3 text-blue-500 shrink-0" />
                           <span className="truncate">{p.location || 'Japan'}</span>

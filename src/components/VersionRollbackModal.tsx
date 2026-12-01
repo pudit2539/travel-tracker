@@ -200,7 +200,7 @@ export default function VersionRollbackModal({
               <h2 className="text-base font-black text-slate-900 dark:text-white">
                 Version Rollback & Disaster Recovery 🔄
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 ระบบจัดการเวอร์ชัน ย้อนสถานะทริปเมื่อเจอบัค และสำรองไฟล์ JSON
               </p>
             </div>
@@ -262,7 +262,7 @@ export default function VersionRollbackModal({
               <span className="text-xs font-black text-slate-900 dark:text-white">
                 ประวัติ Snapshot ที่สามารถถอยเวอร์ชันกลับได้ ({snapshots.length})
               </span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">เก็บประวัติล่าสุด 10 จุด</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">เก็บประวัติล่าสุด 10 จุด</span>
             </div>
 
             {snapshots.length === 0 ? (
@@ -278,14 +278,14 @@ export default function VersionRollbackModal({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 text-[10px] font-mono font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 text-xs font-mono font-bold">
                           {snap.version}
                         </span>
                         <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">
                           {snap.label}
                         </h4>
                       </div>
-                      <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
                         <Clock className="h-3 w-3" />
                         <span>{new Date(snap.created_at).toLocaleString('th-TH')}</span>
                         <span>•</span>
@@ -332,7 +332,7 @@ export default function VersionRollbackModal({
               <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <FileJson className="h-4 w-4 text-blue-600 dark:text-blue-400" /> สำรองข้อมูลทั้งทริปเป็นไฟล์ JSON (Disaster Recovery)
               </span>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 ดาวน์โหลดไฟล์ Backup เก็บไว้ในเครื่องคอมพิวเตอร์ หรือนำเข้าไฟล์เดิมเพื่อกู้คืนเมื่อเกิดเหตุฉุกเฉิน
               </p>
             </div>

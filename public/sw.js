@@ -1,10 +1,9 @@
 // public/sw.js
-const CACHE_NAME = 'travel-tracker-cache-v5';
-const IMAGE_CACHE_NAME = 'travel-tracker-images-v5';
+const CACHE_NAME = 'travel-tracker-cache-v6';
+const IMAGE_CACHE_NAME = 'travel-tracker-images-v6';
 const MAX_IMAGE_CACHE_ITEMS = 80;
 
 const STATIC_ASSETS = [
-  '/',
   '/manifest.json',
   '/favicon.ico',
   '/icon.png',
@@ -55,11 +54,29 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'CLEAR_USER_CACHE') {
+    event.waitUntil(
+      caches.keys().then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith('travel-tracker-'))
+            .map((key) => caches.delete(key))
+        )
+      )
+    );
+  }
+});
+
 // Network-first strategy with query-insensitive subway fallback & place image caching
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  if (event.request.method !== 'GET' || url.protocol.startsWith('chrome-extension')) {
+  if (
+    event.request.method !== 'GET' ||
+    url.protocol.startsWith('chrome-extension') ||
+    (url.pathname.startsWith('/api/') && url.pathname !== '/api/place-photo')
+  ) {
     return;
   }
 
@@ -108,8 +125,8 @@ self.addEventListener('fetch', (event) => {
           const isCacheable =
             url.pathname.startsWith('/_next/static/') ||
             url.pathname.startsWith('/icons/') ||
+            url.pathname === '/manifest.json' ||
             url.pathname.endsWith('.ico') ||
-            url.pathname.endsWith('.json') ||
             url.pathname.endsWith('.png') ||
             url.pathname.endsWith('.jpg') ||
             url.pathname.endsWith('.svg') ||

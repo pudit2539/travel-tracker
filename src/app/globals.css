@@ -152,23 +152,86 @@
 html {
   overflow-x: hidden;
   overscroll-behavior-x: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   -webkit-text-size-adjust: 100%;
+  font-size: 16px;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-manrope), var(--font-noto-thai), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.625;
   font-variant-numeric: lining-nums tabular-nums;
   min-height: 100vh;
   transition: background-color 0.3s ease, color 0.3s ease;
   overflow-x: hidden;
   overscroll-behavior-x: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+}
+
+/* Typography Floor (P0.2): Thai readability >= 1.6 line-height, >= 12px badges/labels, >= 14px body, >= 16px form inputs */
+p,
+li,
+dd,
+blockquote {
+  font-size: max(0.875rem, 14px);
+  line-height: 1.65;
+}
+
+label,
+small,
+.text-xs {
+  font-size: max(0.75rem, 12px);
+  line-height: 1.6;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+select,
+textarea {
+  font-size: max(1rem, 16px) !important;
+  line-height: 1.5;
+}
+
+/* Standard Responsive Breakpoints (640px, 768px, 1024px) for shell & multi-tab bars */
+.responsive-shell {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: max(env(safe-area-inset-left, 0px), 1rem) max(env(safe-area-inset-right, 0px), 1rem);
+}
+
+@media (min-width: 640px) {
+  .responsive-shell {
+    max-width: 640px;
+    padding-inline: 1.25rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .responsive-shell {
+    max-width: 768px;
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .responsive-shell {
+    max-width: 1024px;
+    padding-inline: 1.5rem;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Allow natural long-press copy / translate on readable text while keeping buttons/nav non-selectable */

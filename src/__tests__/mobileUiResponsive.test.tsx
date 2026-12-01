@@ -22,7 +22,6 @@ import AIAssistantModal from '@/components/AIAssistantModal';
 import PackingChecklistModal from '@/components/PackingChecklistModal';
 import VersionRollbackModal from '@/components/VersionRollbackModal';
 import { DEFAULT_CATEGORIES } from '@/lib/categories';
-import { SUPER_ADMIN_EMAILS } from '@/lib/permissions';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -447,8 +446,8 @@ describe('Comprehensive Mobile UI & Responsive Regression Suite', () => {
           <SuperAdminModal
             isOpen={true}
             onClose={vi.fn()}
-            currentUser={{ id: 'admin-1', email: SUPER_ADMIN_EMAILS[0] }}
-            currentProfile={{ email: SUPER_ADMIN_EMAILS[0] }}
+            currentUser={{ id: 'admin-1', app_metadata: { is_super_admin: true } }}
+            currentProfile={{ is_super_admin: true }}
           />
         );
       });

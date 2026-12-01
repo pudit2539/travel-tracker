@@ -40,7 +40,7 @@ export const TripMembersTab = React.memo(function TripMembersTab({
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 สมาชิกในทริป ({members.length} คน)
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 {isOwner
                   ? 'คุณเป็นเจ้าของทริป สามารถเชิญสมาชิก กำหนดระดับสิทธิ์การเข้าถึง หรือโอนสิทธิ์ได้'
                   : 'รายชื่อเพื่อนร่วมทริปและระดับสิทธิ์การเข้าถึงข้อมูล'}
@@ -54,45 +54,40 @@ export const TripMembersTab = React.memo(function TripMembersTab({
                 <button
                   type="button"
                   onClick={onOpenAddMemberModal}
-                  className="px-3.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border border-slate-300 dark:border-slate-700 active:scale-95 shadow-xs"
+                  className="px-3.5 py-2 min-h-[44px] rounded-xl text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border border-slate-300 dark:border-slate-700 active:scale-95 shadow-xs"
                 >
-                  <UserPlus className="h-3.5 w-3.5 text-blue-500" /> 
+                  <UserPlus className="h-4 w-4 text-blue-500" /> 
                   <span>เพิ่มสมาชิก</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setShowShareModal(true)}
-                className="btn-luxury-primary px-4 py-2 rounded-xl text-white text-xs font-bold shadow-md shadow-blue-500/25 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
+                className="btn-luxury-primary px-4 py-2 min-h-[44px] rounded-xl text-white text-xs font-bold shadow-md shadow-blue-500/25 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
               >
-                <Share2 className="h-3.5 w-3.5" /> 
+                <Share2 className="h-4 w-4" /> 
                 <span>ชวนเพื่อนเข้าทริป</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* Roles explainer banner (Clean Corporate Style) */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d131f] border border-slate-200/70 dark:border-[#24324a] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
+        {/* 3-Tier RBAC explainer banner (Owner / Editor / Viewer) */}
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d131f] border border-slate-200/70 dark:border-[#24324a] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
           <div className="flex items-center gap-2">
-            <Edit3 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-            <span className="font-bold text-slate-800 dark:text-slate-200">Editor:</span>
-            <span className="text-slate-500 dark:text-slate-400 truncate">แก้ไขแผน + รายจ่าย</span>
+            <Crown className="h-4 w-4 text-amber-500 shrink-0" />
+            <span className="font-bold text-slate-800 dark:text-slate-200">เจ้าของทริป:</span>
+            <span className="text-slate-500 dark:text-slate-400 truncate">จัดการสมาชิก รหัสเชิญ และลบทริป</span>
           </div>
           <div className="flex items-center gap-2">
-            <Receipt className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-            <span className="font-bold text-slate-800 dark:text-slate-200">Contributor:</span>
-            <span className="text-slate-500 dark:text-slate-400 truncate">ดูแผน + บันทึกรายจ่าย</span>
+            <Edit3 className="h-4 w-4 text-emerald-500 shrink-0" />
+            <span className="font-bold text-slate-800 dark:text-slate-200">ผู้แก้ไข:</span>
+            <span className="text-slate-500 dark:text-slate-400 truncate">แก้ไขแผนเที่ยวและบันทึกรายจ่าย</span>
           </div>
           <div className="flex items-center gap-2">
-            <Eye className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-            <span className="font-bold text-slate-800 dark:text-slate-200">Viewer:</span>
-            <span className="text-slate-500 dark:text-slate-400 truncate">ดูอย่างเดียว (ห้ามบันทึก)</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-            <span className="font-bold text-slate-800 dark:text-slate-200">Plan Only:</span>
-            <span className="text-slate-500 dark:text-slate-400 truncate">ดูเฉพาะแผน (ซ่อนเงิน)</span>
+            <Eye className="h-4 w-4 text-slate-400 shrink-0" />
+            <span className="font-bold text-slate-800 dark:text-slate-200">ผู้เข้าชม:</span>
+            <span className="text-slate-500 dark:text-slate-400 truncate">ดูแผนและงบอย่างเดียว (ห้ามแก้ไข)</span>
           </div>
         </div>
 
@@ -121,18 +116,18 @@ export const TripMembersTab = React.memo(function TripMembersTab({
                     <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                       <span className="truncate">{mName}</span>
                       {isCurrent && (
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-900/60">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-900/60">
                           ฉัน
                         </span>
                       )}
                       {isTripOwner && (
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-900/60 flex items-center gap-1">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-900/60 flex items-center gap-1">
                           <Crown className="h-2.5 w-2.5 text-amber-500" /> 
                           <span>เจ้าของทริป</span>
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mt-0.5">
                       {isTripOwner
                         ? 'สิทธิ์เต็ม — ผู้สร้างทริป (Owner)'
                         : m.role === 'editor'
@@ -151,14 +146,12 @@ export const TripMembersTab = React.memo(function TripMembersTab({
                   {isOwner && !isTripOwner ? (
                     <div className="flex items-center gap-1.5 w-full sm:w-auto">
                       <select
-                        value={m.role || 'viewer'}
+                        value={m.role === 'editor' ? 'editor' : 'viewer'}
                         onChange={(e) => handleUpdateMemberRole(m.id, e.target.value as TripRole)}
-                        className="flex-1 sm:flex-initial px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white outline-none cursor-pointer focus:border-blue-500 shadow-2xs transition-colors touch-manipulation"
+                        className="flex-1 sm:flex-initial px-3 py-2 min-h-[44px] rounded-xl text-base font-bold border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white outline-none cursor-pointer focus:border-blue-500 shadow-2xs transition-colors touch-manipulation"
                       >
-                        <option value="editor">Editor — แก้ไขแผนและรายจ่าย</option>
-                        <option value="contributor">Contributor — ดูแผนและรายจ่าย</option>
-                        <option value="viewer">Viewer — ดูอย่างเดียว</option>
-                        <option value="plan_only">Plan Only — ดูเฉพาะแผน</option>
+                        <option value="editor">ผู้แก้ไข — แก้ไขแผนและลงรายจ่ายได้</option>
+                        <option value="viewer">ผู้เข้าชม — ดูแผนและงบอย่างเดียว</option>
                       </select>
 
                       {onInitiateTransferOwnership && (

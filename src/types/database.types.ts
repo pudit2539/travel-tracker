@@ -26,6 +26,8 @@ export interface Database {
           currency: string;
           total_budget: number;
           budget?: number | null;
+          invite_code?: string | null;
+          invite_enabled?: boolean | null;
           created_at: string;
           updated_at?: string | null;
         };
@@ -40,6 +42,8 @@ export interface Database {
           currency?: string;
           total_budget?: number;
           budget?: number | null;
+          invite_code?: string | null;
+          invite_enabled?: boolean | null;
           created_at?: string;
           updated_at?: string | null;
         };
@@ -54,6 +58,8 @@ export interface Database {
           currency?: string;
           total_budget?: number;
           budget?: number | null;
+          invite_code?: string | null;
+          invite_enabled?: boolean | null;
           created_at?: string;
           updated_at?: string | null;
         };
@@ -230,6 +236,8 @@ export interface Database {
           payer_name?: string | null;
           payer_avatar?: string | null;
           payment_method?: string | null;
+          exchange_rate?: number | null;
+          split_members?: Json | null;
           split_mode?: string | null;
           created_at?: string | null;
           updated_at?: string | null;
@@ -247,6 +255,8 @@ export interface Database {
           payer_name?: string | null;
           payer_avatar?: string | null;
           payment_method?: string | null;
+          exchange_rate?: number | null;
+          split_members?: Json | null;
           split_mode?: string | null;
           created_at?: string | null;
           updated_at?: string | null;
@@ -264,6 +274,8 @@ export interface Database {
           payer_name?: string | null;
           payer_avatar?: string | null;
           payment_method?: string | null;
+          exchange_rate?: number | null;
+          split_members?: Json | null;
           split_mode?: string | null;
           created_at?: string | null;
           updated_at?: string | null;
@@ -321,6 +333,74 @@ export interface Database {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
+      trip_shared_settings: {
+        Row: {
+          trip_id: string;
+          expense_splits?: Json | null;
+          payment_methods?: Json | null;
+          settled_transfers?: Json | null;
+          custom_categories?: Json | null;
+          category_budgets?: Json | null;
+          member_budgets?: Json | null;
+          accommodations?: Json | null;
+          flights?: Json | null;
+          starred_places?: Json | null;
+          tickets_vault?: Json | null;
+          packing_checklist?: Json | null;
+          shopping_bag?: Json | null;
+          share_privacy?: Json | null;
+          fx_rate?: number | null;
+          updated_by?: string | null;
+          updated_at?: string | null;
+        };
+        Insert: {
+          trip_id: string;
+          expense_splits?: Json | null;
+          payment_methods?: Json | null;
+          settled_transfers?: Json | null;
+          custom_categories?: Json | null;
+          category_budgets?: Json | null;
+          member_budgets?: Json | null;
+          accommodations?: Json | null;
+          flights?: Json | null;
+          starred_places?: Json | null;
+          tickets_vault?: Json | null;
+          packing_checklist?: Json | null;
+          shopping_bag?: Json | null;
+          share_privacy?: Json | null;
+          fx_rate?: number | null;
+          updated_by?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          trip_id?: string;
+          expense_splits?: Json | null;
+          payment_methods?: Json | null;
+          settled_transfers?: Json | null;
+          custom_categories?: Json | null;
+          category_budgets?: Json | null;
+          member_budgets?: Json | null;
+          accommodations?: Json | null;
+          flights?: Json | null;
+          starred_places?: Json | null;
+          tickets_vault?: Json | null;
+          packing_checklist?: Json | null;
+          shopping_bag?: Json | null;
+          share_privacy?: Json | null;
+          fx_rate?: number | null;
+          updated_by?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "trip_shared_settings_trip_id_fkey";
+            columns: ["trip_id"];
+            isOneToOne: true;
+            referencedRelation: "trips";
             referencedColumns: ["id"];
           }
         ];

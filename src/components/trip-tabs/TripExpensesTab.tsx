@@ -23,6 +23,8 @@ import { CatAvatarBadge } from '@/components/CatAvatarBadge';
 import { getTripExpenseSplits } from '@/lib/expenseSplits';
 import { resolveDisplayCurrency } from '@/lib/tripStatus';
 import PocketMoneyWidget from '@/components/PocketMoneyWidget';
+import CurrencyPillSwitcher from '@/components/CurrencyPillSwitcher';
+import { formatThaiDate } from '@/lib/dateFormat';
 import { triggerViewTransition } from '@/lib/placeThumbnails';
 
 interface TripExpensesTabProps {
@@ -30,6 +32,8 @@ interface TripExpensesTabProps {
   tripBaseCurrency: string;
   fxRate: number;
   currencyView?: 'foreign' | 'thb';
+  onToggleCurrencyView?: (view: 'foreign' | 'thb') => void;
+  onOpenCurrencyCalculator?: () => void;
   heroDisplayData: {
     title: string;
     spent: number;
@@ -67,6 +71,8 @@ interface TripExpensesTabProps {
   handleOpenReceiptPreview: (exp: any) => void;
   handleDeleteExpense: (id: string, receiptUrl?: string) => void;
   exportExpensesToExcel: () => void;
+  onExportExpensesCsv?: () => void;
+  onExportBackupJson?: () => void;
   onSelectExpense?: (exp: any) => void;
   onEditExpense?: (exp: any) => void;
 }
@@ -76,6 +82,8 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
   tripBaseCurrency,
   fxRate,
   currencyView = 'foreign',
+  onToggleCurrencyView,
+  onOpenCurrencyCalculator,
   heroDisplayData,
   setHeroBudgetView,
   userDisplayName,
@@ -102,12 +110,15 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
   handleOpenReceiptPreview,
   handleDeleteExpense,
   exportExpensesToExcel,
+  onExportExpensesCsv,
+  onExportBackupJson,
   onSelectExpense,
   onEditExpense,
 }: TripExpensesTabProps) {
   const [splitsVersion, setSplitsVersion] = React.useState(0);
   const [expenseViewMode, setExpenseViewMode] = React.useState<'grouped' | 'thumbnail' | 'compact'>('grouped');
   const [copiedSettlement, setCopiedSettlement] = React.useState(false);
+  const [showExportMenu, setShowExportMenu] = React.useState(false);
   const [syncingFx, setSyncingFx] = React.useState(false);
   const [fxLocked, setFxLocked] = React.useState<boolean>(() => isFxRateLocked());
 
@@ -321,22 +332,13 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
     filteredExpenses.forEach((exp) => {
       const rawDate = exp.spent_at ? String(exp.spent_at).slice(0, 10) : 'ไม่ระบุวันที่';
       if (!map.has(rawDate)) {
-        let label = rawDate;
-        if (rawDate !== 'ไม่ระบุวันที่') {
-          try {
-            label = new Date(rawDate).toLocaleDateString('th-TH', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            });
-          } catch {}
-        }
+        const label = rawDate !== 'ไม่ระบุวันที่' ? formatThaiDate(rawDate) : rawDate;
         map.set(rawDate, { dateKey: rawDate, label, items: [], dayTotal: 0 });
       }
       const group = map.get(rawDate)!;
       group.items.push(exp);
-      group.dayTotal += convertCurrency(Number(exp.amount || 0), exp.currency || tripBaseCurrency, tripBaseCurrency, fxRate);
+      const itemRate = Number(exp.exchange_rate) > 0 ? Number(exp.exchange_rate) : fxRate;
+      group.dayTotal += convertCurrency(Number(exp.amount || 0), exp.currency || tripBaseCurrency, tripBaseCurrency, itemRate);
     });
     return Array.from(map.values());
   }, [filteredExpenses, tripBaseCurrency, fxRate]);
@@ -349,17 +351,17 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
         {/* Row 1: Badges & Quick Tool Pills */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] dark:bg-[#2563eb]/20 dark:text-[#b4c5ff] border border-[#bfdbfe] dark:border-[#3b82f6]/35 shadow-2xs">
-              {tripBaseCurrency} Workspace
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#eff6ff] text-[#1d4ed8] dark:bg-[#2563eb]/20 dark:text-[#b4c5ff] border border-[#bfdbfe] dark:border-[#3b82f6]/35 shadow-2xs">
+              สกุลเงินหลัก {tripBaseCurrency}
             </span>
-            <span className="text-[10px] sm:text-[11px] font-bold text-[#0369a1] dark:text-[#4cd7f6] bg-[#e0f2fe] dark:bg-[#080e19] px-2.5 py-0.5 rounded-full border border-[#bae6fd] dark:border-[#4cd7f6]/25 font-mono">
+            <span className="text-xs sm:text-xs font-bold text-[#0369a1] dark:text-[#4cd7f6] bg-[#e0f2fe] dark:bg-[#080e19] px-2.5 py-0.5 rounded-full border border-[#bae6fd] dark:border-[#4cd7f6]/25 font-mono">
               {formatExchangeRateDisplay(tripBaseCurrency, fxRate)}
             </span>
             <button
               type="button"
               onClick={handleQuickLiveFxSync}
               disabled={syncingFx}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff6ff] hover:bg-[#dbeafe] dark:bg-[#1a202c] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-[10px] font-bold text-[#1d4ed8] dark:text-[#4cd7f6] cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff6ff] hover:bg-[#dbeafe] dark:bg-[#1a202c] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#4cd7f6]/25 text-xs font-bold text-[#1d4ed8] dark:text-[#4cd7f6] cursor-pointer active:scale-95 transition-all disabled:opacity-50"
               title="ดึงเรท JPY/THB ตลาดสดทันที"
             >
               <RefreshCw className={`h-2.5 w-2.5 ${syncingFx ? 'animate-spin' : ''}`} />
@@ -369,7 +371,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
               type="button"
               onClick={handleToggleFxLock}
               aria-pressed={fxLocked}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer active:scale-95 transition-all border ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold cursor-pointer active:scale-95 transition-all border ${
                 fxLocked
                   ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/40'
                   : 'bg-[#f1f5f9] dark:bg-[#080e19] text-[#475569] dark:text-[#94a3b8] border-[#e2e8f0] dark:border-[#24324a]'
@@ -381,14 +383,23 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {onToggleCurrencyView && (
+              <CurrencyPillSwitcher
+                inline
+                primaryCurrency={tripBaseCurrency}
+                activeView={currencyView}
+                onToggle={onToggleCurrencyView}
+                fxRate={fxRate}
+                onOpenCalculator={onOpenCurrencyCalculator}
+              />
+            )}
             <button
               type="button"
               onClick={() => setShowTravelHubModal(true)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] hover:from-[#1e40af] hover:to-[#1d4ed8] px-3.5 py-1.5 rounded-full shadow-[0_4px_14px_rgba(37,99,235,0.3)] cursor-pointer active:scale-95 transition-all"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-bold text-white bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] hover:from-[#1e40af] hover:to-[#1d4ed8] px-3.5 py-2 rounded-full shadow-[0_4px_14px_rgba(37,99,235,0.3)] cursor-pointer active:scale-95 transition-all"
             >
-              <span>🧭 Travel Hub</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4cd7f6] animate-pulse" />
+              <span>🧭 ตัวช่วยเดินทาง</span>
             </button>
           </div>
         </div>
@@ -407,10 +418,10 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
           return (
             <>
               <div className="relative z-10 pt-1">
-                <div className="text-[11px] sm:text-xs font-bold text-[#475569] dark:text-[#94a3b8] flex items-center justify-between">
+                <div className="text-xs sm:text-xs font-bold text-[#475569] dark:text-[#94a3b8] flex items-center justify-between">
                   <span>{heroDisplayData.title}</span>
                   {heroDisplayData.isOver && (
-                    <span className="text-[10px] sm:text-[11px] font-bold text-rose-700 dark:text-[#ffb4ab] bg-rose-50 dark:bg-rose-950/50 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/60">
+                    <span className="text-xs sm:text-xs font-bold text-rose-700 dark:text-[#ffb4ab] bg-rose-50 dark:bg-rose-950/50 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/60">
                       ⚠️ เกินงบ +<AnimatedNumber value={diffDisplay.primaryAmount} /> {diffDisplay.primaryCurrency}
                     </span>
                   )}
@@ -433,7 +444,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
 
               {/* Row 3: Progress Bar */}
               <div className="relative z-10 space-y-1.5">
-                <div className="flex justify-between text-[11px] sm:text-xs font-bold text-[#334155] dark:text-[#c3c6d7]">
+                <div className="flex justify-between text-xs sm:text-xs font-bold text-[#334155] dark:text-[#c3c6d7]">
                   <span>
                     {heroDisplayData.targetBudget > 0 
                       ? `ใช้ไปแล้ว ${heroDisplayData.progress}% ของเป้าหมาย` 
@@ -492,7 +503,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
                         <AnimatedNumber value={remainOrDiffDisplay.primaryAmount} /> {remainOrDiffDisplay.primaryCurrency}
                       </span>
                       {remainOrDiffDisplay.secondaryText && (
-                        <span className="text-[10px] opacity-80 block sm:inline sm:ml-1 font-sans">
+                        <span className="text-xs opacity-80 block sm:inline sm:ml-1 font-sans">
                           {remainOrDiffDisplay.secondaryText}
                         </span>
                       )}
@@ -500,52 +511,100 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
                   </div>
                 )}
 
-                {/* Action Buttons: AI OCR + Settlement + Share LINE + 1-Click Excel Export */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
+                {/* Action Hierarchy (P1.4): 1 Primary Solid CTA + Outline Secondary & Unified Export Menu */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   <button
+                    type="button"
                     onClick={() => {
                       setOcrSuccessToast(null);
                       setShowScanModal(true);
                     }}
                     disabled={!canAddExpense}
-                    className="py-3 px-3 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50"
+                    className="flex-1 min-h-[46px] py-3 px-4 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-black text-sm flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-500/20 active:scale-95 transition-all disabled:opacity-50"
                   >
                     <Camera className="h-4 w-4 shrink-0" />
-                    <span className="truncate">บันทึกรายจ่าย AI OCR</span>
+                    <span>บันทึกรายจ่าย / สแกนใบเสร็จ</span>
                   </button>
 
-                  <button
-                    onClick={() => setShowSettlementModal(true)}
-                    className="py-3 px-3 rounded-xl bg-[#f1f5f9] hover:bg-[#e2e8f0] dark:bg-[#1a202c] dark:hover:bg-[#24324a] border border-[#cbd5e1] dark:border-[#24324a] font-black text-xs sm:text-sm text-[#0f172a] dark:text-slate-100 flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
-                  >
-                    <Calculator className="h-4 w-4 text-[#1e3a8a] dark:text-blue-500 shrink-0" />
-                    <span className="truncate">เคลียร์บิลหารเงิน</span>
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowSettlementModal(true)}
+                      className="flex-1 sm:flex-initial min-h-[46px] py-2.5 px-4 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#1a202c] border border-slate-300 dark:border-[#24324a] font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
+                    >
+                      <Calculator className="h-4 w-4 text-[#2563eb] dark:text-[#4cd7f6] shrink-0" />
+                      <span>เคลียร์บิลหารเงิน</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={handleCopySettlementSummary}
-                    className="py-3 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/60 font-black text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
-                    title="คัดลอกสรุปยอดใครต้องโอนให้ใคร ส่งเข้ากลุ่ม LINE ได้ทันที"
-                  >
-                    {copiedSettlement ? (
-                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                    ) : (
-                      <Copy className="h-4 w-4 shrink-0" />
-                    )}
-                    <span className="truncate">
-                      {copiedSettlement ? 'คัดลอกแล้ว!' : 'ส่งสรุปบิล LINE'}
-                    </span>
-                  </button>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setShowExportMenu((prev) => !prev)}
+                        aria-expanded={showExportMenu}
+                        className="min-h-[46px] py-2.5 px-4 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-[#1a202c] border border-slate-300 dark:border-[#24324a] font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                      >
+                        <Download className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                        <span>ส่งออก / แชร์</span>
+                      </button>
 
-                  <button
-                    onClick={exportExpensesToExcel}
-                    className="py-3 px-3 rounded-xl bg-[#1e3a8a] hover:bg-[#1d4ed8] dark:bg-emerald-600 dark:hover:bg-emerald-700 font-black text-xs sm:text-sm text-white flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-95 transition-all"
-                    title="ส่งออกรายการค่าใช้จ่ายทั้งหมดเป็นไฟล์ Excel (.xlsx)"
-                  >
-                    <Download className="h-4 w-4 shrink-0" />
-                    <span className="truncate">Export Excel</span>
-                  </button>
+                      {showExportMenu && (
+                        <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#161c27] border border-slate-200 dark:border-[#24324a] shadow-2xl p-1.5 z-40 space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowExportMenu(false);
+                              void handleCopySettlementSummary();
+                            }}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-[#1a202c] text-left text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 cursor-pointer"
+                          >
+                            {copiedSettlement ? (
+                              <Check className="h-4 w-4 text-emerald-500 shrink-0" />
+                            ) : (
+                              <Copy className="h-4 w-4 text-emerald-600 shrink-0" />
+                            )}
+                            <span>คัดลอกสรุปส่ง LINE</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowExportMenu(false);
+                              exportExpensesToExcel();
+                            }}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-[#1a202c] text-left text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 cursor-pointer"
+                          >
+                            <Download className="h-4 w-4 text-blue-600 shrink-0" />
+                            <span>รายงาน Excel (.xlsx)</span>
+                          </button>
+                          {onExportExpensesCsv && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowExportMenu(false);
+                                onExportExpensesCsv();
+                              }}
+                              className="w-full min-h-[44px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-[#1a202c] text-left text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 cursor-pointer"
+                            >
+                              <Download className="h-4 w-4 text-sky-600 shrink-0" />
+                              <span>ส่งออกตาราง (.csv)</span>
+                            </button>
+                          )}
+                          {onExportBackupJson && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowExportMenu(false);
+                                onExportBackupJson();
+                              }}
+                              className="w-full min-h-[44px] px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-[#1a202c] text-left text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 cursor-pointer"
+                            >
+                              <Download className="h-4 w-4 text-emerald-600 shrink-0" />
+                              <span>สำรองข้อมูลทริป (.json)</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             </>
@@ -582,7 +641,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
                     <>
                       <span>ยอดรวม: {filteredTotalDisplay.primaryText}</span>
                       {filteredTotalDisplay.secondaryText && (
-                        <span className="font-normal text-slate-500 dark:text-slate-400 text-[10px] sm:text-[11px] ml-1">
+                        <span className="font-normal text-slate-500 dark:text-slate-400 text-xs sm:text-xs ml-1">
                           {filteredTotalDisplay.secondaryText}
                         </span>
                       )}
@@ -591,7 +650,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
                     <>
                       <span>ยอดแชร์ของ {selectedFilterName}: {filteredTotalDisplay.primaryText}</span>
                       {filteredTotalDisplay.secondaryText && (
-                        <span className="font-normal text-slate-500 dark:text-slate-400 text-[10px] sm:text-[11px] ml-1">
+                        <span className="font-normal text-slate-500 dark:text-slate-400 text-xs sm:text-xs ml-1">
                           {filteredTotalDisplay.secondaryText}
                         </span>
                       )}
@@ -599,7 +658,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
                   )}
                 </div>
                 {expensePayerFilter !== 'all' && (
-                  <div className="text-[10px] text-slate-400 font-sans">
+                  <div className="text-xs text-slate-400 font-sans">
                     (ยอดบิลเต็มรวม {fullBillDisplay.primaryText} {fullBillDisplay.secondaryText})
                   </div>
                 )}
@@ -701,7 +760,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
             <button
               type="button"
               onClick={() => handleSwitchExpenseView('grouped')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 expenseViewMode === 'grouped'
                   ? 'bg-white dark:bg-[#1a202c] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -714,7 +773,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
             <button
               type="button"
               onClick={() => handleSwitchExpenseView('thumbnail')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 expenseViewMode === 'thumbnail'
                   ? 'bg-white dark:bg-[#1a202c] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -727,7 +786,7 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
             <button
               type="button"
               onClick={() => handleSwitchExpenseView('compact')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 expenseViewMode === 'compact'
                   ? 'bg-white dark:bg-[#1a202c] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -827,14 +886,14 @@ export const TripExpensesTab = React.memo(function TripExpensesTab({
                   <div className="px-4 py-2.5 bg-[#f1f5f9] dark:bg-[#0d131f] border-b border-[#e2e8f0]/70 dark:border-[#24324a] flex items-center justify-between gap-2 text-xs">
                     <div className="font-serif font-black text-[#1e3a8a] dark:text-slate-200 flex items-center gap-1.5">
                       <span>📅 {group.label}</span>
-                      <span className="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-blue-950/60 text-[#475569] dark:text-blue-400 border border-[#e2e8f0] dark:border-transparent">
+                      <span className="text-xs font-sans font-bold px-2 py-0.5 rounded-full bg-[#eff6ff] dark:bg-blue-950/60 text-[#475569] dark:text-blue-400 border border-[#e2e8f0] dark:border-transparent">
                         {group.items.length} รายการ
                       </span>
                     </div>
                     <div className="font-mono font-black text-[#1e3a8a] dark:text-white">
                       รวม {dayDisp.primaryText}
                       {dayDisp.secondaryText && (
-                        <span className="text-[10px] font-normal text-[#6B6254] dark:text-slate-400 ml-1">
+                        <span className="text-xs font-normal text-[#6B6254] dark:text-slate-400 ml-1">
                           {dayDisp.secondaryText}
                         </span>
                       )}

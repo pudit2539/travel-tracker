@@ -19,6 +19,26 @@ interface CachedPlacePhoto {
 const MAX_SERVER_PHOTO_CACHE = 250;
 const serverPhotoCache = new Map<string, CachedPlacePhoto>();
 
+const ALLOWED_IMAGE_PROXY_HOSTS = new Set([
+  'upload.wikimedia.org',
+  'commons.wikimedia.org',
+  'images.unsplash.com',
+  'lh3.googleusercontent.com',
+  'places.googleapis.com',
+]);
+
+export function isAllowedProxyImageUrl(rawUrl: string): boolean {
+  if (!rawUrl || rawUrl.length > 2048) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_IMAGE_PROXY_HOSTS.has(host) || host.endsWith('.wikimedia.org');
+  } catch {
+    return false;
+  }
+}
+
 // Sliding-window per-IP rate limiter to protect Google Places API quota from bots
 const RATE_WINDOW_MS = 60_000;
 const MAX_SINGLE_REQ_PER_MIN = 60;
@@ -148,9 +168,56 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
+  const proxyUrl = (searchParams.get('proxyUrl') || '').trim();
   const query = (searchParams.get('q') || '').trim().slice(0, 120);
   const city = (searchParams.get('city') || '').trim().slice(0, 80);
   const wantCandidates = searchParams.get('candidates') === '1';
+
+  // Optional Image Proxy Mode (P3.2): caches external Wikimedia/place photos via server edge cache
+  // and prevents browser-direct 429 rate-limit stalls or hotlink blocks.
+  if (proxyUrl) {
+    if (!isAllowedProxyImageUrl(proxyUrl)) {
+      return NextResponse.json({ error: 'Disallowed image host' }, { status: 400 });
+    }
+    const clientIp =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip')?.trim() ||
+      'local';
+    const proxyRate = checkPlacePhotoRateLimit(clientIp, false);
+    if (!proxyRate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many image requests' },
+        { status: 429, headers: { 'Retry-After': String(proxyRate.retryAfterSec) } }
+      );
+    }
+    try {
+      const upstream = await fetch(proxyUrl, {
+        headers: {
+          'User-Agent': 'TravelTrackerImageProxy/1.0 (https://travel-tracker-six-liard.vercel.app)',
+          Accept: 'image/avif,image/webp,image/*,*/*;q=0.8',
+        },
+        next: { revalidate: 86400 },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!upstream.ok) {
+        return new NextResponse(null, { status: 502 });
+      }
+      const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+      if (!contentType.toLowerCase().startsWith('image/')) {
+        return new NextResponse(null, { status: 502 });
+      }
+      const buf = await upstream.arrayBuffer();
+      return new NextResponse(buf, {
+        status: 200,
+        headers: {
+          'Content-Type': contentType,
+          'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+        },
+      });
+    } catch {
+      return new NextResponse(null, { status: 502 });
+    }
+  }
 
   // 2. Validate Bearer token if provided; require same-origin or auth for candidates=1 in production
   const authHeader = request.headers.get('authorization');

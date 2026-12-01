@@ -435,11 +435,11 @@ export default function DiningDecisionPickerModal({
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <span>Decision Concierge</span>
-                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-950/70 px-2 py-0.5 rounded-full font-mono">
+                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-950/70 px-2 py-0.5 rounded-full font-mono">
                   Smart Randomizer
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 สุ่มร้านอาหาร คาเฟ่ และที่เที่ยวเด็ด ทั้งในแพลนทริป & ลิสต์พิเศษนอกแพลน
               </p>
             </div>
@@ -488,9 +488,9 @@ export default function DiningDecisionPickerModal({
 
           {/* Scope Filter: All vs Curated Only (นอกแพลน) vs Itinerary Only (ในแพลน) */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
               <span>ขอบเขตข้อมูลที่ต้องการสุ่ม:</span>
-              <span className="text-blue-600 dark:text-blue-400 font-mono text-[10.5px]">
+              <span className="text-blue-600 dark:text-blue-400 font-mono text-xs">
                 พบ {pool.length} ตัวเลือก
               </span>
             </label>
@@ -536,14 +536,14 @@ export default function DiningDecisionPickerModal({
           {/* City Filter Pills (Nationwide Japan, prioritized for current trip) + Only Unvisited Toggle */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 เลือกเมือง / โซน:
               </label>
               <button
                 type="button"
                 onClick={() => setOnlyUnvisited((v) => !v)}
                 aria-pressed={onlyUnvisited}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer border ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer border ${
                   onlyUnvisited
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                     : 'bg-white dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a] hover:border-emerald-400'
@@ -584,7 +584,7 @@ export default function DiningDecisionPickerModal({
 
           {/* Category Filter Pills */}
           <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            <label className="text-xs font-bold text-slate-500 dark:text-slate-400">
               หมวดหมู่{activeKind === 'dining' ? 'อาหาร & คาเฟ่' : 'สถานที่ & สไตล์เที่ยว'}:
             </label>
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -593,7 +593,7 @@ export default function DiningDecisionPickerModal({
                   key={cat.key}
                   type="button"
                   onClick={() => setSelectedCategory(cat.key)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
                     selectedCategory === cat.key
                       ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
                       : 'bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-[#24324a]'
@@ -621,7 +621,7 @@ export default function DiningDecisionPickerModal({
                   <span className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
                     {currentFlashing.name}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     {currentFlashing.categoryIcon} {currentFlashing.categoryLabel} • {currentFlashing.city}
                   </span>
                 </div>
@@ -637,7 +637,7 @@ export default function DiningDecisionPickerModal({
                   <Award className="h-4 w-4" />
                   <span>ผลการสุ่มอันดับ 1 (Top Pick)</span>
                 </span>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
                   pickedItem.source === 'curated'
                     ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800'
                     : 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-800'
@@ -650,7 +650,7 @@ export default function DiningDecisionPickerModal({
               <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-blue-500/10 via-blue-500/5 to-slate-500/5 border-2 border-blue-500/30 dark:border-blue-400/40 shadow-xl space-y-3 relative overflow-hidden">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
+                    <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300">
                       <span>{pickedItem.categoryIcon}</span>
                       <span>{pickedItem.categoryLabel}</span>
                     </span>
@@ -671,10 +671,10 @@ export default function DiningDecisionPickerModal({
                     <span>{pickedItem.city}</span>
                   </span>
                   {pickedItem.area && (
-                    <span className="text-[11px] text-slate-400">• {pickedItem.area}</span>
+                    <span className="text-xs text-slate-400">• {pickedItem.area}</span>
                   )}
                   {pickedItem.priceEstimate && (
-                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">• งบ {pickedItem.priceEstimate}</span>
+                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">• งบ {pickedItem.priceEstimate}</span>
                   )}
                 </div>
 
@@ -753,7 +753,7 @@ export default function DiningDecisionPickerModal({
               {/* 2 Alternate Backup Options */}
               {backupItems.length > 0 && (
                 <div className="space-y-2 pt-1">
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     ทางเลือกสำรองเพิ่มเติม (เผื่อคิวยาว หรืออยากเปลี่ยนใจ):
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -763,14 +763,14 @@ export default function DiningDecisionPickerModal({
                         className="p-3 rounded-2xl bg-slate-50 dark:bg-[#161c27] border border-slate-200 dark:border-[#24324a] flex flex-col justify-between space-y-1.5"
                       >
                         <div>
-                          <div className="flex items-center justify-between text-[10px]">
+                          <div className="flex items-center justify-between text-xs">
                             <span className="text-slate-400 font-mono font-bold">ตัวเลือก {idx + 2}</span>
                             <span className="text-blue-600 dark:text-blue-400 font-semibold truncate max-w-[100px]">{b.categoryLabel}</span>
                           </div>
                           <h4 className="text-xs font-black text-slate-900 dark:text-white line-clamp-1 pt-0.5">
                             {b.name}
                           </h4>
-                          <p className="text-[10.5px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                             {b.city} {b.area ? `• ${b.area}` : ''}
                           </p>
                         </div>
@@ -778,7 +778,7 @@ export default function DiningDecisionPickerModal({
                           href={b.mapLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-600 dark:text-blue-400 hover:underline pt-1"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline pt-1"
                         >
                           <span>ดูแผนที่</span>
                           <ArrowRight className="h-3 w-3" />

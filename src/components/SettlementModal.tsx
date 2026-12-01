@@ -141,6 +141,23 @@ export default function SettlementModal({
     };
   }, [effectiveTripId, isOpen, currency]);
 
+  useEffect(() => {
+    if (!effectiveTripId || typeof window === 'undefined') return;
+    const syncFromCloudHydration = () => {
+      setSplitsMap(getTripExpenseSplits(effectiveTripId));
+      try {
+        const savedSettled = localStorage.getItem(`travel_tracker_settled_transfers_${effectiveTripId}`);
+        if (savedSettled) setSettledTransfers(JSON.parse(savedSettled));
+      } catch {}
+    };
+    window.addEventListener('travel_tracker_splits_updated', syncFromCloudHydration);
+    window.addEventListener('travel_tracker_settled_updated', syncFromCloudHydration);
+    return () => {
+      window.removeEventListener('travel_tracker_splits_updated', syncFromCloudHydration);
+      window.removeEventListener('travel_tracker_settled_updated', syncFromCloudHydration);
+    };
+  }, [effectiveTripId]);
+
   const saveSharedFunds = (next: SharedFundPool[]) => {
     setSharedFunds(next);
     if (!effectiveTripId) return;
@@ -438,7 +455,7 @@ export default function SettlementModal({
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 ระบบเคลียร์บิล & หารค่าใช้จ่าย
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 คำนวณยอดหารและลดขั้นตอนการโอนเงินให้เหลือน้อยที่สุด
               </p>
             </div>
@@ -497,37 +514,37 @@ export default function SettlementModal({
           {/* Top Summary Banner */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-blue-50/40 dark:bg-[#1a202c] border border-blue-200/60 dark:border-[#24324a]">
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">ยอดรวมทั้งทริป</span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">ยอดรวมทั้งทริป</span>
               <span className="text-base font-black text-slate-900 dark:text-white">
                 {settlement.totalSpent.toLocaleString()} {currency}
               </span>
               {currency === 'THB' ? (
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-mono">
+                <span className="text-xs text-slate-500 dark:text-slate-400 block font-mono">
                   ≈ ¥{Math.round(fxRate > 0 ? settlement.totalSpent / fxRate : 0).toLocaleString()} JPY
                 </span>
               ) : (
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-mono">
+                <span className="text-xs text-slate-500 dark:text-slate-400 block font-mono">
                   ≈ ฿{Math.round(settlement.totalSpent * fxRate).toLocaleString()} THB
                 </span>
               )}
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">สมาชิก</span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">สมาชิก</span>
               <span className="text-base font-black text-slate-900 dark:text-white">
                 {settlement.memberCount} คน
               </span>
             </div>
             <div className="col-span-2 sm:col-span-1 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200/80 dark:border-[#24324a]">
-              <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 block">หารเฉลี่ยคนละ</span>
+              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 block">หารเฉลี่ยคนละ</span>
               <span className="text-base font-black text-blue-600 dark:text-blue-400">
                 {Math.round(settlement.averagePerPerson).toLocaleString()} {currency}
               </span>
               {currency === 'THB' ? (
-                <span className="text-[10px] text-blue-500/80 dark:text-blue-400/80 block font-mono">
+                <span className="text-xs text-blue-500/80 dark:text-blue-400/80 block font-mono">
                   ≈ ¥{Math.round(fxRate > 0 ? settlement.averagePerPerson / fxRate : 0).toLocaleString()} JPY
                 </span>
               ) : (
-                <span className="text-[10px] text-blue-500/80 dark:text-blue-400/80 block font-mono">
+                <span className="text-xs text-blue-500/80 dark:text-blue-400/80 block font-mono">
                   ≈ ฿{Math.round(settlement.averagePerPerson * fxRate).toLocaleString()} THB
                 </span>
               )}
@@ -543,7 +560,7 @@ export default function SettlementModal({
             </span>
             <button
               onClick={() => setShowRateSettings(!showRateSettings)}
-              className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
               <SlidersHorizontal className="h-3 w-3" /> {showRateSettings ? 'ซ่อนตั้งค่าเรต' : 'ปรับเรตแลกเงิน'}
             </button>
@@ -551,7 +568,7 @@ export default function SettlementModal({
 
           {showRateSettings && (
             <div className="p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#1a202c] border border-slate-200 dark:border-[#24324a] space-y-2 animate-in fade-in">
-              <label className="block text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+              <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
                 กำหนดเรตแลกเงินที่คุณแลกมา (1 เยน = กี่บาท เช่น 0.210)
               </label>
               <div className="flex gap-2">
@@ -589,7 +606,7 @@ export default function SettlementModal({
                     <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                     <span>แผนการโอนเงินเคลียร์บิล (Transfer Settlement)</span>
                   </h3>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     {settlement.transfers.length} รายการ
                   </span>
                 </div>
@@ -623,7 +640,7 @@ export default function SettlementModal({
                                 <span className="font-bold text-xs text-slate-900 dark:text-white truncate block">
                                   {t.from}
                                 </span>
-                                <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold">ผู้โอน</span>
+                                <span className="text-xs text-rose-600 dark:text-rose-400 font-semibold">ผู้โอน</span>
                               </div>
                             </div>
 
@@ -639,7 +656,7 @@ export default function SettlementModal({
                                 <span className="font-bold text-xs text-slate-900 dark:text-white truncate block">
                                   {t.to}
                                 </span>
-                                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">ผู้รับเงิน</span>
+                                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">ผู้รับเงิน</span>
                               </div>
                             </div>
 
@@ -649,11 +666,11 @@ export default function SettlementModal({
                                 {t.amount.toLocaleString()} {currency}
                               </div>
                               {currency === 'THB' ? (
-                                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 block font-mono">
+                                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 block font-mono">
                                   ≈ ¥{Math.round(fxRate > 0 ? t.amount / fxRate : 0).toLocaleString()} JPY
                                 </span>
                               ) : (
-                                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 block font-mono">
+                                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 block font-mono">
                                   ≈ ฿{t.amountTHB.toLocaleString()}
                                 </span>
                               )}
@@ -665,7 +682,7 @@ export default function SettlementModal({
                             <button
                               type="button"
                               onClick={() => openPromptPayModal(t)}
-                              className="px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-900/60 text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                              className="px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-900/60 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
                             >
                               <QrCode className="h-3.5 w-3.5" />
                               <span>สแกน QR จ่ายเงิน</span>
@@ -674,7 +691,7 @@ export default function SettlementModal({
                             <button
                               type="button"
                               onClick={() => toggleSettledTransfer(transferKey)}
-                              className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                              className={`px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                                 isSettled
                                   ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300'
                                   : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#252f48]'
@@ -717,7 +734,7 @@ export default function SettlementModal({
                           <CatAvatarBadge cat={bCat} size="sm" />
                           <div>
                             <span className="font-bold text-slate-900 dark:text-white block">{b.name}</span>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                               จ่ายไป {b.totalPaid.toLocaleString()} {currency} (ภาระส่วนตัว {b.fairShare.toLocaleString()} {currency})
                             </span>
                           </div>
@@ -725,13 +742,13 @@ export default function SettlementModal({
 
                         <div className="text-right">
                           {isExact ? (
-                            <span className="text-[11px] font-bold text-slate-400">ครบพอดี</span>
+                            <span className="text-xs font-bold text-slate-400">ครบพอดี</span>
                           ) : isOverpaid ? (
-                            <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400">
+                            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
                               + รับคืน {Math.round(b.netBalance).toLocaleString()} {currency}
                             </span>
                           ) : (
-                            <span className="text-[11px] font-black text-rose-600 dark:text-rose-400">
+                            <span className="text-xs font-black text-rose-600 dark:text-rose-400">
                               - ต้องจ่าย {Math.round(Math.abs(b.netBalance)).toLocaleString()} {currency}
                             </span>
                           )}
@@ -747,7 +764,7 @@ export default function SettlementModal({
           {/* TAB 2: DISH & EXPENSE ITEMIZED BREAKDOWN (Feature 5) */}
           {activeTab === 'dishes' && (
             <div className="space-y-3">
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200 dark:border-[#24324a] text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200 dark:border-[#24324a] text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block mb-0.5">
                   🍽️ ระบบเลือกคนหารจานอาหาร (Dynamic Dish-Split):
                 </span>
@@ -786,7 +803,7 @@ export default function SettlementModal({
                             <span className="font-bold text-xs text-slate-900 dark:text-white block truncate">
                               {exp.title || 'ไม่มีชื่อรายการ'}
                             </span>
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                               <CatAvatarBadge cat={payerCat} size="sm" />
                               <span>ชำระโดย <b className="text-slate-700 dark:text-slate-300">{payerName}</b></span>
                               <span>•</span>
@@ -798,7 +815,7 @@ export default function SettlementModal({
                             <span className="font-black text-xs text-slate-900 dark:text-white block">
                               {rawAmount.toLocaleString()} {expCur}
                             </span>
-                            <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold block">
+                            <span className="text-xs text-blue-600 dark:text-blue-400 font-bold block">
                               คนละ {perPersonAmount.toLocaleString()} {expCur}
                             </span>
                           </div>
@@ -807,14 +824,14 @@ export default function SettlementModal({
                         {/* Split Members Selection Pills */}
                         <div className="pt-2 border-t border-slate-200/60 dark:border-[#24324a] space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                               คนหาร ({splitCount}/{membersList.length} คน):
                             </span>
                             {!isAllSharing && (
                               <button
                                 type="button"
                                 onClick={() => handleResetDishToAll(exp.id)}
-                                className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                               >
                                 รีเซ็ตเป็นหารทุกคน
                               </button>
@@ -832,7 +849,7 @@ export default function SettlementModal({
                                   key={mKey}
                                   type="button"
                                   onClick={() => handleToggleMemberSplit(exp.id, mKey)}
-                                  className={`px-2 py-1 rounded-xl text-[10px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                                  className={`px-2 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                                     isSharing
                                       ? 'bg-blue-600 text-white shadow-2xs'
                                       : 'bg-white dark:bg-[#161c27] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-[#24324a] line-through opacity-60'
@@ -864,7 +881,7 @@ export default function SettlementModal({
                     <span>👨‍👩‍👧 โหมดผู้ปกครอง / ดูแลจ่ายแทน (Guardian Mode)</span>
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   หากมีสมาชิกในกลุ่มที่ไม่ได้แยกโอนเอง (เช่น คุณพ่อคุณแม่ ลูก หรือแฟนที่จ่ายกระเป๋าเดียวกัน) สามารถเลือก &ldquo;ผู้ดูแลจ่ายแทน&rdquo; ด้านล่างเพื่อให้ระบบรวมยอดหารไปที่ผู้ดูแลอัตโนมัติ
                 </p>
 
@@ -880,7 +897,7 @@ export default function SettlementModal({
                           👤 {m.name}
                         </span>
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="text-[11px] text-slate-500">ผู้ดูแลจ่ายแทน:</span>
+                          <span className="text-xs text-slate-500">ผู้ดูแลจ่ายแทน:</span>
                           <select
                             value={currentGuard}
                             onChange={(e) => handleSetGuardian(m.name, e.target.value)}
@@ -946,7 +963,7 @@ export default function SettlementModal({
                           <h4 className="font-black text-sm text-slate-900 dark:text-white">
                             {fund.name}
                           </h4>
-                          <div className="flex items-center gap-3 mt-1 text-[11px] font-mono">
+                          <div className="flex items-center gap-3 mt-1 text-xs font-mono">
                             <span className="text-slate-600 dark:text-slate-300">
                               รวมเงินเติม: <b>{totalTopup.toLocaleString()} {fund.currency}</b>
                             </span>
@@ -961,7 +978,7 @@ export default function SettlementModal({
                             </span>
                           </div>
                           {refundPerPerson > 0 && (
-                            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 block mt-0.5">
+                            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 block mt-0.5">
                               💡 หากคืนเงินกองกลางตอนนี้ จะได้คืนคนละ ≈ {refundPerPerson.toLocaleString()} {fund.currency}
                             </span>
                           )}
@@ -979,7 +996,7 @@ export default function SettlementModal({
 
                       {/* Spent from pool input */}
                       <div className="flex items-center gap-2 bg-white dark:bg-[#161c27] p-2.5 rounded-xl border border-slate-200/80 dark:border-[#24324a]">
-                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           ยอดที่ใช้จ่ายจากกระเป๋านี้แล้ว ({fund.currency}):
                         </span>
                         <input
@@ -1000,7 +1017,7 @@ export default function SettlementModal({
                           {fund.topups.map((t) => (
                             <span
                               key={t.id}
-                              className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/50 text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/50 text-xs font-bold"
                             >
                               +{t.amount.toLocaleString()} โดย {t.memberName}
                             </span>
@@ -1114,7 +1131,7 @@ export default function SettlementModal({
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white">สแกนจ่ายพร้อมเพย์</h4>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">PromptPay QR Transfer</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">PromptPay QR Transfer</p>
                 </div>
               </div>
               <button
@@ -1128,13 +1145,13 @@ export default function SettlementModal({
 
             {/* Recipient & Amount Badge */}
             <div className="p-3.5 rounded-2xl bg-blue-50/60 dark:bg-[#1a202c] border border-blue-200/60 dark:border-[#24324a] text-center space-y-1">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold block">
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold block">
                 โอนให้คุณ <b className="text-slate-900 dark:text-white">{selectedTransferForQr.to}</b>
               </span>
               <div className="text-2xl font-black text-blue-600 dark:text-blue-400">
                 ฿{selectedTransferForQr.amountTHB.toLocaleString()} THB
               </div>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-mono">
+              <span className="text-xs text-slate-500 dark:text-slate-400 block font-mono">
                 ยอดต้นฉบับ: {selectedTransferForQr.amount.toLocaleString()} {selectedTransferForQr.currency}
               </span>
             </div>
@@ -1153,7 +1170,7 @@ export default function SettlementModal({
                     }}
                   />
                   <div className="text-center mt-2">
-                    <span className="text-[10px] font-bold text-slate-600 block">
+                    <span className="text-xs font-bold text-slate-600 block">
                       พร้อมเพย์: {promptPayNumber}
                     </span>
                   </div>
@@ -1167,7 +1184,7 @@ export default function SettlementModal({
 
             {/* PromptPay Number Input / Edit */}
             <div className="space-y-1.5">
-              <div className="flex justify-between items-center text-[10px]">
+              <div className="flex justify-between items-center text-xs">
                 <span className="font-semibold text-slate-600 dark:text-slate-300">
                   เลขพร้อมเพย์ / เบอร์มือถือ:
                 </span>
@@ -1205,7 +1222,7 @@ export default function SettlementModal({
                   <button
                     type="button"
                     onClick={copyPromptPayText}
-                    className="p-2 min-h-[44px] min-w-[44px] text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer flex items-center gap-1 text-[10px] font-bold touch-manipulation"
+                    className="p-2 min-h-[44px] min-w-[44px] text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold touch-manipulation"
                   >
                     {copiedPromptPay ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copiedPromptPay ? 'คัดลอกแล้ว' : 'คัดลอก'}</span>

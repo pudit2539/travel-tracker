@@ -184,8 +184,56 @@ export async function syncLiveJpyToThb(options?: {
   return { rate: getCustomJpyToThbRate(), success: false };
 }
 
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW', 'VND']);
+const EXPENSE_FX_PREFIX = 'travel_tracker_expense_fx_rates_';
+
 /**
- * Convert any amount from one currency to another.
+ * Rounds a monetary value using integer minor-unit arithmetic (cents / satang)
+ * to eliminate IEEE-754 floating-point drift.
+ */
+export function roundCurrencyAmount(amount: number, currency: string = 'THB'): number {
+  const safe = Number(amount) || 0;
+  const code = (currency || 'THB').toUpperCase();
+  if (ZERO_DECIMAL_CURRENCIES.has(code)) {
+    return Math.round(safe + Number.EPSILON);
+  }
+  return Math.round((safe + Number.EPSILON) * 100) / 100;
+}
+
+export function getTripExpenseHistoricalRates(tripId?: string): Record<string, number> {
+  if (!tripId || typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(`${EXPENSE_FX_PREFIX}${tripId}`);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setExpenseHistoricalRate(tripId: string, expenseId: string, rate: number): void {
+  if (!tripId || !expenseId || typeof window === 'undefined' || !(rate > 0)) return;
+  try {
+    const current = getTripExpenseHistoricalRates(tripId);
+    current[expenseId] = Number(rate.toFixed(6));
+    localStorage.setItem(`${EXPENSE_FX_PREFIX}${tripId}`, JSON.stringify(current));
+  } catch {}
+}
+
+export function resolveExpenseFxRate(
+  expense: { id?: string; exchange_rate?: number | string | null } | null | undefined,
+  fallbackRate: number,
+  historicalMap?: Record<string, number>
+): number {
+  const explicit = Number(expense?.exchange_rate);
+  if (Number.isFinite(explicit) && explicit > 0) return explicit;
+  if (expense?.id && historicalMap && historicalMap[expense.id] > 0) {
+    return historicalMap[expense.id];
+  }
+  return fallbackRate > 0 ? fallbackRate : getCustomJpyToThbRate();
+}
+
+/**
+ * Convert any amount from one currency to another using minor-unit precision.
  * Uses JPY as the internal pivot currency.
  */
 export function convertCurrency(
@@ -196,7 +244,7 @@ export function convertCurrency(
 ): number {
   const from = (fromCurrency || 'JPY').toUpperCase();
   const to = (toCurrency || 'JPY').toUpperCase();
-  if (from === to || !amount) return amount;
+  if (from === to || !amount) return roundCurrencyAmount(amount, to);
 
   const jpyThb = customJpyThbRate ?? getCustomJpyToThbRate();
 
@@ -212,14 +260,17 @@ export function convertCurrency(
   }
 
   // 2. Convert JPY into target currency
+  let rawTarget = amountInJpy;
   if (to === 'JPY') {
-    return amountInJpy;
+    rawTarget = amountInJpy;
   } else if (to === 'THB') {
-    return amountInJpy * jpyThb;
+    rawTarget = amountInJpy * jpyThb;
   } else {
     const ratePerJpy = DEFAULT_RATES[to];
-    return (ratePerJpy && ratePerJpy > 0) ? amountInJpy * ratePerJpy : amountInJpy;
+    rawTarget = (ratePerJpy && ratePerJpy > 0) ? amountInJpy * ratePerJpy : amountInJpy;
   }
+
+  return roundCurrencyAmount(rawTarget, to);
 }
 
 /**

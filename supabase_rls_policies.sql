@@ -299,20 +299,75 @@ TO authenticated
 USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
+-- 5.1 ตาราง profiles: เปิดใช้งาน RLS และป้องกันการแก้สิทธิ์ Super Admin เองจากฝั่ง Client
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON public.profiles;
+DROP POLICY IF EXISTS "Users can view own and co-traveler profiles" ON public.profiles;
+CREATE POLICY "Users can view own and co-traveler profiles"
+ON public.profiles
+FOR SELECT
+TO authenticated
+USING (
+  id = auth.uid()
+  OR EXISTS (
+    SELECT 1
+    FROM public.trip_members my_tm
+    JOIN public.trip_members peer_tm ON peer_tm.trip_id = my_tm.trip_id
+    WHERE my_tm.user_id = auth.uid()
+      AND peer_tm.user_id = public.profiles.id
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM public.trips t
+    JOIN public.trip_members peer_tm ON peer_tm.trip_id = t.id
+    WHERE t.created_by = auth.uid()
+      AND peer_tm.user_id = public.profiles.id
+  )
+);
+
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.profiles;
+CREATE POLICY "Users can insert own profile"
+ON public.profiles
+FOR INSERT
+TO authenticated
+WITH CHECK (
+  id = auth.uid()
+  AND COALESCE(is_super_admin, false) = false
+  AND COALESCE(role, 'user') != 'superadmin'
+);
+
+DROP POLICY IF EXISTS "Users can update own profile safely" ON public.profiles;
+CREATE POLICY "Users can update own profile safely"
+ON public.profiles
+FOR UPDATE
+TO authenticated
+USING (id = auth.uid())
+WITH CHECK (
+  id = auth.uid()
+  AND COALESCE(is_super_admin, false) = (
+    SELECT COALESCE(p.is_super_admin, false) FROM public.profiles p WHERE p.id = auth.uid()
+  )
+  AND COALESCE(role, 'user') = (
+    SELECT COALESCE(p.role, 'user') FROM public.profiles p WHERE p.id = auth.uid()
+  )
+);
+
 -- ====================================================================
 -- SUPABASE DATA API EXPLICIT GRANTS (Post-October 30th Compliance)
 -- ป้องกันข้อผิดพลาด "permission denied" สำหรับตารางใน public schema
 -- ====================================================================
 DO $$
 BEGIN
-  -- ให้สิทธิ์ authenticated และ service_role กับตารางหลักทั้งหมด
+  -- ให้สิทธิ์ authenticated และ service_role กับตารางหลักทั้งหมด (จำกัดแถวจริงด้วย RLS ด้านบน)
   EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated';
   EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role';
   EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role';
   
-  -- สิทธิ์สำหรับ anon (อ่านข้อมูลสาธารณะหรือเช็คอินหากมี)
-  EXECUTE 'GRANT SELECT ON public.trips TO anon';
-  EXECUTE 'GRANT SELECT ON public.itinerary_items TO anon';
+  -- เพิกถอนสิทธิ์ anon ออกจากตารางข้อมูลส่วนตัวทั้งหมด
+  EXECUTE 'REVOKE ALL ON public.expenses FROM anon';
+  EXECUTE 'REVOKE ALL ON public.trip_members FROM anon';
+  EXECUTE 'REVOKE ALL ON public.user_devices FROM anon';
 END $$;
 
 -- ====================================================================

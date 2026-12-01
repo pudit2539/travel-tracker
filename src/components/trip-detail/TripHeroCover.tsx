@@ -1,9 +1,10 @@
 // src/components/trip-detail/TripHeroCover.tsx
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Clock, Compass, Check, Plane } from 'lucide-react';
 import AnimatedNumber from '@/components/AnimatedNumber';
+import { formatThaiDateRange } from '@/lib/dateFormat';
 
 interface TripHeroCoverProps {
   trip: any;
@@ -145,20 +146,34 @@ export function TripHeroCover({
   }, [trip]);
 
   const destinationLabel = trip?.destination || trip?.country || 'จุดหมายปลายทาง';
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+  const [loadedCoverUrl, setLoadedCoverUrl] = useState<string | null>(null);
+  const coverFailed = failedCoverUrl === coverImage;
+  const coverLoaded = loadedCoverUrl === coverImage;
 
   return (
     <div className="relative rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_36px_rgba(4,9,20,0.6)] border border-[#e2e8f0] dark:border-[#24324a] group bg-white dark:bg-[#161c27] text-[#0f172a] dark:text-[#dde2f3]">
       {/* Clean Photographic Destination Header Banner */}
-      <div className="min-h-[136px] sm:min-h-[180px] md:min-h-[204px] w-full relative overflow-hidden flex flex-col justify-between p-3.5 sm:p-5 bg-[#080e19]">
+      <div className="min-h-[136px] sm:min-h-[180px] md:min-h-[204px] w-full relative overflow-hidden flex flex-col justify-between p-3.5 sm:p-5 bg-gradient-to-br from-[#081326] via-[#0f294a] to-[#1e3a8a]">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <img
-            ref={parallaxImgRef}
-            src={coverImage}
-            alt={trip?.name || 'Trip Destination Cover'}
-            style={{ transform: 'translate3d(0, 0, 0) scale(1.06)' }}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 opacity-85 will-change-transform"
-          />
+          {!coverFailed && !coverLoaded && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-slate-800/50 animate-pulse"
+            />
+          )}
+          {!coverFailed && (
+            <img
+              ref={parallaxImgRef}
+              src={coverImage}
+              alt={trip?.name || 'ภาพปกจุดหมายปลายทาง'}
+              style={{ transform: 'translate3d(0, 0, 0) scale(1.06)' }}
+              referrerPolicy="no-referrer"
+              onLoad={() => setLoadedCoverUrl(coverImage)}
+              onError={() => setFailedCoverUrl(coverImage)}
+              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 opacity-85 will-change-transform"
+            />
+          )}
           {/* Oceanic Glacial Vignette for crisp badge contrast */}
           <div className="absolute inset-0 bg-gradient-to-t from-[#080e19]/80 via-[#080e19]/25 to-[#080e19]/45" />
         </div>
@@ -166,20 +181,20 @@ export function TripHeroCover({
         {/* Top Boarding Pass Header Tags */}
         <div className="relative z-10 flex items-start justify-between gap-2">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#080e19]/75 backdrop-blur-md border border-[#4cd7f6]/25 text-[#acedff] shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#080e19]/75 backdrop-blur-md border border-[#4cd7f6]/25 text-[#acedff] shadow-xs">
               <Plane className="h-3 w-3 shrink-0 text-[#4cd7f6]" />
               <span>{destinationLabel}</span>
             </span>
 
             {tripCountdown && (
-              <div className={`px-3 py-1 rounded-full text-[10px] font-bold shadow-xs flex items-center gap-1.5 backdrop-blur-md ${tripCountdown.badgeColor}`}>
+              <div className={`px-3 py-1 rounded-full text-xs font-bold shadow-xs flex items-center gap-1.5 backdrop-blur-md ${tripCountdown.badgeColor}`}>
                 {tripCountdown.icon}
                 <span>{tripCountdown.text}</span>
               </div>
             )}
           </div>
 
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-[#080e19]/75 backdrop-blur-md text-[#7bd0ff] border border-[#4cd7f6]/25 shrink-0">
+          <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-[#080e19]/75 backdrop-blur-md text-[#7bd0ff] border border-[#4cd7f6]/25 shrink-0">
             {currency}
           </span>
         </div>
@@ -188,8 +203,8 @@ export function TripHeroCover({
       {/* Dedicated Editorial Title & Budget Bar (Zero overlap on mobile at any title length) */}
       <div className="p-4 sm:p-5 border-t border-[#e2e8f0] dark:border-[#24324a] bg-white dark:bg-[#161c27] flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1.5 min-w-0 flex-1">
-          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#0284c7] dark:text-[#4cd7f6] block">
-            Trip Ledger · {destinationLabel}
+          <span className="text-xs font-bold tracking-wide text-[#0284c7] dark:text-[#4cd7f6] block">
+            สมุดแผนเที่ยว · {destinationLabel}
           </span>
           <h1 className="font-serif text-lg sm:text-2xl md:text-3xl font-bold tracking-tight leading-snug text-[#0f172a] dark:text-[#f8fafc] break-words">
             {trip?.name || 'ทริปท่องเที่ยว'}
@@ -198,19 +213,19 @@ export function TripHeroCover({
             {trip?.start_date && (
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#4cd7f6] shrink-0" />
-                <span className="font-mono text-[11px] sm:text-xs">
-                  {new Date(trip.start_date).toLocaleDateString('th-TH')} - {trip.end_date ? new Date(trip.end_date).toLocaleDateString('th-TH') : 'ไม่ระบุวันกลับ'}
+                <span className="font-mono text-xs sm:text-xs">
+                  {formatThaiDateRange(trip.start_date, trip.end_date)}
                 </span>
               </span>
             )}
             <span className="opacity-40">•</span>
-            <span className="font-mono text-[11px] sm:text-xs">{itineraryCount} กิจกรรม</span>
+            <span className="font-mono text-xs sm:text-xs">{itineraryCount} กิจกรรม</span>
           </div>
         </div>
 
         {showBudget && (
           <div className="self-start sm:self-auto shrink-0 bg-[#f8fafd] dark:bg-[#080e19]/90 px-3.5 py-2.5 rounded-2xl border border-[#dbeafe] dark:border-[#38bdf8]/20 shadow-2xs">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#0284c7] dark:text-[#7bd0ff] block">งบใช้แล้ว</span>
+            <span className="text-xs uppercase font-bold tracking-wider text-[#0284c7] dark:text-[#7bd0ff] block">งบใช้แล้ว</span>
             <span className="text-sm sm:text-base font-black text-[#0f172a] dark:text-[#f8fafc] font-mono tabular-nums lining-nums">
               <AnimatedNumber value={totalSpent} suffix={` ${currency}`} />
             </span>

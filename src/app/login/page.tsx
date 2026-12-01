@@ -90,24 +90,42 @@ function LoginForm() {
   }, []);
 
   const autoJoinTripIfInvited = async (userId: string) => {
-    if (!returnUrl.startsWith('/trips/')) return;
+    const inviteQuery = searchParams.get('invite') || '';
+    const tripFromReturn = returnUrl.startsWith('/trips/')
+      ? returnUrl.split('/trips/')[1]?.split('?')[0] || ''
+      : '';
+    const codeToJoin = (inviteQuery || tripFromReturn).trim();
+    if (!codeToJoin) return;
     try {
-      const parts = returnUrl.split('/trips/');
-      const tripId = parts[1]?.split('?')[0];
-      if (!tripId) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        const joinRes = await fetch('/api/trips/join', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ code: codeToJoin }),
+        });
+        const joinJson = await joinRes.json();
+        if (joinJson?.success && joinJson?.tripId) {
+          return;
+        }
+      }
+      // Fallback if codeToJoin is UUID
+      if (/^[0-9a-f-]{36}$/i.test(codeToJoin)) {
+        const { data: existing } = await supabase
+          .from('trip_members')
+          .select('id')
+          .eq('trip_id', codeToJoin)
+          .eq('user_id', userId)
+          .maybeSingle();
 
-      // Check if already member
-      const { data: existing } = await supabase
-        .from('trip_members')
-        .select('id')
-        .eq('trip_id', tripId)
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (!existing) {
-        await supabase.from('trip_members').insert([
-          { trip_id: tripId, user_id: userId, role: 'plan_only' }
-        ]);
+        if (!existing) {
+          await supabase.from('trip_members').insert([
+            { trip_id: codeToJoin, user_id: userId, role: 'viewer' }
+          ]);
+        }
       }
     } catch (e) {
       console.error('Auto join trip failed', e);
@@ -188,7 +206,7 @@ function LoginForm() {
           if (error.message.includes('Invalid login credentials')) {
             throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
           } else if (error.message.includes('Email not confirmed')) {
-            throw new Error('กรุณายืนยันอีเมล หรือไปปิด Confirm Email ใน Supabase');
+            throw new Error('กรุณายืนยันอีเมลจากลิงก์ที่ส่งไปยังกล่องข้อความของคุณก่อนเข้าสู่ระบบ (ตรวจสอบโฟลเดอร์จดหมายขยะหากไม่พบ)');
           }
           throw error;
         }
@@ -292,7 +310,7 @@ function LoginForm() {
   const isInviteFlow = returnUrl.startsWith('/trips/');
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full items-center justify-center px-4 py-8 safe-area-x overflow-y-auto bg-grid-pattern bg-[#f8f9fb] dark:bg-[#0d131f] text-slate-900 dark:text-white transition-colors duration-300">
+    <div className="relative flex min-h-[100dvh] w-full items-center justify-center py-8 overflow-x-hidden overflow-y-auto bg-grid-pattern bg-[#f8f9fb] dark:bg-[#0d131f] text-slate-900 dark:text-white transition-colors duration-300">
       
       {/* Theme Toggle - Positioned with safe-area insets for iPhone notch/Dynamic Island */}
       <button
@@ -301,15 +319,18 @@ function LoginForm() {
           top: 'max(env(safe-area-inset-top, 0px) + 0.75rem, 1rem)',
           right: 'max(env(safe-area-inset-right, 0px) + 0.75rem, 1rem)',
         }}
-        className="fixed z-30 p-2.5 rounded-2xl border border-slate-200/90 dark:border-[#24324a] bg-white/90 dark:bg-[#161c27]/90 backdrop-blur-md shadow-xs hover:border-blue-500 hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer min-w-10 min-h-10 flex items-center justify-center"
+        className="fixed z-30 p-2.5 rounded-2xl border border-slate-200/90 dark:border-[#24324a] bg-white/90 dark:bg-[#161c27]/90 backdrop-blur-md shadow-xs hover:border-blue-500 hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center"
         title="สลับธีม สว่าง/มืด"
         aria-label="Toggle theme"
       >
-        {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-700" />}
+        {theme === 'dark' ? <Sun className="h-5 w-5 text-amber-400" /> : <Moon className="h-5 w-5 text-slate-700" />}
       </button>
 
-      {/* Main Login Card - Compact max-w-[400px], perfectly fitted for iPhone Portrait (375-390px) without overlapping text */}
-      <div className="w-full max-w-[400px] rounded-3xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] p-6 sm:p-7 shadow-xl z-10 space-y-5 my-auto">
+      {/* Main Login Card - Exact responsive width min(420px, calc(100% - 32px)) for 360px/390px safety */}
+      <div
+        style={{ width: 'min(420px, calc(100% - 32px))' }}
+        className="mx-auto rounded-3xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] p-5 sm:p-7 shadow-xl z-10 space-y-5 my-auto box-border"
+      >
         
         {/* App Logo & Header */}
         <div className="text-center space-y-2">
@@ -323,18 +344,18 @@ function LoginForm() {
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             {isRegister ? 'สร้างบัญชีผู้ใช้ใหม่' : 'เข้าสู่ระบบ Travel Tracker'}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed max-w-xs mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed max-w-xs mx-auto">
             {isRegister ? 'เริ่มต้นวางแผนทริป จัดการงบ และบันทึกเรื่องราวการเดินทาง' : 'บันทึกแผนการเดินทางและจัดการงบประมาณทริปของคุณ'}
           </p>
         </div>
 
         {/* Invite Flow Banner */}
         {isInviteFlow && (
-          <div className="p-3 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 text-center space-y-0.5 animate-in fade-in">
+          <div className="p-3 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 text-center space-y-1 animate-in fade-in">
             <span className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center justify-center gap-1.5">
               <Users className="h-4 w-4" /> คุณได้รับคำเชิญเข้าร่วมทริป!
             </span>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+            <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
               {isRegister ? 'สมัครสมาชิกเสร็จแล้ว ระบบจะพาคุณเข้าสู่ทริปทันที' : 'เข้าสู่ระบบเพื่อเริ่มวางแผนและบันทึกค่าใช้จ่ายร่วมกัน'}
             </p>
           </div>
@@ -342,10 +363,10 @@ function LoginForm() {
 
         {/* Alerts */}
         {errorMsg && (
-          <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-between gap-2 animate-in fade-in">
-            <div className="flex items-center gap-2">
+          <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-sm font-semibold flex flex-wrap items-center justify-between gap-2 animate-in fade-in">
+            <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
-              <span>{errorMsg}</span>
+              <span className="break-words">{errorMsg}</span>
             </div>
             {errorMsg.includes('เคยสมัคร') && (
               <button
@@ -354,7 +375,7 @@ function LoginForm() {
                   setIsRegister(false);
                   setErrorMsg('');
                 }}
-                className="px-2.5 py-1 rounded-xl bg-blue-600 text-white text-[10px] font-bold shrink-0 hover:bg-blue-700 cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shrink-0 hover:bg-blue-700 cursor-pointer min-h-[44px]"
               >
                 เข้าสู่ระบบ
               </button>
@@ -363,7 +384,7 @@ function LoginForm() {
         )}
 
         {successMsg && (
-          <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/80 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+          <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/80 text-emerald-700 dark:text-emerald-300 text-sm font-semibold flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
             <span>{successMsg}</span>
           </div>
@@ -374,14 +395,14 @@ function LoginForm() {
           {isRegister && (
             <div className="space-y-1.5 animate-in fade-in duration-200">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                ชื่อที่ใช้แสดง (Display Name)
+                ชื่อที่ใช้แสดง
               </label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="เช่น Popcornz, Alex"
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base sm:text-sm outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-[#161c27] transition-all font-medium min-h-12"
+                  placeholder="เช่น มินท์, บอล"
+                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-[#161c27] transition-all font-medium min-h-12"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                 />
@@ -399,7 +420,7 @@ function LoginForm() {
                 type="email"
                 required
                 placeholder="name@example.com"
-                className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base sm:text-sm outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-[#161c27] transition-all font-medium min-h-12"
+                className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-[#161c27] transition-all font-medium min-h-12"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -407,7 +428,7 @@ function LoginForm() {
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-wrap justify-between items-center gap-2 min-w-0">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                 รหัสผ่าน
               </label>
@@ -419,7 +440,7 @@ function LoginForm() {
                     setForgotMsg(null);
                     setShowForgotModal(true);
                   }}
-                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer min-h-[44px] px-1 inline-flex items-center"
                 >
                   ลืมรหัสผ่าน?
                 </button>
@@ -431,14 +452,14 @@ function LoginForm() {
                 type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="••••••••"
-                className="w-full pl-10 pr-11 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base sm:text-sm outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-[#161c27] transition-all font-medium min-h-12"
+                className="w-full pl-10 pr-12 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-slate-900 dark:text-white text-base outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-[#161c27] transition-all font-medium min-h-12"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -447,8 +468,8 @@ function LoginForm() {
           </div>
 
           {/* Remember Me Checkbox */}
-          <div className="flex items-center justify-between py-0.5">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
+          <div className="flex items-center justify-between gap-2 py-0.5 min-w-0">
+            <label className="flex items-center gap-2 cursor-pointer select-none min-h-[44px]">
               <input
                 type="checkbox"
                 checked={rememberMe}
@@ -459,7 +480,7 @@ function LoginForm() {
                 จดจำการเข้าสู่ระบบ
               </span>
             </label>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
+            <span className="text-xs text-slate-400 dark:text-slate-500 font-medium shrink-0">
               7 วัน
             </span>
           </div>
@@ -467,7 +488,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-bold shadow-md hover:shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 min-h-12"
+            className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-bold shadow-md hover:shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 min-h-[48px]"
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -489,7 +510,7 @@ function LoginForm() {
               setErrorMsg('');
               setSuccessMsg('');
             }}
-            className="text-xs text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium cursor-pointer p-1"
+            className="text-sm text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium cursor-pointer px-3 py-2 min-h-[44px] inline-flex items-center justify-center"
           >
             {isRegister ? (
               <span>มีบัญชีผู้ใช้อยู่แล้ว? <b className="text-blue-600 dark:text-blue-400 font-bold hover:underline">เข้าสู่ระบบที่นี่</b></span>
@@ -518,7 +539,7 @@ function LoginForm() {
                 </div>
                 <div>
                   <h3 className="font-bold text-sm sm:text-base">ลืมรหัสผ่าน</h3>
-                  <span className="text-[10px] text-slate-400 font-mono">Reset Password</span>
+                  <span className="text-xs text-slate-400 font-mono">Reset Password</span>
                 </div>
               </div>
               <button
@@ -563,7 +584,7 @@ function LoginForm() {
                     type="email"
                     required
                     placeholder="name@example.com"
-                    className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-base sm:text-xs outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium min-h-11"
+                    className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-base outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium min-h-11"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
                   />
@@ -649,7 +670,7 @@ function LoginForm() {
                     type={showNewPassword ? 'text' : 'password'}
                     required
                     placeholder="รหัสผ่านใหม่..."
-                    className="w-full pl-10 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-base sm:text-xs outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium min-h-11"
+                    className="w-full pl-10 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-base outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium min-h-11"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                   />
@@ -674,7 +695,7 @@ function LoginForm() {
                     type={showConfirmPassword ? 'text' : 'password'}
                     required
                     placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง..."
-                    className="w-full pl-10 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-base sm:text-xs outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium min-h-11"
+                    className="w-full pl-10 pr-10 py-3 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-slate-50 dark:bg-[#0d131f] text-base outline-none focus:border-blue-500 text-slate-900 dark:text-white font-medium min-h-11"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                   />

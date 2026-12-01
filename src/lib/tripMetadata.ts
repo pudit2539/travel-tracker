@@ -30,6 +30,8 @@ export interface TripMetadataPayload {
     hideLodging?: boolean;
     hideHotels?: boolean;
     allowPublicReadOnly?: boolean;
+    inviteCode?: string;
+    inviteEnabled?: boolean;
   };
 }
 
@@ -297,13 +299,44 @@ export async function syncTripMetadataToSupabase(
 
       const jsonStr = JSON.stringify(merged);
 
-      if (existing?.id) {
-        await supabase
-          .from('itinerary_items')
+      // 1. Primary Relational/JSONB Cloud Table: public.trip_shared_settings (P1.1)
+      try {
+        const sharedTable = supabase.from('trip_shared_settings') as any;
+        if (sharedTable && typeof sharedTable.upsert === 'function') {
+          await sharedTable.upsert(
+            {
+              trip_id: tripId,
+              expense_splits: merged.splits || {},
+              payment_methods: merged.paymentMethods || {},
+              settled_transfers: merged.settledTransfers || {},
+              custom_categories: merged.customCategories || [],
+              category_budgets: merged.categoryBudgets || {},
+              member_budgets: merged.memberBudgets || {},
+              accommodations: merged.accommodations || [],
+              flights: merged.flights || [],
+              starred_places: merged.starredPlaces || [],
+              tickets_vault: merged.ticketsVault || [],
+              packing_checklist: merged.packingChecklist || [],
+              shopping_bag: merged.shoppingBag || [],
+              share_privacy: merged.sharePrivacy || {},
+              fx_rate: merged.fxRate ?? null,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'trip_id' }
+          );
+        }
+      } catch {
+        // Graceful fallback if migration 20261201010000_p1_cloud_sync_and_invites.sql has not been applied yet
+      }
+
+      // 2. Backwards-compatible mirror in itinerary_items (__meta_trip_data__)
+      const itinTable = supabase.from('itinerary_items') as any;
+      if (existing?.id && typeof itinTable?.update === 'function') {
+        await itinTable
           .update({ backup_plan: jsonStr })
           .eq('id', existing.id);
-      } else {
-        await supabase.from('itinerary_items').insert([
+      } else if (typeof itinTable?.insert === 'function') {
+        await itinTable.insert([
           {
             trip_id: tripId,
             date_label: '__meta_trip_data__',
@@ -320,4 +353,33 @@ export async function syncTripMetadataToSupabase(
 
   tripSyncQueues.set(tripId, currentTask);
   return currentTask;
+}
+
+export async function fetchTripSharedSettingsFromDb(tripId: string): Promise<Partial<TripMetadataPayload> | null> {
+  if (!tripId) return null;
+  try {
+    const sharedTable = supabase.from('trip_shared_settings') as any;
+    if (!sharedTable || typeof sharedTable.select !== 'function') return null;
+    const sel = sharedTable.select('*').eq('trip_id', tripId);
+    const { data, error } = typeof sel.maybeSingle === 'function' ? await sel.maybeSingle() : await sel;
+    if (error || !data) return null;
+    return {
+      splits: data.expense_splits || undefined,
+      paymentMethods: data.payment_methods || undefined,
+      settledTransfers: data.settled_transfers || undefined,
+      customCategories: Array.isArray(data.custom_categories) && data.custom_categories.length > 0 ? data.custom_categories : undefined,
+      categoryBudgets: data.category_budgets || undefined,
+      memberBudgets: data.member_budgets || undefined,
+      accommodations: Array.isArray(data.accommodations) && data.accommodations.length > 0 ? data.accommodations : undefined,
+      flights: Array.isArray(data.flights) && data.flights.length > 0 ? data.flights : undefined,
+      starredPlaces: Array.isArray(data.starred_places) ? data.starred_places : undefined,
+      ticketsVault: Array.isArray(data.tickets_vault) && data.tickets_vault.length > 0 ? data.tickets_vault : undefined,
+      packingChecklist: Array.isArray(data.packing_checklist) && data.packing_checklist.length > 0 ? data.packing_checklist : undefined,
+      shoppingBag: Array.isArray(data.shopping_bag) && data.shopping_bag.length > 0 ? data.shopping_bag : undefined,
+      sharePrivacy: data.share_privacy || undefined,
+      fxRate: data.fx_rate ? Number(data.fx_rate) : undefined,
+    };
+  } catch {
+    return null;
+  }
 }

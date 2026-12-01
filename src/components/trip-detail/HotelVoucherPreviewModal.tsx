@@ -175,21 +175,21 @@ export function HotelVoucherPreviewModal({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${
+                <span className={`text-xs font-black uppercase px-2 py-0.5 rounded-md ${
                   isPdf 
                     ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' 
                     : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
                 }`}>
                   {isPdf ? 'PDF ใบจอง' : 'รูปภาพใบจอง'}
                 </span>
-                <span className="text-[11px] text-slate-400 font-mono">
+                <span className="text-xs text-slate-400 font-mono">
                   {formatFileSize(voucher.size)}
                 </span>
               </div>
               <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
                 {voucher.name || `ใบจอง ${hotelName}`}
               </h3>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">
                 โรงแรม: <span className="font-semibold">{hotelName}</span>
               </p>
             </div>
@@ -202,7 +202,7 @@ export function HotelVoucherPreviewModal({
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer hover:scale-102 active:scale-95"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer hover:scale-102 active:scale-95"
                   title="ดาวน์โหลดไฟล์ลงเครื่อง"
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -211,7 +211,7 @@ export function HotelVoucherPreviewModal({
                 <button
                   type="button"
                   onClick={handleOpenNewTab}
-                  className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#1a2234] hover:bg-slate-100 dark:hover:bg-[#202b42] text-slate-700 dark:text-slate-200 text-[11px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                  className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#1a2234] hover:bg-slate-100 dark:hover:bg-[#202b42] text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
                   title="เปิดดูในแท็บใหม่"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -276,7 +276,7 @@ export function HotelVoucherPreviewModal({
             <div className="w-full h-full flex flex-col space-y-2">
               {/* Quick Mobile Action Ribbon for PDF */}
               <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-slate-900/90 text-white text-xs border border-white/10 shadow-sm gap-2">
-                <span className="font-bold flex items-center gap-1.5 truncate text-[11px] sm:text-xs">
+                <span className="font-bold flex items-center gap-1.5 truncate text-xs sm:text-xs">
                   <FileText className="h-3.5 w-3.5 text-rose-400 shrink-0" />
                   <span className="truncate">{voucher.name || `ใบจอง ${hotelName}`}</span>
                 </span>
@@ -284,7 +284,7 @@ export function HotelVoucherPreviewModal({
                   <button
                     type="button"
                     onClick={handleOpenNewTab}
-                    className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95"
+                    className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95"
                     title="เปิดดู PDF เต็มจอในเบราว์เซอร์"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-amber-300" />
@@ -293,7 +293,7 @@ export function HotelVoucherPreviewModal({
                   <button
                     type="button"
                     onClick={handleDownload}
-                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer shadow-xs active:scale-95"
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-xs active:scale-95"
                     title="แชร์ หรือ บันทึกลงเครื่อง"
                   >
                     <Download className="h-3.5 w-3.5" />
@@ -310,7 +310,7 @@ export function HotelVoucherPreviewModal({
                   className="w-full h-full border-0"
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
                 <span>💡 หาก iPhone หรือมือถือไม่แสดงเอกสารในกรอบ ให้แตะปุ่ม &ldquo;เปิดเต็มจอ&rdquo; ด้านบน</span>
               </div>
             </div>
@@ -327,7 +327,7 @@ export function HotelVoucherPreviewModal({
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
-                <span className="font-mono text-[11px] px-1 font-bold">
+                <span className="font-mono text-xs px-1 font-bold">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
@@ -350,7 +350,7 @@ export function HotelVoucherPreviewModal({
                 <button
                   type="button"
                   onClick={() => { setZoom(1); setRotation(0); }}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-bold hover:bg-white/20 transition-colors cursor-pointer"
+                  className="px-1.5 py-0.5 rounded text-xs font-bold hover:bg-white/20 transition-colors cursor-pointer"
                   title="รีเซ็ตขนาด"
                 >
                   รีเซ็ต
@@ -372,7 +372,7 @@ export function HotelVoucherPreviewModal({
 
         {/* Modal Bottom Footer */}
         <div className="p-3 sm:p-4 px-4 sm:px-6 flex items-center justify-between border-t border-slate-200/80 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-xs shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
-          <div className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5 text-[11px]">
+          <div className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5 text-xs">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
             <span>พร้อมใช้งานแบบออฟไลน์บนเครื่องนี้</span>
           </div>

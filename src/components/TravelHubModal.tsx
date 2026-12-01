@@ -582,11 +582,11 @@ export default function TravelHubModal({
                 <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                   Travel Companion Hub
                 </h2>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                <span className="text-xs font-black px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400">
                   {trip?.currency || 'JPY'} • ฿{fxRate}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
                 กล่องเครื่องมือออนทริปสำหรับนักเดินทางตัวจริง (iPad, Desktop & Mobile)
               </p>
             </div>
@@ -626,7 +626,7 @@ export default function TravelHubModal({
             <QrCode className="h-3.5 w-3.5" />
             <span>ตั๋ว & QR Vault</span>
             {tickets.length > 0 && (
-              <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${activeTab === 'tickets' ? 'bg-white/30 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
+              <span className={`text-xs px-1.5 py-0.2 rounded-full font-black ${activeTab === 'tickets' ? 'bg-white/30 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
                 {tickets.length}
               </span>
             )}
@@ -750,9 +750,9 @@ export default function TravelHubModal({
 
                 {/* Amount Input Display */}
                 <div>
-                  <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between mb-1.5">
                     <span>ระบุราคาป้ายสินค้า ({trip?.currency || 'JPY'}):</span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       อัตราแลกเปลี่ยนปัจจุบัน 1 JPY = {fxRate} THB
                     </span>
                   </label>
@@ -781,7 +781,7 @@ export default function TravelHubModal({
 
                 {/* Quick Add Presets */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[10px] font-bold text-slate-400 mr-1">ปุ่มด่วน:</span>
+                  <span className="text-xs font-bold text-slate-400 mr-1">ปุ่มด่วน:</span>
                   {[
                     { label: '+1,000¥', val: 1000 },
                     { label: '+5,000¥ (Tax-Free)', val: 5000, highlight: true },
@@ -805,7 +805,7 @@ export default function TravelHubModal({
                   <button
                     type="button"
                     onClick={() => setCalcInput('0')}
-                    className="px-2 py-1 rounded-xl text-[11px] font-bold text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors ml-auto cursor-pointer"
+                    className="px-2 py-1 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors ml-auto cursor-pointer"
                   >
                     ล้างค่า
                   </button>
@@ -828,7 +828,7 @@ export default function TravelHubModal({
                         {isTaxFreeEligible ? 'ได้รับสิทธิ์ทำ Tax-Free ทันที (เกิน 5,000 เยน) 🎉' : `ยังไม่ถึงเกณฑ์ Tax-Free (ขาดอีก ¥${remainingForTaxFree.toLocaleString()})`}
                       </span>
                     </span>
-                    <span className="text-[10px] font-black opacity-80">
+                    <span className="text-xs font-black opacity-80">
                       เกณฑ์ขั้นต่ำ ¥5,000
                     </span>
                   </div>
@@ -847,7 +847,7 @@ export default function TravelHubModal({
                   
                   {/* Left: Net Tax-Free Price in THB & JPY */}
                   <div className="p-3.5 rounded-2xl bg-white dark:bg-[#161c27] border border-slate-200/90 dark:border-[#24324a] space-y-1">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                       จ่ายจริงแบบ Tax-Free
                     </span>
                     <div className="flex items-baseline gap-1 text-slate-900 dark:text-white">
@@ -855,14 +855,14 @@ export default function TravelHubModal({
                         ฿{priceInThb.toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-[11px] font-bold font-mono text-blue-600 dark:text-blue-400">
+                    <p className="text-xs font-bold font-mono text-blue-600 dark:text-blue-400">
                       ¥{taxFreePrice.toLocaleString()} JPY
                     </p>
                   </div>
 
                   {/* Right: Tax Saved (Discount) */}
                   <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/40 space-y-1">
-                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">
                       ประหยัดภาษีคืน ({taxRateType}%)
                     </span>
                     <div className="flex items-baseline gap-1 text-emerald-700 dark:text-emerald-300">
@@ -870,7 +870,7 @@ export default function TravelHubModal({
                         ฿{taxSavedThb.toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-[11px] font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                    <p className="text-xs font-bold font-mono text-emerald-600 dark:text-emerald-400">
                       +¥{taxSavedYen.toLocaleString()} JPY
                     </p>
                   </div>
@@ -903,7 +903,7 @@ export default function TravelHubModal({
               {/* Shopping Tips Box */}
               <div className="p-3.5 rounded-2xl border border-blue-200/80 dark:border-blue-900/40 bg-blue-50/50 dark:bg-blue-950/20 flex items-start gap-2.5 text-xs text-blue-950 dark:text-blue-200">
                 <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-                <div className="space-y-0.5 leading-relaxed text-[11px]">
+                <div className="space-y-0.5 leading-relaxed text-xs">
                   <p className="font-bold">เงื่อนไข Tax-Free ในญี่ปุ่น:</p>
                   <p className="opacity-90">ต้องมียอดซื้อตั้งแต่ 5,000 เยนขึ้นไปต่อวันในร้านเดียวกัน แสดง Passport ตัวจริง และสินค้าจะถูกใส่ถุงซีลปลอดภาษี (ห้ามแกะใช้ในญี่ปุ่นจนกว่าจะผ่าน ตม.)</p>
                 </div>
@@ -926,7 +926,7 @@ export default function TravelHubModal({
                     <span>เพิ่มตั๋ว / QR Code ประจำทริป</span>
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                       ☁️ ซิงก์ตู้เซฟเดียวกับทีมทั้งทริป
                     </span>
                     {onOpenTicketLocker && (
@@ -936,7 +936,7 @@ export default function TravelHubModal({
                           onClose();
                           onOpenTicketLocker();
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-[10px] font-bold hover:opacity-90 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-bold hover:opacity-90 cursor-pointer"
                       >
                         เปิดตู้เซฟเต็ม (แยกตามผู้ถือ)
                       </button>
@@ -981,7 +981,7 @@ export default function TravelHubModal({
                   <div className="p-8 text-center border-2 border-dashed border-slate-200 dark:border-[#24324a] rounded-3xl space-y-2">
                     <QrCode className="h-10 w-10 text-slate-300 dark:text-slate-600 mx-auto" />
                     <p className="text-xs font-bold text-slate-700 dark:text-slate-300">ยังไม่มีตั๋วหรือ QR Code ในทริปนี้</p>
-                    <p className="text-[11px] text-slate-400 leading-relaxed max-w-sm mx-auto">
+                    <p className="text-xs text-slate-400 leading-relaxed max-w-sm mx-auto">
                       เซฟ QR Code ของ Visit Japan Web, ตั๋วเครื่องบิน หรือ Voucher โรงแรมไว้ที่นี่ เพื่อเปิดสแกนผ่านเกตหรือแสดงต่อเจ้าหน้าที่ได้ทันทีแม้ออฟไลน์!
                     </p>
                   </div>
@@ -1016,16 +1016,16 @@ export default function TravelHubModal({
                           </h4>
                           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                             {t.holderName && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#2b2f3d] text-slate-600 dark:text-slate-300">
+                              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#2b2f3d] text-slate-600 dark:text-slate-300">
                                 👤 {t.holderName}
                               </span>
                             )}
                             {t.bookingRef && (
-                              <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                              <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
                                 #{t.bookingRef}
                               </span>
                             )}
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400">
                               <Maximize2 className="h-3 w-3" />
                               <span>{t.qrCodeUrl ? 'แตะเพื่อขยายสแกนเต็มจอ' : 'ยังไม่มีรูป (แตะเพิ่มรูปในตู้เซฟ)'}</span>
                             </span>
@@ -1070,7 +1070,7 @@ export default function TravelHubModal({
                   <button
                     type="button"
                     onClick={() => setShowAddTrainForm((v) => !v)}
-                    className="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="h-3 w-3" />
                     <span>{showAddTrainForm ? 'ปิดฟอร์ม' : 'เพิ่มขบวนรถไฟ'}</span>
@@ -1160,15 +1160,15 @@ export default function TravelHubModal({
                     >
                       <div className="space-y-1 text-left">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-black">
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-black">
                             🚅 {tb.trainNo}
                           </span>
                           {tb.platform && (
-                            <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-black">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-black">
                               🚉 {tb.platform}
                             </span>
                           )}
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-black">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-black">
                             💺 {tb.carNo} • ที่นั่ง {tb.seatNo}
                           </span>
                         </div>
@@ -1196,7 +1196,7 @@ export default function TravelHubModal({
                               context: tb.platform || '',
                             })
                           }
-                          className="px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-black hover:bg-indigo-600 hover:text-white transition-colors cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-black hover:bg-indigo-600 hover:text-white transition-colors cursor-pointer"
                         >
                           โชว์ให้นายสถานีดู 👮
                         </button>
@@ -1277,7 +1277,7 @@ export default function TravelHubModal({
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {p.categoryLabel && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded-md font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-900/40">
+                              <span className="text-xs px-1.5 py-0.5 rounded-md font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-900/40">
                                 {p.categoryLabel}
                               </span>
                             )}
@@ -1326,11 +1326,11 @@ export default function TravelHubModal({
 
                       <div className="space-y-1.5 border-t border-slate-100 dark:border-[#2b2f3d] pt-2 text-xs text-left">
                         <div className="font-bold text-slate-800 dark:text-slate-200 text-left leading-relaxed flex items-center gap-1.5">
-                          <span className="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-[#1a1e28] text-slate-700 dark:text-slate-300">TH</span>
+                          <span className="text-xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-[#1a1e28] text-slate-700 dark:text-slate-300">TH</span>
                           <span>{p.thai}</span>
                         </div>
                         {p.context && (
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium text-left flex items-start gap-1.5 pt-0.5">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium text-left flex items-start gap-1.5 pt-0.5">
                             <Lightbulb className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
                             <span>{p.context}</span>
                           </div>
@@ -1380,7 +1380,7 @@ export default function TravelHubModal({
                     <span className="font-black text-amber-700 dark:text-amber-400 block mb-1">
                       🚶 บันไดเลื่อน: โอซาก้ายืนชิดขวา!
                     </span>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                       ใน <strong>โอซาก้า (Osaka)</strong> คนจะยืนชิดขวาและเว้นช่องซ้ายให้คนรีบเดิน ส่วนใน <strong>เกียวโต (Kyoto)</strong> มักยืนชิดซ้าย แนะนำให้สังเกตคนข้างหน้าเป็นหลัก
                     </p>
                   </div>
@@ -1388,7 +1388,7 @@ export default function TravelHubModal({
                     <span className="font-black text-amber-700 dark:text-amber-400 block mb-1">
                       🚃 มารยาทบนรถไฟญี่ปุ่น
                     </span>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                       เปิดโหมดสั่น (Manner Mode) งดคุยโทรศัพท์บนรถไฟ และสะพายกระเป๋าเป้ไว้ด้านหน้าเมื่อคนแน่น
                     </p>
                   </div>
@@ -1396,7 +1396,7 @@ export default function TravelHubModal({
                     <span className="font-black text-amber-700 dark:text-amber-400 block mb-1">
                       🍵 ร้านอาหาร & ไม่ต้องให้ทิป
                     </span>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                       ญี่ปุ่นไม่มีวัฒนธรรมการให้ทิป (พนักงานจะวิ่งนำเงินมาคืน) ผ้าเปียก Oshibori ใช้เช็ดมือเท่านั้น และนำบิลไปจ่ายที่แคชเชียร์หน้าร้าน
                     </p>
                   </div>
@@ -1404,7 +1404,7 @@ export default function TravelHubModal({
                     <span className="font-black text-amber-700 dark:text-amber-400 block mb-1">
                       ⛩️ เขตวัดและย่านกิออน (Gion)
                     </span>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                       ห้ามดักถ่ายรูปไมโกะ/เกอิชาในซอยส่วนตัวย่านกิออน (มีป้ายเตือนปรับ ¥10,000) และถอดหมวกก่อนเข้าอาคารวิหารหลัก
                     </p>
                   </div>
@@ -1417,7 +1417,7 @@ export default function TravelHubModal({
                   <h4 className="font-black text-indigo-900 dark:text-indigo-300">
                     💡 3. ทิปส์เอาตัวรอดหน้างาน
                   </h4>
-                  <ul className="space-y-1 text-[11px] text-slate-700 dark:text-slate-300 list-disc pl-4">
+                  <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
                     <li>พกถุงพลาสติกเล็กติดกระเป๋าไว้ใส่ขยะตัวเอง เพราะถังขยะริมถนนหายาก</li>
                     <li>เตรียมเหรียญ ¥100 ติดตัวเสมอสำหรับตู้ล็อกเกอร์ กาชาปอง และเครื่องรางวัด</li>
                     <li>ห้องน้ำฟรีและสะอาดมีทุกสถานีรถไฟ ห้างสรรพสินค้า และร้านสะดวกซื้อส่วนใหญ่</li>
@@ -1428,7 +1428,7 @@ export default function TravelHubModal({
                   <h4 className="font-black text-emerald-900 dark:text-emerald-300">
                     ⚡ 4. ข้อมูลด่วน (Quick Facts)
                   </h4>
-                  <ul className="space-y-1 text-[11px] text-slate-700 dark:text-slate-300 list-disc pl-4">
+                  <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
                     <li><strong>กระแสไฟฟ้า:</strong> 100V / 60Hz (คันไซ) ปลั๊กขาแบนคู่ Type A</li>
                     <li><strong>น้ำประปา:</strong> ดื่มได้ปลอดภัย (ยกเว้นป้าย 飲用不可)</li>
                     <li><strong>สายด่วนฉุกเฉิน:</strong> ตำรวจ 110 • รถพยาบาล 119 • JNTO 050-3816-2787</li>
@@ -1446,7 +1446,7 @@ export default function TravelHubModal({
                     href="https://services.digital.go.jp/en/visit-japan-web/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#161c27] text-blue-600 dark:text-blue-400 font-bold text-[11px] border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#161c27] text-blue-600 dark:text-blue-400 font-bold text-xs border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1"
                   >
                     <span>Visit Japan Web</span>
                     <ExternalLink className="h-3 w-3" />
@@ -1455,7 +1455,7 @@ export default function TravelHubModal({
                     href="https://www.japan.travel/th/plan/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#161c27] text-blue-600 dark:text-blue-400 font-bold text-[11px] border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#161c27] text-blue-600 dark:text-blue-400 font-bold text-xs border border-slate-200 dark:border-slate-700 inline-flex items-center gap-1"
                   >
                     <span>JNTO คู่มือเที่ยวญี่ปุ่น</span>
                     <ExternalLink className="h-3 w-3" />
@@ -1475,14 +1475,14 @@ export default function TravelHubModal({
               {hotelInfo && (
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-900/50 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
+                    <span className="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
                       <Building className="h-3.5 w-3.5" />
                       <span>การ์ดยื่นให้คนขับแท็กซี่ (Taxi Hotel Slip)</span>
                     </span>
                     <button
                       type="button"
                       onClick={handleCopyHotel}
-                      className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       {copiedHotel ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
                       <span>{copiedHotel ? 'คัดลอกแล้ว' : 'คัดลอกที่อยู่'}</span>
@@ -1521,7 +1521,7 @@ export default function TravelHubModal({
                           <h5 className="text-xs font-black text-slate-900 dark:text-white truncate">
                             {c.title}
                           </h5>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                             {c.detail}
                           </p>
                         </div>
@@ -1560,7 +1560,7 @@ export default function TravelHubModal({
                           <h5 className="text-xs font-black text-slate-900 dark:text-white truncate">
                             {item.name}
                           </h5>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                             {item.description}
                           </p>
                         </div>
@@ -1632,7 +1632,7 @@ export default function TravelHubModal({
                 }`}
               >
                 <div className="space-y-2 relative z-10">
-                  <div className="flex justify-between items-center text-[10px] font-bold tracking-wider uppercase opacity-80">
+                  <div className="flex justify-between items-center text-xs font-bold tracking-wider uppercase opacity-80">
                     <span>✈️ Travel Tracker Story</span>
                     <span>{trip?.currency || 'JPY'}</span>
                   </div>
@@ -1641,7 +1641,7 @@ export default function TravelHubModal({
                     {trip?.name || trip?.title || 'Japan Adventure'}
                   </h3>
 
-                  <div className="flex items-center gap-1 text-[11px] font-semibold opacity-90">
+                  <div className="flex items-center gap-1 text-xs font-semibold opacity-90">
                     <span>📍 {itinerary[0]?.city || 'Tokyo'} & {itinerary[itinerary.length - 1]?.city || 'Osaka'}</span>
                   </div>
                 </div>
@@ -1666,7 +1666,7 @@ export default function TravelHubModal({
                       {totalSpent.toLocaleString()} {trip?.currency || 'JPY'}
                     </span>
                   </div>
-                  <div className="flex justify-between text-[10px] opacity-80">
+                  <div className="flex justify-between text-xs opacity-80">
                     <span>สมาชิก {members.length} คน</span>
                     <span>{itinerary.length} สถานที่ท่องเที่ยว</span>
                   </div>
@@ -1756,7 +1756,7 @@ export default function TravelHubModal({
                 {bigCardPhrase.romaji}
               </p>
               <div className="p-4 rounded-2xl bg-slate-100 dark:bg-[#24324a] text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">TH</span>
+                <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">TH</span>
                 <span>{bigCardPhrase.thai}</span>
               </div>
             </div>

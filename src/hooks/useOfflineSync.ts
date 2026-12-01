@@ -35,6 +35,9 @@ export function resetOfflineMemoryCachesForTests(): void {
 
 export function getOfflineExpenseQueue(tripId?: string): OfflineQueuedExpense[] {
   if (!tripId || typeof window === 'undefined') return [];
+  if (memoryExpenseQueue.has(tripId)) {
+    return memoryExpenseQueue.get(tripId) || [];
+  }
   try {
     const raw = localStorage.getItem(`${OFFLINE_EXPENSE_QUEUE_PREFIX}${tripId}`);
     if (raw) {
@@ -57,7 +60,10 @@ function persistExpenseQueueDualLayer(tripId: string, nextQueue: OfflineQueuedEx
     try {
       localStorage.setItem(`${OFFLINE_EXPENSE_QUEUE_PREFIX}${tripId}`, JSON.stringify(nextQueue));
     } catch {
-      // QuotaExceededError on localStorage (e.g. large base64 receipt): IndexedDB + memory still hold full queue safely!
+      // Remove stale partial localStorage entry if QuotaExceededError so IndexedDB + memory remain authoritative
+      try {
+        localStorage.removeItem(`${OFFLINE_EXPENSE_QUEUE_PREFIX}${tripId}`);
+      } catch {}
     }
   }
 }

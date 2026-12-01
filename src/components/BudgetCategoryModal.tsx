@@ -403,11 +403,11 @@ export default function BudgetCategoryModal({
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                   วางแผนงบประมาณทริป
                 </h2>
-                <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#24324a]">
+                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#24324a]">
                   {formatExchangeRateDisplay(currency, fxRate)}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 คำนวณจากค่าใช้จ่ายคงที่ และงบกินเที่ยวประจำวันตลอดทริป
               </p>
             </div>
@@ -452,7 +452,7 @@ export default function BudgetCategoryModal({
                 <button
                   type="button"
                   onClick={() => setFixedCostsInput(String(detectedFixedFromExpenses))}
-                  className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                 >
                   ใช้ยอดจากบิลจริง (฿{detectedFixedFromExpenses.toLocaleString()})
                 </button>
@@ -475,7 +475,7 @@ export default function BudgetCategoryModal({
                 </span>
               </div>
 
-              <div className="flex justify-between items-center text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 px-0.5">
+              <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 mt-1.5 px-0.5">
                 <span>ยอดเงินที่จ่ายไปแล้วก่อนเริ่มเดินทาง</span>
                 <span>{formatSecondaryPreview(fixedNumber)}</span>
               </div>
@@ -491,7 +491,7 @@ export default function BudgetCategoryModal({
                   2. งบกินเที่ยวประจำวัน (อาหาร, เดินทาง, ช้อปปิ้ง)
                 </h3>
               </div>
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-200/60 dark:bg-[#1e2638] text-slate-600 dark:text-slate-300">
+              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-200/60 dark:bg-[#1e2638] text-slate-600 dark:text-slate-300">
                 ระยะเวลา {tripDays} วัน • สมาชิก {memberCount} คน
               </span>
             </div>
@@ -499,7 +499,7 @@ export default function BudgetCategoryModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               {/* Field 1: Daily per Person */}
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   งบเฉลี่ยต่อคน / วัน
                 </label>
                 <div className="relative">
@@ -524,7 +524,7 @@ export default function BudgetCategoryModal({
                       key={preset}
                       type="button"
                       onClick={() => handleDailyPerPersonChange(String(preset))}
-                      className="px-2 py-0.5 rounded-md border border-slate-200 dark:border-[#24324a] text-[10px] font-mono font-medium text-slate-600 dark:text-slate-400 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors"
+                      className="px-2 py-0.5 rounded-md border border-slate-200 dark:border-[#24324a] text-xs font-mono font-medium text-slate-600 dark:text-slate-400 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors"
                     >
                       {preset.toLocaleString()}
                     </button>
@@ -534,7 +534,7 @@ export default function BudgetCategoryModal({
 
               {/* Field 2: Total Daily Pocket Money */}
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   งบกินเที่ยวรวมทั้งทริป ({tripDays} วัน)
                 </label>
                 <div className="relative">
@@ -552,7 +552,7 @@ export default function BudgetCategoryModal({
                   </span>
                 </div>
 
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 flex justify-between">
+                <div className="text-xs text-slate-500 dark:text-slate-400 pt-1 flex justify-between">
                   <span>คำนวณอัตโนมัติ ({Number(dailyPerPersonInput || 0).toLocaleString()} × {tripDays} วัน × {memberCount} คน)</span>
                   <span>{formatSecondaryPreview(dailyNumber)}</span>
                 </div>
@@ -571,7 +571,7 @@ export default function BudgetCategoryModal({
               </div>
 
               {/* Toggle Split Mode */}
-              <div className="flex items-center gap-1 p-0.5 rounded-lg border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#1a202c] text-[10px] font-bold">
+              <div className="flex items-center gap-1 p-0.5 rounded-lg border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#1a202c] text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => setSplitMode('even')}
@@ -600,18 +600,18 @@ export default function BudgetCategoryModal({
             {/* Total Budget Result Card */}
             <div className="p-3.5 rounded-xl border border-blue-200/80 dark:border-blue-900/40 bg-blue-50/40 dark:bg-blue-950/20 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="text-[10px] font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider block">
+                <span className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider block">
                   งบประมาณรวมทั้งทริป (Total Budget)
                 </span>
                 <div className="text-xl sm:text-2xl font-black font-mono text-blue-950 dark:text-blue-100">
                   {totalComputedBudget.toLocaleString()} {currency}
                 </div>
-                <div className="text-[11px] text-blue-700/80 dark:text-blue-300/70 font-medium">
+                <div className="text-xs text-blue-700/80 dark:text-blue-300/70 font-medium">
                   {formatSecondaryPreview(totalComputedBudget)}
                 </div>
               </div>
 
-              <div className="text-right text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <div className="text-right text-xs text-slate-500 dark:text-slate-400 font-medium">
                 <div>ค่าจองล่วงหน้า: {fixedNumber.toLocaleString()} {currency}</div>
                 <div>งบกินเที่ยว: {dailyNumber.toLocaleString()} {currency}</div>
               </div>
@@ -633,7 +633,7 @@ export default function BudgetCategoryModal({
                         <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                           {m.name}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="text-xs text-slate-400 font-mono">
                           {pct}% ของงบรวม
                         </div>
                       </div>
@@ -655,7 +655,7 @@ export default function BudgetCategoryModal({
                           }`}
                           placeholder="0"
                         />
-                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold font-mono text-slate-400">
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold font-mono text-slate-400">
                           {currency}
                         </span>
                       </div>
@@ -686,7 +686,7 @@ export default function BudgetCategoryModal({
 
             {showCategorySection && (
               <div className="p-4 bg-white dark:bg-[#0d131f] space-y-2.5 border-t border-slate-200/80 dark:border-[#24324a]">
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
                   คุณสามารถกำหนดงบประมาณแยกตามหมวดหมู่ได้ตามต้องการ (หากไม่ระบุ ระบบจะใช้ยอดรวมหลัก)
                 </p>
 
@@ -709,7 +709,7 @@ export default function BudgetCategoryModal({
                           className="w-24 pr-8 pl-2 py-1 rounded-md border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#0d131f] text-xs font-mono font-bold text-right outline-none focus:border-blue-500"
                           placeholder="0"
                         />
-                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold font-mono text-slate-400">
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold font-mono text-slate-400">
                           {currency}
                         </span>
                       </div>

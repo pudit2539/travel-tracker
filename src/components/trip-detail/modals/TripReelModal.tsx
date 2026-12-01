@@ -98,7 +98,7 @@ export const TripReelModal = React.memo(function TripReelModal({
 
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-[#4cd7f6]/35 text-[10px] font-mono font-bold text-[#acedff]">
+              <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-[#4cd7f6]/35 text-xs font-mono font-bold text-[#acedff]">
                 {activeIdx + 1} / {slides.length}
               </span>
               <span className="text-xs font-bold text-white/90 truncate">{tripTitle}</span>
@@ -128,12 +128,12 @@ export const TripReelModal = React.memo(function TripReelModal({
         <div className="relative z-10 p-5 space-y-3">
           <div className="flex items-center gap-1.5 flex-wrap">
             {activeStop.date_label && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#2563eb] text-white text-[11px] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#2563eb] text-white text-xs font-bold">
                 📅 {activeStop.date_label}
               </span>
             )}
             {activeStop.time_slot && (
-              <span className="px-2.5 py-0.5 rounded-full bg-black/60 border border-white/20 text-[#acedff] text-[11px] font-mono font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-black/60 border border-white/20 text-[#acedff] text-xs font-mono font-bold">
                 ⏰ {activeStop.time_slot}
               </span>
             )}
@@ -169,7 +169,7 @@ export const TripReelModal = React.memo(function TripReelModal({
             </div>
           </div>
 
-          <div className="text-[10px] font-mono text-slate-400 flex items-center gap-1">
+          <div className="text-xs font-mono text-slate-400 flex items-center gap-1">
             <Sparkles className="h-3 w-3 text-[#4cd7f6]" />
             <span>TRIP REEL • OCEANIC SLIDESHOW</span>
           </div>

@@ -340,11 +340,11 @@ export default function GourmetRadarModal({
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                   Gourmet & Cafe Radar
                 </h2>
-                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-2 py-0.5 rounded-full font-mono">
+                <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-2 py-0.5 rounded-full font-mono">
                   {allSpots.length} จุดเช็คอิน
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 คลังร้านอาหาร คาเฟ่ & แผนสำรองทั้งหมดของทริป พร้อมพิกัด Google Maps ตรงจุด
               </p>
             </div>
@@ -384,7 +384,7 @@ export default function GourmetRadarModal({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ค้นหาร้านอาหาร, คาเฟ่, ราเมง, ชาเขียว, ย่านช้อปปิ้ง..."
-              className="w-full pl-9 pr-4 py-2.5 text-base sm:text-xs font-bold rounded-xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full pl-9 pr-4 py-2.5 text-base font-bold rounded-xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20"
             />
             {searchQuery && (
               <button
@@ -399,7 +399,7 @@ export default function GourmetRadarModal({
           {/* City Filter Pills (Auto-Prioritized for Current Trip + Nationwide Japan) + Day Selector */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-0.5">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">เมือง:</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">เมือง:</span>
               <button
                 type="button"
                 onClick={() => setSelectedCity('all')}
@@ -429,11 +429,11 @@ export default function GourmetRadarModal({
 
             {onAddToItinerary && availableDays.length > 0 && (
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[10px] font-bold text-slate-400">เพิ่มลง:</span>
+                <span className="text-xs font-bold text-slate-400">เพิ่มลง:</span>
                 <select
                   value={targetDay}
                   onChange={(e) => setTargetDay(e.target.value)}
-                  className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-[11px] font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                  className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
                   aria-label="เลือกวันที่จะเพิ่มร้านอาหารลงแผน"
                 >
                   {availableDays.map((d) => (
@@ -452,7 +452,7 @@ export default function GourmetRadarModal({
               type="button"
               onClick={() => setOnlyOpenLate((v) => !v)}
               aria-pressed={onlyOpenLate}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 transition-all cursor-pointer border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer border ${
                 onlyOpenLate
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                   : 'bg-white dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a] hover:border-indigo-400'
@@ -466,7 +466,7 @@ export default function GourmetRadarModal({
               type="button"
               onClick={() => setOnlyWalkIn((v) => !v)}
               aria-pressed={onlyWalkIn}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 transition-all cursor-pointer border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer border ${
                 onlyWalkIn
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                   : 'bg-white dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a] hover:border-emerald-400'
@@ -488,7 +488,7 @@ export default function GourmetRadarModal({
                 key={b.id}
                 type="button"
                 onClick={() => setBudgetFilter(b.id as any)}
-                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 transition-all cursor-pointer border ${
+                className={`px-2.5 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer border ${
                   budgetFilter === b.id
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
                     : 'bg-white dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a] hover:bg-slate-100'
@@ -501,7 +501,7 @@ export default function GourmetRadarModal({
 
           {/* Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">หมวด:</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">หมวด:</span>
             {[
               { id: 'all', label: 'ทุกหมวด' },
               { id: 'ramen', label: '🍜 ราเมง & เส้น' },
@@ -526,7 +526,7 @@ export default function GourmetRadarModal({
           </div>
 
           {/* Status Filter Pills (Check-in ⭐) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
@@ -566,7 +566,7 @@ export default function GourmetRadarModal({
               </button>
             </div>
 
-            <span className="text-[11px] text-slate-400 font-medium">
+            <span className="text-xs text-slate-400 font-medium">
               แสดง {filteredSpots.length} จาก {allSpots.length} ร้าน
             </span>
           </div>
@@ -602,30 +602,30 @@ export default function GourmetRadarModal({
                       
                       {/* Badge Row */}
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#0d131f] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#24324a]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-[#0d131f] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#24324a]">
                           {spot.categoryIcon} {spot.categoryLabel}
                         </span>
 
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900/60">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900/60">
                           {spot.cityGroup}
                         </span>
 
                         {spot.type === 'main' ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300">
                             ★ แผนหลัก
                           </span>
                         ) : spot.type === 'curated' ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60">
                             ⭐ นอกแพลนแนะนำ
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900/60">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900/60">
                             Plan B สำรอง
                           </span>
                         )}
 
                         {spot.dateLabel && (
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-xs text-slate-400 font-mono">
                             {spot.dateLabel} {spot.timeSlot ? `• ${spot.timeSlot}` : ''}
                           </span>
                         )}
@@ -637,24 +637,24 @@ export default function GourmetRadarModal({
                           {spot.name}
                         </h4>
                         {spot.japaneseName && (
-                          <p className="text-[11px] text-slate-400 font-sans mt-0.5">
+                          <p className="text-xs text-slate-400 font-sans mt-0.5">
                             {spot.japaneseName}
                           </p>
                         )}
                       </div>
 
                       {spot.highlight && (
-                        <p className="text-[11px] text-amber-800 dark:text-amber-300/90 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 rounded-lg px-2 py-1 leading-relaxed">
+                        <p className="text-xs text-amber-800 dark:text-amber-300/90 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 rounded-lg px-2 py-1 leading-relaxed">
                           💡 {spot.highlight}
                         </p>
                       )}
 
                       {/* City Detail */}
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                         <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
                         <span className="truncate">{spot.city}</span>
                         {spot.priceEstimate && (
-                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono ml-1">
+                          <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono ml-1">
                             • {spot.priceEstimate}
                           </span>
                         )}
@@ -673,7 +673,7 @@ export default function GourmetRadarModal({
                       title={isChecked ? 'แวะกินแล้ว (คลิกเพื่อยกเลิก)' : 'คลิกเพื่อบันทึกว่าแวะกินแล้ว'}
                     >
                       <Star className={`h-4 w-4 ${isChecked ? 'fill-white' : ''}`} />
-                      <span className="text-[9px] font-black font-mono">
+                      <span className="text-xs font-black font-mono">
                         {isChecked ? 'กินแล้ว' : 'Check-in'}
                       </span>
                     </button>
@@ -681,7 +681,7 @@ export default function GourmetRadarModal({
 
                   {/* Action Bar */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#24324a]/80">
-                    <span className="text-[10px] text-slate-400 font-medium">
+                    <span className="text-xs text-slate-400 font-medium">
                       {spot.type === 'main' ? 'เมนูแนะนำประจำมื้อ' : spot.type === 'curated' ? 'ร้านแนะนำคัดสรร (เพิ่มเข้าแผนได้)' : 'ร้านสำรองคุณภาพสูงเมื่อคิวยาว'}
                     </span>
 

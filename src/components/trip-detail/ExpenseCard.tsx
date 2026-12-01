@@ -7,6 +7,7 @@ import { getCatAvatar } from '@/lib/avatars';
 import { CatAvatarBadge } from '@/components/CatAvatarBadge';
 import { getCategoryMeta, CategoryItem } from '@/lib/categories';
 import { resolveDisplayCurrency } from '@/lib/tripStatus';
+import { formatThaiDate } from '@/lib/dateFormat';
 
 interface ExpenseCardProps {
   expense: any;
@@ -44,12 +45,13 @@ function ExpenseCardComponent({
     (expense.payer_id && expense.payer_id === currentUserId) ||
     (expense.payer_name && expense.payer_name.toLowerCase() === userDisplayName.toLowerCase());
 
+  const effectiveFxRate = Number(expense.exchange_rate) > 0 ? Number(expense.exchange_rate) : fxRate;
   const isSplit = splitMembers && splitMembers.length > 1;
   const isSingle = splitMembers && splitMembers.length === 1;
   const perPersonAmount = isSplit ? Math.round(Number(expense.amount || 0) / splitMembers.length) : null;
-  const mainDisplay = resolveDisplayCurrency(Number(expense.amount || 0), expense.currency || 'JPY', fxRate, currencyView);
+  const mainDisplay = resolveDisplayCurrency(Number(expense.amount || 0), expense.currency || 'JPY', effectiveFxRate, currencyView);
   const splitDisplay = perPersonAmount !== null
-    ? resolveDisplayCurrency(perPersonAmount, expense.currency || 'JPY', fxRate, currencyView)
+    ? resolveDisplayCurrency(perPersonAmount, expense.currency || 'JPY', effectiveFxRate, currencyView)
     : null;
 
   return (
@@ -76,7 +78,7 @@ function ExpenseCardComponent({
                     e.stopPropagation();
                     onOpenReceiptPreview(expense);
                   }}
-                  className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400 border border-blue-200/80 dark:border-blue-900/60 hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 shadow-2xs"
+                  className="inline-flex items-center gap-1 text-xs sm:text-xs font-bold px-2 py-0.5 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-400 border border-blue-200/80 dark:border-blue-900/60 hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 shadow-2xs"
                   title="ดูรูปใบเสร็จ"
                 >
                   <ImageIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> ใบเสร็จ
@@ -95,7 +97,7 @@ function ExpenseCardComponent({
                 {mainDisplay.primaryCurrency}
               </span>
             </div>
-            <span className="text-[11px] text-slate-400 dark:text-slate-400 block font-sans font-normal mt-0.5">
+            <span className="text-xs text-slate-400 dark:text-slate-400 block font-sans font-normal mt-0.5">
               {isSplit ? 'ยอดรวมบิล ' : ''}≈ {mainDisplay.secondarySymbol}{mainDisplay.secondaryAmount.toLocaleString()} {mainDisplay.secondaryCurrency}
             </span>
           </div>
@@ -134,7 +136,7 @@ function ExpenseCardComponent({
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#24324a]">
         <div className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
           {isSplit ? (
-            <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-lg border bg-blue-50/80 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200/80 dark:border-blue-900/50 shadow-2xs shrink-0">
+            <span className="inline-flex items-center gap-1.5 text-xs sm:text-xs font-bold px-2 py-0.5 rounded-lg border bg-blue-50/80 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200/80 dark:border-blue-900/50 shadow-2xs shrink-0">
               <span className="flex -space-x-1.5 overflow-hidden shrink-0">
                 {splitMembers.map((m, mIdx) => (
                   <CatAvatarBadge key={mIdx} cat={getCatAvatar(m.avatar)} size="xs" className="ring-1 ring-white dark:ring-[#161c27]" />
@@ -146,7 +148,7 @@ function ExpenseCardComponent({
             </span>
           ) : (
             <span
-              className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-lg border shrink-0 ${
+              className={`inline-flex items-center gap-1.5 text-xs sm:text-xs font-bold px-2 py-0.5 rounded-lg border shrink-0 ${
                 isMyExpense
                   ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200/80 dark:border-blue-900/50 shadow-xs'
                   : 'bg-slate-100 text-slate-700 dark:bg-[#1a202c] dark:text-slate-200 border border-slate-200 dark:border-[#24324a]'
@@ -159,38 +161,38 @@ function ExpenseCardComponent({
             </span>
           )}
 
-          <span className="font-semibold text-slate-600 dark:text-slate-300 text-[10px] sm:text-[11px] px-2 py-0.5 rounded-md bg-slate-100/90 dark:bg-[#1a202c] border border-slate-200/60 dark:border-[#24324a]">
+          <span className="font-semibold text-slate-600 dark:text-slate-300 text-xs sm:text-xs px-2 py-0.5 rounded-md bg-slate-100/90 dark:bg-[#1a202c] border border-slate-200/60 dark:border-[#24324a]">
             {catMeta.label}
           </span>
-          <span className="text-slate-500 dark:text-slate-400 text-[10px] sm:text-[11px] px-1.5 py-0.5">
-            {new Date(expense.spent_at).toLocaleDateString('th-TH')}
+          <span className="text-slate-500 dark:text-slate-400 text-xs sm:text-xs px-1.5 py-0.5">
+            {formatThaiDate(expense.spent_at)}
           </span>
 
           {(() => {
             const method = expense.payment_method || 'cash';
             if (method === 'travel_card') {
               return (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60">
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-900/60">
                   💳 Travel Card
                 </span>
               );
             }
             if (method === 'credit_card') {
               return (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-900/60">
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-900/60">
                   💳 บัตรเครดิต
                 </span>
               );
             }
             return (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60">
+              <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/60">
                 💵 เงินสด
               </span>
             );
           })()}
 
           {isSingle && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-900/60">
+            <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-900/60">
               👤 จ่ายคนเดียว
             </span>
           )}
@@ -199,10 +201,10 @@ function ExpenseCardComponent({
         {/* Right: Per-person share in prominent emerald badge */}
         {isSplit && splitDisplay !== null && (
           <div className="shrink-0 text-right ml-auto">
-            <span className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-mono shadow-2xs">
+            <span className="inline-flex items-center gap-1 text-xs sm:text-xs font-black px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-mono shadow-2xs">
               คนละ ≈ {splitDisplay.primaryText}
               {splitDisplay.secondaryText && (
-                <span className="font-normal text-[10px] opacity-90 font-sans">
+                <span className="font-normal text-xs opacity-90 font-sans">
                   {splitDisplay.secondaryText}
                 </span>
               )}
@@ -234,11 +236,12 @@ export const ExpenseThumbnailCard = React.memo(function ExpenseThumbnailCard({
   const isMyExpense =
     (expense.payer_id && expense.payer_id === currentUserId) ||
     (expense.payer_name && expense.payer_name.toLowerCase() === userDisplayName.toLowerCase());
+  const effectiveFxRate = Number(expense.exchange_rate) > 0 ? Number(expense.exchange_rate) : fxRate;
   const isSplit = splitMembers && splitMembers.length > 1;
   const perPersonAmount = isSplit ? Math.round(Number(expense.amount || 0) / splitMembers.length) : null;
-  const mainDisplay = resolveDisplayCurrency(Number(expense.amount || 0), expense.currency || 'JPY', fxRate, currencyView);
+  const mainDisplay = resolveDisplayCurrency(Number(expense.amount || 0), expense.currency || 'JPY', effectiveFxRate, currencyView);
   const splitDisplay = perPersonAmount !== null
-    ? resolveDisplayCurrency(perPersonAmount, expense.currency || 'JPY', fxRate, currencyView)
+    ? resolveDisplayCurrency(perPersonAmount, expense.currency || 'JPY', effectiveFxRate, currencyView)
     : null;
 
   return (
@@ -268,8 +271,8 @@ export const ExpenseThumbnailCard = React.memo(function ExpenseThumbnailCard({
 
         {/* Top Badges */}
         <div className="relative z-10 flex items-center justify-between gap-1.5">
-          <span className="px-2 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold">
-            {new Date(expense.spent_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}
+          <span className="px-2 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-md text-white text-xs font-bold">
+            {formatThaiDate(expense.spent_at, { includeYear: false })}
           </span>
           {expense.receipt_url && (
             <button
@@ -278,7 +281,7 @@ export const ExpenseThumbnailCard = React.memo(function ExpenseThumbnailCard({
                 e.stopPropagation();
                 onOpenReceiptPreview(expense);
               }}
-              className="px-2 py-0.5 rounded-full bg-blue-600/90 hover:bg-blue-500 text-white text-[10px] font-bold flex items-center gap-1 shadow-xs cursor-pointer"
+              className="px-2 py-0.5 rounded-full bg-blue-600/90 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1 shadow-xs cursor-pointer"
             >
               <ImageIcon className="h-2.5 w-2.5" /> ดูใบเสร็จ
             </button>
@@ -298,7 +301,7 @@ export const ExpenseThumbnailCard = React.memo(function ExpenseThumbnailCard({
         <h4 className="font-bold text-[#0f172a] dark:text-white text-sm sm:text-base leading-snug break-words">
           {expense.title}
         </h4>
-        <p className="text-[11px] text-[#475569] dark:text-slate-400 font-semibold truncate">
+        <p className="text-xs text-[#475569] dark:text-slate-400 font-semibold truncate">
           {catMeta.icon} {catMeta.label}
         </p>
       </div>
@@ -307,14 +310,14 @@ export const ExpenseThumbnailCard = React.memo(function ExpenseThumbnailCard({
       <div className="px-3 pb-3 pt-2 border-t border-slate-100 dark:border-[#24324a] flex items-center justify-between gap-2 text-xs bg-white dark:bg-[#161c27]">
         <div className="flex items-center gap-1.5 min-w-0">
           <CatAvatarBadge cat={payerCat} size="xs" />
-          <span className="font-bold text-slate-700 dark:text-slate-200 truncate text-[11px]">
+          <span className="font-bold text-slate-700 dark:text-slate-200 truncate text-xs">
             {expense.payer_name || 'สมาชิก'} {isMyExpense ? '(ฉัน)' : ''}
           </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
           {isSplit && splitDisplay && (
-            <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 font-mono">
+            <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 font-mono">
               หาร ≈ {splitDisplay.primarySymbol}{splitDisplay.primaryAmount.toLocaleString()}
             </span>
           )}
@@ -349,11 +352,12 @@ export const ExpenseCompactRow = React.memo(function ExpenseCompactRow({
   splitMembers,
 }: ExpenseCardProps) {
   const catMeta = getCategoryMeta(categories, expense.category);
+  const effectiveFxRate = Number(expense.exchange_rate) > 0 ? Number(expense.exchange_rate) : fxRate;
   const isSplit = splitMembers && splitMembers.length > 1;
   const perPersonAmount = isSplit ? Math.round(Number(expense.amount || 0) / splitMembers.length) : null;
-  const mainDisplay = resolveDisplayCurrency(Number(expense.amount || 0), expense.currency || 'JPY', fxRate, currencyView);
+  const mainDisplay = resolveDisplayCurrency(Number(expense.amount || 0), expense.currency || 'JPY', effectiveFxRate, currencyView);
   const splitDisplay = perPersonAmount !== null
-    ? resolveDisplayCurrency(perPersonAmount, expense.currency || 'JPY', fxRate, currencyView)
+    ? resolveDisplayCurrency(perPersonAmount, expense.currency || 'JPY', effectiveFxRate, currencyView)
     : null;
 
   return (
@@ -375,13 +379,13 @@ export const ExpenseCompactRow = React.memo(function ExpenseCompactRow({
                   e.stopPropagation();
                   onOpenReceiptPreview(expense);
                 }}
-                className="text-[10px] text-blue-600 dark:text-blue-400 font-bold shrink-0 hover:underline"
+                className="text-xs text-blue-600 dark:text-blue-400 font-bold shrink-0 hover:underline"
               >
                 [ใบเสร็จ]
               </button>
             )}
           </div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
+          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
             <span>{expense.payer_name || 'สมาชิก'}</span>
             <span>•</span>
             <span>{catMeta.label}</span>
@@ -402,7 +406,7 @@ export const ExpenseCompactRow = React.memo(function ExpenseCompactRow({
           <div>
             {mainDisplay.primarySymbol}{mainDisplay.primaryAmount.toLocaleString()}
           </div>
-          <div className="text-[10px] font-normal text-slate-400">
+          <div className="text-xs font-normal text-slate-400">
             ≈ {mainDisplay.secondarySymbol}{mainDisplay.secondaryAmount.toLocaleString()}
           </div>
         </div>

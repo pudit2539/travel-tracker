@@ -8,7 +8,19 @@ const MAX_TRACKED_SCAN_IPS = 300;
 const scanIpBuckets = new Map<string, number[]>();
 
 const OCR_DEDUP_TTL_MS = 60_000;
+const MAX_OCR_DEDUP_ITEMS = 100;
 const ocrDedupCache = new Map<string, { expiresAt: number; data: any }>();
+
+function pruneOcrDedupCache(nowMs: number = Date.now()): void {
+  for (const [k, v] of ocrDedupCache.entries()) {
+    if (v.expiresAt <= nowMs) ocrDedupCache.delete(k);
+  }
+  while (ocrDedupCache.size >= MAX_OCR_DEDUP_ITEMS) {
+    const oldest = ocrDedupCache.keys().next().value;
+    if (oldest === undefined) break;
+    ocrDedupCache.delete(oldest);
+  }
+}
 
 export function resetScanReceiptRateLimiterForTests(): void {
   scanIpBuckets.clear();
@@ -162,15 +174,15 @@ export async function POST(req: Request) {
     }
     const ocrPrompt = buildOcrPrompt(contextCurrency);
 
-    // Check API Keys: Priority header > environment variable
-    const geminiKey = req.headers.get('x-gemini-key') || process.env.GEMINI_API_KEY;
-    const anthropicKey = req.headers.get('x-anthropic-key') || process.env.ANTHROPIC_API_KEY;
+    // Server-side API Keys ONLY (never read keys from localStorage / untrusted client headers)
+    const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
+    const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim() || '';
 
     if (!geminiKey && !anthropicKey) {
       return NextResponse.json({
         success: false,
         noKey: true,
-        error: 'ยังไม่ได้เชื่อมต่อ AI API Key (กรุณาระบุ Gemini หรือ Claude API Key เพื่อให้อ่านภาพใบเสร็จจริงตามข้อความจริง ไม่สุ่มข้อมูล)',
+        error: 'ระบบสแกนใบเสร็จอัตโนมัติกำลังปิดปรับปรุงชั่วคราว กรุณากรอกยอดเงินจากรูปใบเสร็จด้วยตนเอง',
       }, { status: 200 });
     }
 
@@ -311,6 +323,7 @@ export async function POST(req: Request) {
       items: sanitizedItems,
     };
 
+    pruneOcrDedupCache();
     ocrDedupCache.set(dedupKey, {
       expiresAt: Date.now() + OCR_DEDUP_TTL_MS,
       data: resultData,

@@ -9,7 +9,7 @@ import {
   Loader2, Eye, EyeOff, Copy, CheckCircle2, AlertCircle,
   Laptop, Smartphone, Tablet, RefreshCw
 } from 'lucide-react';
-import { fetchUserDevices, removeUserDevice, signOutOtherDevices, DeviceSession } from '@/lib/sessionManager';
+import { fetchUserDevices, removeUserDevice, signOutOtherDevices, performSecureSignOut, DeviceSession } from '@/lib/sessionManager';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ModalPortal } from '@/components/ModalPortal';
 
@@ -245,17 +245,10 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
     if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการออกจากระบบ?')) return;
     setLoggingOut(true);
     try {
-      await Promise.race([
-        supabase.auth.signOut(),
-        new Promise((resolve) => setTimeout(resolve, 600)),
-      ]);
+      await performSecureSignOut();
     } catch (err) {
       console.error('Sign out error:', err);
     } finally {
-      try {
-        localStorage.removeItem('travel_tracker_cached_profile');
-        sessionStorage.clear();
-      } catch {}
       onClose();
       window.location.replace('/login');
     }
@@ -286,7 +279,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
               <h2 className="text-base font-black text-slate-900 dark:text-white">
                 ตั้งค่าโปรไฟล์ & บัญชีผู้ใช้
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 เลือก Avatar น้องแมว ({CAT_AVATARS.length} แบบ) เปลี่ยนชื่อ และจัดการความปลอดภัย
               </p>
             </div>
@@ -315,7 +308,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                   <label className="block text-xs font-black text-slate-900 dark:text-white">
                     เลือก Avatar น้องแมวประจำตัว 🐾 ({CAT_AVATARS.length} แบบ)
                   </label>
-                  <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                  <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
                     คลิกเลือกรูปที่ชอบ
                   </span>
                 </div>
@@ -335,7 +328,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                         }`}
                       >
                         {isSelected && (
-                          <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] shadow-xs">
+                          <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs shadow-xs">
                             <Check className="h-3 w-3 stroke-[3]" />
                           </div>
                         )}
@@ -346,7 +339,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                             cat.emoji
                           )}
                         </div>
-                        <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate w-full text-center">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate w-full text-center">
                           {cat.name.split(' ')[0]}
                         </span>
                       </button>
@@ -367,12 +360,12 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                       type="text"
                       required
                       placeholder="เช่น Alex, น้องน้ำ, พุด"
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white text-base sm:text-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 font-bold"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white text-base outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 font-bold"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                     />
                   </div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block font-medium">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block font-medium">
                     ชื่อนี้จะแสดงเป็นผู้จ่ายในรายการค่าใช้จ่ายและรายชื่อสมาชิกในทริป
                   </span>
                 </div>
@@ -422,7 +415,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                 {showPasswordSection && (
                   <form onSubmit={handleChangePassword} className="mt-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200 dark:border-[#24324a] space-y-3 animate-in fade-in">
                     <div>
-                      <label className="block text-[11px] font-bold mb-1 text-slate-800 dark:text-slate-200">
+                      <label className="block text-xs font-bold mb-1 text-slate-800 dark:text-slate-200">
                         รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)
                       </label>
                       <div className="relative">
@@ -430,7 +423,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                           type={showNewPassword ? 'text' : 'password'}
                           required
                           placeholder="••••••••"
-                          className="w-full p-2.5 pr-9 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white text-base sm:text-xs outline-none focus:border-blue-500"
+                          className="w-full p-2.5 pr-9 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white text-base outline-none focus:border-blue-500"
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                         />
@@ -445,14 +438,14 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold mb-1 text-slate-800 dark:text-slate-200">
+                      <label className="block text-xs font-bold mb-1 text-slate-800 dark:text-slate-200">
                         ยืนยันรหัสผ่านใหม่
                       </label>
                       <input
                         type="password"
                         required
                         placeholder="••••••••"
-                        className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white text-base sm:text-xs outline-none focus:border-blue-500"
+                        className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white text-base outline-none focus:border-blue-500"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                       />
@@ -495,7 +488,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                     <RefreshCw className={`h-3.5 w-3.5 ${loadingDevices ? 'animate-spin' : ''}`} />
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                   บัญชีของคุณสามารถล็อกอินได้พร้อมกันหลายเครื่อง ตรวจสอบหรือจัดการอุปกรณ์ที่ใช้งานได้ที่นี่
                 </p>
 
@@ -532,12 +525,12 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                                 {dev.device_name || 'อุปกรณ์ที่ไม่ระบุชื่อ'}
                               </span>
                               {isCurrent && (
-                                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
                                   🟢 เครื่องนี้
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                               <span>{dev.browser}</span>
                               <span>•</span>
                               <span>
@@ -571,7 +564,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                     type="button"
                     onClick={handleSignOutOthers}
                     disabled={signingOutOthers}
-                    className="w-full py-1.5 px-3 rounded-lg border border-slate-200 dark:border-[#262f40] hover:border-rose-300 dark:hover:border-rose-900 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="w-full py-1.5 px-3 rounded-lg border border-slate-200 dark:border-[#262f40] hover:border-rose-300 dark:hover:border-rose-900 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {signingOutOthers ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -595,7 +588,7 @@ export default function ProfileModal({ isOpen, onClose, user, onProfileUpdated }
                   <button
                     type="button"
                     onClick={copyUserId}
-                    className="font-mono text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="font-mono text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <span>{user?.id?.slice(0, 13)}...</span>
                     {copiedId ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}

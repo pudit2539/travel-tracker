@@ -8,44 +8,45 @@ import { Toaster } from 'sonner';
 
 const manrope = Manrope({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '600', '700'],
   variable: '--font-manrope',
   display: 'swap',
 });
 
 const notoSansThai = Noto_Sans_Thai({
   subsets: ['thai', 'latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '600', '700'],
   variable: '--font-noto-thai',
   display: 'swap',
 });
 
 const notoSerif = Noto_Serif({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['600', '700'],
   variable: '--font-noto-serif',
   display: 'swap',
+  preload: false,
 });
 
 const notoSerifThai = Noto_Serif_Thai({
   subsets: ['thai', 'latin'],
-  weight: ['500', '600', '700'],
+  weight: ['600', '700'],
   variable: '--font-noto-serif-thai',
   display: 'swap',
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['500', '700'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
+  preload: false,
 });
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f8fafd' },
@@ -99,10 +100,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             `,
           }}
         />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/icon.png" />
-        <link rel="shortcut icon" href="/favicon.ico" />
       </head>
       <body className="min-h-screen antialiased bg-[#f8fafd] text-[#0f172a] dark:bg-[#0d131f] dark:text-[#dde2f3] selection:bg-[#2563eb] selection:text-white dark:selection:bg-[#4cd7f6] dark:selection:text-[#003640]">
         <ThemeProvider>

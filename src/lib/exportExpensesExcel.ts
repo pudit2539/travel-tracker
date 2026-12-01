@@ -2,6 +2,7 @@
 import * as XLSX from 'xlsx';
 import { convertCurrency } from './currency';
 import { SettlementSummary } from './settlement';
+import { sanitizeSpreadsheetCell } from './tripBackupExport';
 
 interface ExportExpensesParams {
   tripName: string;
@@ -44,19 +45,20 @@ export function buildExpensesWorkbook({
   const expensesRows = expenses.map((e, index) => {
     const rawAmount = Number(e.amount || 0);
     const curr = (e.currency || tripCurrency).toUpperCase();
-    const thbAmount = Math.round(convertCurrency(rawAmount, curr, 'THB', fxRate));
+    const effectiveRate = Number(e.exchange_rate || fxRate || 0.21);
+    const thbAmount = Math.round(convertCurrency(rawAmount, curr, 'THB', effectiveRate));
 
     return {
       'ลำดับ': index + 1,
       'วันที่': e.spent_at ? new Date(e.spent_at).toLocaleDateString('th-TH') : '-',
-      'ชื่อรายการ / ร้านค้า': e.title || e.merchant || '-',
-      'หมวดหมู่': categoryNames[e.category] || e.category || 'ทั่วไป',
+      'ชื่อรายการ / ร้านค้า': sanitizeSpreadsheetCell(e.title || e.merchant || '-'),
+      'หมวดหมู่': sanitizeSpreadsheetCell(categoryNames[e.category] || e.category || 'ทั่วไป'),
       'จำนวนเงิน': rawAmount,
       'สกุลเงิน': curr,
       'เทียบเท่า (บาท)': thbAmount,
-      'ผู้จ่ายเงิน': e.payer_name || 'สมาชิก',
+      'ผู้จ่ายเงิน': sanitizeSpreadsheetCell(e.payer_name || 'สมาชิก'),
       'วิธีชำระเงิน': formatPaymentMethod(e.payment_method),
-      'หมายเหตุ': e.note || '-',
+      'หมายเหตุ': sanitizeSpreadsheetCell(e.note || '-'),
     };
   });
 

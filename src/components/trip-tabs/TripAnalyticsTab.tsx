@@ -389,11 +389,12 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
     let creditCardTotal = 0;
 
     expenses.forEach((e) => {
+      const itemRate = Number(e.exchange_rate) > 0 ? Number(e.exchange_rate) : fxRate;
       const amountInSelected = convertCurrency(
         Number(e.amount || 0),
         e.currency || tripBaseCurrency,
         selectedCurrency,
-        fxRate
+        itemRate
       );
 
       const method = (e.payment_method || '').toLowerCase();
@@ -445,14 +446,14 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
             </div>
             <div className="text-left">
               <span className="font-serif text-xs sm:text-sm font-black text-[#0f172a] dark:text-white block">
-                แดชบอร์ดสถิติ & สกุลเงินแสดงผล (Currency Hub)
+                สรุปงบประมาณและสกุลเงินที่แสดง
               </span>
-              <span className="text-[10px] text-[#475569] dark:text-slate-400 font-medium">
+              <span className="text-xs text-[#475569] dark:text-slate-400 font-medium">
                 เลือกสกุลเงินเพื่อคำนวณและแปลงสถิติอัตโนมัติทั้งระบบ
               </span>
             </div>
           </div>
-          <span className="text-[11px] font-black text-[#2563eb] dark:text-blue-400 bg-[#eff6ff] dark:bg-blue-950/50 px-3 py-1 rounded-xl border border-[#bfdbfe] dark:border-blue-900/60 font-mono shadow-2xs">
+          <span className="text-xs font-black text-[#2563eb] dark:text-blue-400 bg-[#eff6ff] dark:bg-blue-950/50 px-3 py-1 rounded-xl border border-[#bfdbfe] dark:border-blue-900/60 font-mono shadow-2xs">
             {formatExchangeRateDisplay(selectedCurrency, fxRate)}
           </span>
         </div>
@@ -474,7 +475,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
               >
                 <span className="text-sm">{cur.flag}</span>
                 <span>{cur.code}</span>
-                <span className={`text-[10px] font-mono ${isSelected ? 'text-white/80' : 'opacity-70'}`}>
+                <span className={`text-xs font-mono ${isSelected ? 'text-white/80' : 'opacity-70'}`}>
                   ({cur.symbol})
                 </span>
               </button>
@@ -497,7 +498,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                 <span>ภาพรวมงบประมาณ & การใช้จ่ายรวม</span>
                 <Sparkles className="h-3.5 w-3.5 text-[#2563eb] dark:text-blue-500" />
               </h2>
-              <p className="text-[11px] text-[#475569] dark:text-slate-400 font-medium">
+              <p className="text-xs text-[#475569] dark:text-slate-400 font-medium">
                 เปรียบเทียบงบประมาณเป้าหมาย ยอดจ่ายจริง และสถานะคงเหลือ
               </p>
             </div>
@@ -519,7 +520,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
           {/* Target Budget */}
           <div className="p-4 rounded-2xl bg-white/90 dark:bg-[#161c27]/90 border border-slate-200/80 dark:border-[#24324a] shadow-xs space-y-1 text-left">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+              <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                 {convertedTotalBudget > 0 ? 'งบประมาณรวมตั้งไว้' : 'งบรวมทริป'}
               </span>
               <span className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xs">
@@ -538,14 +539,14 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                     ≈ {totalCatBudgetsInSelected.toLocaleString(undefined, { maximumFractionDigits: 0 })}{' '}
                     <span className="text-xs font-sans text-slate-500 font-bold">{selectedCurrency}</span>
                   </div>
-                  <span className="text-[10px] text-slate-500 font-sans block font-semibold">ตามหมวดหมู่</span>
+                  <span className="text-xs text-slate-500 font-sans block font-semibold">ตามหมวดหมู่</span>
                 </div>
               ) : (
                 <span className="text-xs font-bold text-slate-400 font-sans">ยังไม่ได้ตั้งงบ</span>
               )}
             </div>
             {convertedTotalBudget > 0 && (
-              <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 block font-mono text-left">
+              <span className="text-xs font-bold text-blue-600 dark:text-blue-400 block font-mono text-left">
                 {formatSecondary(convertedTotalBudget, selectedCurrency)}
               </span>
             )}
@@ -554,7 +555,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
           {/* Total Spent */}
           <div className="p-4 rounded-2xl bg-white/90 dark:bg-[#161c27]/90 border border-slate-200/80 dark:border-[#24324a] shadow-xs space-y-1 text-left">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+              <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                 ใช้จ่ายไปแล้ว
               </span>
               <span className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs">
@@ -566,7 +567,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
               <span className="text-xs font-sans text-slate-500 font-bold">{selectedCurrency}</span>
             </div>
             {convertedTotalSpent > 0 && (
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block font-mono text-left">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block font-mono text-left">
                 {formatSecondary(convertedTotalSpent, selectedCurrency)}
               </span>
             )}
@@ -575,7 +576,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
           {/* Remaining / Over */}
           <div className="p-4 rounded-2xl bg-white/90 dark:bg-[#161c27]/90 border border-slate-200/80 dark:border-[#24324a] shadow-xs space-y-1 text-left">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+              <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                 {convertedTotalBudget > 0 ? (overBudget > 0 ? 'เกินงบประมาณ' : 'งบคงเหลือ') : 'สถานะงบทริป'}
               </span>
               <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs ${
@@ -599,7 +600,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
               )}
             </div>
             {convertedTotalBudget > 0 && (
-              <span className={`text-[11px] font-black block font-mono text-left ${overBudget > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
+              <span className={`text-xs font-black block font-mono text-left ${overBudget > 0 ? 'text-rose-500' : 'text-emerald-500'}`}>
                 {overBudget > 0 ? formatSecondary(overBudget, selectedCurrency) : formatSecondary(remainingBudget, selectedCurrency)}
               </span>
             )}
@@ -638,9 +639,9 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
             </div>
             <div className="text-left">
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                มาตรวัดความเร็ว & โควตาใช้จ่ายต่อวัน (Budget Velocity)
+                โควตาการใช้จ่ายต่อวันอย่างปลอดภัย
               </h3>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
                 คำนวณเงินที่ใช้ได้ต่อวันที่ปลอดภัย เพื่อให้ทริปไม่เกินงบ
               </p>
             </div>
@@ -661,7 +662,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
         {/* Velocity Telemetry Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
           <div className="p-3.5 rounded-2xl bg-blue-50/50 dark:bg-[#1a202c] border border-blue-200/70 dark:border-blue-900/40 text-left">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               โควตาปลอดภัยวันนี้
             </span>
             <div className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 font-mono mt-0.5">
@@ -671,43 +672,43 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                 'ตามสะดวก'
               )}
             </div>
-            <span className="text-[10px] text-slate-400 block mt-0.5">
+            <span className="text-xs text-slate-400 block mt-0.5">
               {formatSecondary(velocityData.safeDailyQuota, selectedCurrency) || 'ไม่จำกัด'}
             </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200/80 dark:border-[#24324a] text-left">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               ใช้จริงเฉลี่ย / วัน
             </span>
             <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white font-mono mt-0.5">
               {velocityData.actualDailyAvg.toLocaleString()} {selectedCurrency}
             </div>
-            <span className="text-[10px] text-slate-400 block mt-0.5">
+            <span className="text-xs text-slate-400 block mt-0.5">
               {formatSecondary(velocityData.actualDailyAvg, selectedCurrency)}
             </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200/80 dark:border-[#24324a] text-left">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               จำนวนวันในทริป
             </span>
             <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white font-mono mt-0.5">
               {velocityData.totalDays} วัน
             </div>
-            <span className="text-[10px] text-slate-400 block mt-0.5">
+            <span className="text-xs text-slate-400 block mt-0.5">
               ผ่านไป {velocityData.elapsedDays} วัน
             </span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1a202c] border border-slate-200/80 dark:border-[#24324a] text-left">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
               วันที่เหลือให้เที่ยว
             </span>
             <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">
               {velocityData.remainingDays} วัน
             </div>
-            <span className="text-[10px] text-slate-400 block mt-0.5">
+            <span className="text-xs text-slate-400 block mt-0.5">
               {velocityData.remainingDays > 0 ? 'เตรียมวางแผนให้คุ้ม' : 'จบทริปแล้ว'}
             </span>
           </div>
@@ -723,9 +724,9 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
             </div>
             <div className="text-left">
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                คลื่นการใช้จ่ายรายวัน (Daily Spending Wave)
+                กราฟค่าใช้จ่ายรายวัน
               </h3>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
                 แตะที่แท่งของแต่ละวันเพื่อดูสรุปยอดและรายการใช้จ่าย
               </p>
             </div>
@@ -734,7 +735,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
           {peakDay && (
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-bold shadow-2xs">
               <Flame className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-              <span>Peak Day 🏔️ {peakDay.dayLabel} ({peakDay.total.toLocaleString()} {selectedCurrency})</span>
+              <span>วันที่จ่ายสูงสุด: {peakDay.dayLabel} ({peakDay.total.toLocaleString()} {selectedCurrency})</span>
             </div>
           )}
         </div>
@@ -759,7 +760,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                     className="flex flex-col items-center gap-2 shrink-0 cursor-pointer group min-w-[56px] sm:min-w-[64px]"
                   >
                     {/* Top value badge on hover or selected */}
-                    <span className={`text-[9.5px] font-mono font-bold transition-all ${
+                    <span className={`text-xs font-mono font-bold transition-all ${
                       isSelected || isPeak
                         ? 'text-blue-600 dark:text-blue-400 font-black scale-105'
                         : 'text-slate-400 opacity-60 group-hover:opacity-100'
@@ -782,7 +783,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                     </div>
 
                     {/* Day label */}
-                    <span className={`text-[10px] font-bold truncate max-w-[56px] text-center ${
+                    <span className={`text-xs font-bold truncate max-w-[56px] text-center ${
                       isSelected ? 'text-blue-600 dark:text-blue-400 font-black' : 'text-slate-500 dark:text-slate-400'
                     }`}>
                       {d.dayLabel}
@@ -803,13 +804,13 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                   <span className="font-mono font-black text-blue-600 dark:text-blue-400 text-sm">
                     {activeWaveDayDetail.total.toLocaleString()} {selectedCurrency}
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-xs text-slate-400">
                     ({activeWaveDayDetail.count} รายการบิล)
                   </span>
                 </div>
 
                 {activeWaveDayDetail.items.length > 0 && (
-                  <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                     <span className="font-bold">รายการสูงสุด:</span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[150px] sm:max-w-[200px]">
                       {activeWaveDayDetail.items[0].title}
@@ -856,7 +857,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-xl shrink-0">{topCategory.icon}</span>
                 <div className="min-w-0 text-left">
-                  <span className="text-[10px] font-black uppercase text-blue-600 dark:text-blue-400 block">
+                  <span className="text-xs font-black uppercase text-blue-600 dark:text-blue-400 block">
                     Top Spend Driver (หมวดดูดเงินอันดับ 1) 👑
                   </span>
                   <span className="font-black text-slate-900 dark:text-white text-xs truncate block">
@@ -929,19 +930,19 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                         <span className="text-xs font-black font-mono text-slate-900 dark:text-white mt-0.5">
                           {activeSlice.catPercent}%
                         </span>
-                        <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate max-w-[74px]">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate max-w-[74px]">
                           {activeSlice.label}
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                           รวมทั้งหมด
                         </span>
                         <span className="text-xs font-black font-mono text-slate-900 dark:text-white">
                           {totalCatSpend.toLocaleString()}
                         </span>
-                        <span className="text-[9px] font-bold text-blue-600 dark:text-[#4cd7f6]">
+                        <span className="text-xs font-bold text-blue-600 dark:text-[#4cd7f6]">
                           {selectedCurrency}
                         </span>
                       </>
@@ -960,7 +961,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                         onClick={() =>
                           setSelectedDonutCatId((prev) => (prev === cat.id ? null : cat.id))
                         }
-                        className={`flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border text-left text-[11px] transition-all cursor-pointer tactile-press ${
+                        className={`flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border text-left text-xs transition-all cursor-pointer tactile-press ${
                           isSelected
                             ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 dark:border-[#4cd7f6] shadow-2xs'
                             : 'bg-white dark:bg-[#161c27] border-slate-200/80 dark:border-[#24324a] hover:border-blue-400'
@@ -1006,7 +1007,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                     <span className="font-mono font-black text-slate-900 dark:text-white text-sm">
                       {cat.spentInSelected.toLocaleString()} {selectedCurrency}
                     </span>
-                    <span className="text-[10px] text-slate-400 ml-1.5 font-bold">
+                    <span className="text-xs text-slate-400 ml-1.5 font-bold">
                       ({cat.catPercent}%)
                     </span>
                   </div>
@@ -1020,7 +1021,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                 </div>
 
                 {cat.rawCatBudget > 0 && (
-                  <div className="flex justify-between items-center text-[10px] font-bold text-slate-500 dark:text-slate-400 pt-0.5 font-mono">
+                  <div className="flex justify-between items-center text-xs font-bold text-slate-500 dark:text-slate-400 pt-0.5 font-mono">
                     <span>งบหมวดนี้: {cat.catBudgetInSelected.toLocaleString()} {selectedCurrency}</span>
                     {cat.spentInSelected > cat.catBudgetInSelected ? (
                       <span className="text-rose-600 font-black">เกิน +{(cat.spentInSelected - cat.catBudgetInSelected).toLocaleString()} {selectedCurrency}</span>
@@ -1055,7 +1056,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
           </div>
 
           <div className="p-2.5 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 flex items-center justify-between text-xs">
-            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
               หารเท่ากันตกคนละ:
             </span>
             <span className="font-mono font-black text-blue-600 dark:text-blue-400 text-sm">
@@ -1076,7 +1077,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                     <span className="font-black text-xs sm:text-sm text-slate-900 dark:text-white truncate block">
                       {b.name} {b.isMe ? '(ฉัน)' : ''}
                     </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                       จ่ายไปแล้ว {b.paid.toLocaleString()} {selectedCurrency}
                     </span>
                   </div>
@@ -1104,7 +1105,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
           {/* Smart Optimal Transfer Flow */}
           {liveSettlementData.transfers.length > 0 && (
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d131f] border border-slate-200/80 dark:border-[#24324a] space-y-2 text-left">
-              <span className="text-[10px] font-black uppercase text-blue-600 dark:text-blue-400 block tracking-wider">
+              <span className="text-xs font-black uppercase text-blue-600 dark:text-blue-400 block tracking-wider">
                 ⚡ สเต็ปโอนเงินที่น้อยที่สุด (Optimal Transfers)
               </span>
               <div className="space-y-1.5">
@@ -1140,7 +1141,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 สัดส่วนการชำระเงิน (Cash vs Card vs IC Card)
               </h3>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
                 ติดตามการใช้เงินสดและบัตร เพื่อบริหารเงินสำรองในกระเป๋า
               </p>
             </div>
@@ -1170,7 +1171,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="p-3.5 rounded-2xl bg-emerald-50/50 dark:bg-[#1a202c] border border-emerald-200/70 dark:border-emerald-900/40 text-left space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+              <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                 💵 เงินสด (Cash)
               </span>
               <span className="text-xs font-black font-mono text-emerald-600">
@@ -1184,7 +1185,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
 
           <div className="p-3.5 rounded-2xl bg-blue-50/50 dark:bg-[#1a202c] border border-blue-200/70 dark:border-blue-900/40 text-left space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+              <span className="text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider">
                 💳 บัตร Travel Card
               </span>
               <span className="text-xs font-black font-mono text-blue-600">
@@ -1198,7 +1199,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
 
           <div className="p-3.5 rounded-2xl bg-purple-50/50 dark:bg-[#1a202c] border border-purple-200/70 dark:border-purple-900/40 text-left space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-purple-600 dark:text-purple-400 uppercase tracking-wider">
+              <span className="text-xs font-black text-purple-600 dark:text-purple-400 uppercase tracking-wider">
                 💳 บัตรเครดิต
               </span>
               <span className="text-xs font-black font-mono text-purple-600">
@@ -1223,7 +1224,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 เครื่องมือจำลองการปรับงบ (What-If Budget Simulator)
               </h3>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
                 ลองเลื่อนสไลเดอร์เพื่อดูว่าการปรับงบจะส่งผลต่อเงินที่ใช้ได้ต่อวันอย่างไร
               </p>
             </div>
@@ -1252,7 +1253,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                 {effectiveSimulatedBudget.toLocaleString()} {selectedCurrency}
               </span>
               {simulatedBudgetDelta !== 0 && (
-                <span className={`text-[11px] ml-1.5 font-bold font-mono ${simulatedBudgetDelta > 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                <span className={`text-xs ml-1.5 font-bold font-mono ${simulatedBudgetDelta > 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                   ({simulatedBudgetDelta > 0 ? `+${simulatedBudgetDelta.toLocaleString()}` : simulatedBudgetDelta.toLocaleString()})
                 </span>
               )}
@@ -1278,7 +1279,7 @@ export const TripAnalyticsTab = React.memo(function TripAnalyticsTab({
                 ≈ {simulatedSafeDailyQuota.toLocaleString()} {selectedCurrency} / วัน
               </span>
               {simulatedBudgetDelta !== 0 && (
-                <span className="text-[10px] text-slate-400 font-bold">
+                <span className="text-xs text-slate-400 font-bold">
                   ({simulatedSafeDailyQuota > velocityData.safeDailyQuota ? 'เพิ่มขึ้น +' : 'ลดลง -'}
                   {Math.abs(simulatedSafeDailyQuota - velocityData.safeDailyQuota).toLocaleString()})
                 </span>

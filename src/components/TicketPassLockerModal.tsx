@@ -486,11 +486,11 @@ export default function TicketPassLockerModal({
                 <h2 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white truncate">
                   Ticket & QR Locker
                 </h2>
-                <span className="text-[9px] sm:text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-950/70 px-2 py-0.5 rounded-full font-mono shrink-0">
+                <span className="text-xs sm:text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-950/70 px-2 py-0.5 rounded-full font-mono shrink-0">
                   100% Offline
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+              <p className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
                 ตู้เซฟเก็บบัตร QR Visit Japan Web, K-ETA, ตั๋วรถไฟ และบัตร USJ รายคน
               </p>
             </div>
@@ -547,7 +547,7 @@ export default function TicketPassLockerModal({
                 <span>{meta.icon}</span>
                 <span>{meta.label}</span>
                 {count > 0 && (
-                  <span className={`text-[10px] ml-0.5 px-1.5 py-0.2 rounded-full ${
+                  <span className={`text-xs ml-0.5 px-1.5 py-0.2 rounded-full ${
                     selectedCategory === catKey ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                   }`}>
                     {count}
@@ -561,14 +561,14 @@ export default function TicketPassLockerModal({
         {/* Secondary Traveler Filter Bar (Appears when passes have multiple travelers tagged) */}
         {existingTravelers.length > 1 && (
           <div className="px-3 py-1.5 border-b border-slate-100 dark:border-[#24324a] bg-slate-50/50 dark:bg-[#0d131f]/40 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
-            <span className="text-[10px] font-bold text-slate-400 shrink-0 flex items-center gap-1 pl-1">
+            <span className="text-xs font-bold text-slate-400 shrink-0 flex items-center gap-1 pl-1">
               <Users className="h-3 w-3 text-blue-500" />
               <span>ผู้เดินทาง:</span>
             </span>
             <button
               type="button"
               onClick={() => setSelectedTravelerFilter('all')}
-              className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 transition-all cursor-pointer border ${
+              className={`px-2.5 py-0.5 rounded-lg text-xs font-bold shrink-0 transition-all cursor-pointer border ${
                 selectedTravelerFilter === 'all'
                   ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                   : 'bg-white dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a]'
@@ -583,7 +583,7 @@ export default function TicketPassLockerModal({
                   key={t}
                   type="button"
                   onClick={() => setSelectedTravelerFilter(t)}
-                  className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 transition-all cursor-pointer border flex items-center gap-1 ${
+                  className={`px-2.5 py-0.5 rounded-lg text-xs font-bold shrink-0 transition-all cursor-pointer border flex items-center gap-1 ${
                     selectedTravelerFilter === t
                       ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                       : 'bg-white dark:bg-[#161c27] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a]'
@@ -591,7 +591,7 @@ export default function TicketPassLockerModal({
                 >
                   <span>👤</span>
                   <span>{t}</span>
-                  <span className="text-[10px] opacity-75">({tCount})</span>
+                  <span className="text-xs opacity-75">({tCount})</span>
                 </button>
               );
             })}
@@ -634,7 +634,7 @@ export default function TicketPassLockerModal({
                     <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                       {editingPassId ? 'แก้ไขข้อมูลตั๋ว / เอกสาร' : 'เพิ่มตั๋วหรือ QR ใหม่ (รองรับหลายคน)'}
                     </h3>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {editingPassId ? 'ปรับปรุงรายละเอียดหรือเปลี่ยนรูปภาพ แล้วกดบันทึก' : 'เลือกเทมเพลตด่วนหรือพิมพ์ข้อมูลได้ทันที'}
                     </p>
                   </div>
@@ -651,42 +651,42 @@ export default function TicketPassLockerModal({
 
               {/* Quick Template Chips */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
                   เทมเพลตสำเร็จรูปด่วน:
                 </label>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => handleApplyPresetTemplate('vjw')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-xs font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
                   >
                     🇯🇵 Visit Japan Web (ตม.)
                   </button>
                   <button
                     type="button"
                     onClick={() => handleApplyPresetTemplate('keta')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-xs font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
                   >
                     🇰🇷 K-ETA เกาหลี
                   </button>
                   <button
                     type="button"
                     onClick={() => handleApplyPresetTemplate('usj')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-xs font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
                   >
                     🎟️ บัตร USJ Pass
                   </button>
                   <button
                     type="button"
                     onClick={() => handleApplyPresetTemplate('train')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-xs font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
                   >
                     🚆 ตั๋วรถไฟ / Pass
                   </button>
                   <button
                     type="button"
                     onClick={() => handleApplyPresetTemplate('flight')}
-                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#161c27] hover:bg-blue-100 text-xs font-bold text-slate-700 dark:text-slate-200 border border-blue-200 dark:border-blue-800 transition-all cursor-pointer"
                   >
                     ✈️ Boarding Pass
                   </button>
@@ -695,12 +695,12 @@ export default function TicketPassLockerModal({
 
               {/* Multi-Person Traveler Tagging Section */}
               <div className="p-3 rounded-2xl bg-white/90 dark:bg-[#161c27]/90 border border-blue-200/80 dark:border-blue-900/60 space-y-2">
-                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-blue-700 dark:text-blue-300">
                     <User className="h-3.5 w-3.5" />
                     <span>ผู้ถือตั๋ว / ผู้เดินทาง (ระบุชื่อสำหรับแยกหลายคน)</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 font-normal">
+                  <span className="text-xs text-slate-400 font-normal">
                     แตะชิปหรือพิมพ์ชื่อใหม่
                   </span>
                 </label>
@@ -712,7 +712,7 @@ export default function TicketPassLockerModal({
                       key={tName}
                       type="button"
                       onClick={() => setNewHolderName(tName)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center gap-1 ${
                         newHolderName === tName
                           ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                           : 'bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#24324a] hover:bg-slate-100'
@@ -729,7 +729,7 @@ export default function TicketPassLockerModal({
                       key={extra}
                       type="button"
                       onClick={() => setNewHolderName(extra)}
-                      className={`px-2 py-0.5 rounded-lg text-[10px] font-medium border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-[#161c27]/60 text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:border-blue-400 cursor-pointer`}
+                      className={`px-2 py-0.5 rounded-lg text-xs font-medium border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-[#161c27]/60 text-slate-600 dark:text-slate-400 hover:text-blue-600 hover:border-blue-400 cursor-pointer`}
                     >
                       + {extra}
                     </button>
@@ -740,7 +740,7 @@ export default function TicketPassLockerModal({
                   type="text"
                   value={newHolderName}
                   onChange={(e) => setNewHolderName(e.target.value)}
-                  placeholder="เช่น ปูดิท (ฉัน), คุณแม่, แฟน, น้องพอล (ตั้งชื่อผู้เดินทางได้อิสระ)"
+                  placeholder="เช่น ฉัน, คุณแม่, เพื่อนร่วมทริป"
                   className="w-full text-xs font-bold p-2.5 rounded-xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
@@ -748,7 +748,7 @@ export default function TicketPassLockerModal({
               {/* Form Input Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">ชื่อตั๋ว / บริการ *</label>
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300">ชื่อตั๋ว / บริการ *</label>
                   <input
                     type="text"
                     value={newTitle}
@@ -759,7 +759,7 @@ export default function TicketPassLockerModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">หมวดหมู่</label>
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300">หมวดหมู่</label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as any)}
@@ -772,7 +772,7 @@ export default function TicketPassLockerModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">รหัสจอง / PNR / Booking Ref</label>
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300">รหัสจอง / PNR / Booking Ref</label>
                   <input
                     type="text"
                     value={newRef}
@@ -783,7 +783,7 @@ export default function TicketPassLockerModal({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">วันที่ใช้งาน</label>
+                  <label className="text-xs font-bold text-slate-600 dark:text-slate-300">วันที่ใช้งาน</label>
                   <input
                     type="text"
                     value={newValidDate}
@@ -795,7 +795,7 @@ export default function TicketPassLockerModal({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">หมายเหตุ / คำแนะนำ</label>
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">หมายเหตุ / คำแนะนำ</label>
                 <input
                   type="text"
                   value={newNote}
@@ -807,7 +807,7 @@ export default function TicketPassLockerModal({
 
               {/* QR / Pass Image Upload */}
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
                   แนบรูปภาพ QR Code หรือภาพถ่ายตั๋ว / แคปหน้าจอ
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
@@ -833,14 +833,14 @@ export default function TicketPassLockerModal({
                       <div className="w-8 h-8 rounded-lg overflow-hidden border border-slate-200 shrink-0">
                         <img src={newQrImage} alt="preview" className="w-full h-full object-cover" />
                       </div>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                      <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                         <Check className="h-3 w-3" />
                         <span>แนบรูปแล้ว</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => setNewQrImage(null)}
-                        className="text-[10px] text-rose-500 hover:underline font-bold ml-1 cursor-pointer"
+                        className="text-xs text-rose-500 hover:underline font-bold ml-1 cursor-pointer"
                       >
                         ลบรูป
                       </button>
@@ -904,13 +904,13 @@ export default function TicketPassLockerModal({
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1.5 flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#0d131f] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#24324a]">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#0d131f] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#24324a]">
                             <span>{meta.icon}</span>
                             <span>{meta.label}</span>
                           </span>
 
                           {/* Prominent Traveler Name Pill */}
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
+                          <span className={`inline-flex items-center gap-1 text-xs font-black px-2.5 py-0.5 rounded-full border ${
                             isMe
                               ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800'
                               : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
@@ -925,7 +925,7 @@ export default function TicketPassLockerModal({
                         </h4>
 
                         {pass.validDate && (
-                          <p className="text-[10px] text-slate-400 font-mono">
+                          <p className="text-xs text-slate-400 font-mono">
                             วันที่: {pass.validDate}
                           </p>
                         )}
@@ -968,7 +968,7 @@ export default function TicketPassLockerModal({
                     {pass.bookingRef && (
                       <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-[#0d131f] border border-slate-200/80 dark:border-[#24324a] flex items-center justify-between">
                         <div className="min-w-0 pr-2">
-                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                             รหัสจอง / Booking Ref:
                           </span>
                           <span className="text-xs font-black font-mono text-blue-600 dark:text-blue-400 truncate block">
@@ -1009,11 +1009,11 @@ export default function TicketPassLockerModal({
                             />
                           </div>
                           <div className="min-w-0">
-                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                               <Check className="h-3 w-3" />
                               <span>มีรูปตั๋ว / QR Code</span>
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate group-hover:text-blue-500">
+                            <span className="text-xs text-slate-400 block truncate group-hover:text-blue-500">
                               แตะเพื่อเปิดสแกนเต็มจอ ({pass.holderName || 'ผู้เดินทาง'})
                             </span>
                           </div>
@@ -1023,7 +1023,7 @@ export default function TicketPassLockerModal({
                           <button
                             type="button"
                             onClick={() => triggerCardImageUpload(pass.id)}
-                            className="p-1.5 rounded-lg bg-white dark:bg-[#1a202c] text-slate-500 hover:text-blue-600 border border-slate-200 dark:border-[#24324a] text-[10px] font-bold cursor-pointer transition-all"
+                            className="p-1.5 rounded-lg bg-white dark:bg-[#1a202c] text-slate-500 hover:text-blue-600 border border-slate-200 dark:border-[#24324a] text-xs font-bold cursor-pointer transition-all"
                             title="เปลี่ยนรูปภาพ"
                           >
                             <RefreshCw className="h-3 w-3" />
@@ -1031,7 +1031,7 @@ export default function TicketPassLockerModal({
                           <button
                             type="button"
                             onClick={() => handleRemovePassImage(pass.id)}
-                            className="p-1.5 rounded-lg bg-white dark:bg-[#1a202c] text-slate-400 hover:text-rose-500 border border-slate-200 dark:border-[#24324a] text-[10px] font-bold cursor-pointer transition-all"
+                            className="p-1.5 rounded-lg bg-white dark:bg-[#1a202c] text-slate-400 hover:text-rose-500 border border-slate-200 dark:border-[#24324a] text-xs font-bold cursor-pointer transition-all"
                             title="ลบรูปภาพ"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -1050,7 +1050,7 @@ export default function TicketPassLockerModal({
                     )}
 
                     {pass.note && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 italic">
                         {pass.note}
                       </p>
                     )}
@@ -1079,7 +1079,7 @@ export default function TicketPassLockerModal({
         <div className="p-3.5 sm:p-4 border-t border-slate-100 dark:border-[#24324a] bg-slate-50/80 dark:bg-[#0d131f]/80 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 min-w-0 pr-2">
             <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0" />
-            <span className="truncate text-[11px] sm:text-xs">เข้าถึงได้ตลอดเวลา แม้ไม่มีเน็ตในตู้รถไฟใต้ดิน</span>
+            <span className="truncate text-xs sm:text-xs">เข้าถึงได้ตลอดเวลา แม้ไม่มีเน็ตในตู้รถไฟใต้ดิน</span>
           </div>
 
           <button
@@ -1110,7 +1110,7 @@ export default function TicketPassLockerModal({
             
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+              <span className="text-xs font-black uppercase tracking-widest text-slate-500">
                 {categoryMeta[activeViewingPass.category]?.icon} GATE PASS SCANNER
               </span>
               <button
@@ -1124,7 +1124,7 @@ export default function TicketPassLockerModal({
             {/* Sibling Passes Switcher Tabs (e.g. switch between Mom, Dad, Pudit VJW QR in 1 tap!) */}
             {siblingPasses.length > 1 && (
               <div className="w-full flex items-center gap-1.5 overflow-x-auto p-1.5 bg-slate-100 rounded-2xl border border-slate-200 text-xs custom-scrollbar">
-                <span className="text-[10px] font-black text-slate-500 shrink-0 pl-1 flex items-center gap-1">
+                <span className="text-xs font-black text-slate-500 shrink-0 pl-1 flex items-center gap-1">
                   <Users className="h-3 w-3" />
                   <span>สลับคน:</span>
                 </span>
@@ -1190,7 +1190,7 @@ export default function TicketPassLockerModal({
               ) : (
                 <div className="w-48 h-48 sm:w-52 sm:h-52 bg-slate-100 flex flex-col items-center justify-center rounded-xl p-4 border border-dashed border-slate-400">
                   <QrCode className="h-24 w-24 sm:h-28 sm:w-28 text-slate-800" />
-                  <span className="text-[10px] font-mono text-slate-600 mt-2 font-bold truncate max-w-full px-2">
+                  <span className="text-xs font-mono text-slate-600 mt-2 font-bold truncate max-w-full px-2">
                     {activeViewingPass.bookingRef || 'SCAN AT GATE'}
                   </span>
                   <button
@@ -1198,7 +1198,7 @@ export default function TicketPassLockerModal({
                     onClick={() => {
                       triggerCardImageUpload(activeViewingPass.id);
                     }}
-                    className="mt-3 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-[10px] font-bold cursor-pointer"
+                    className="mt-3 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
                   >
                     📸 แตะเพื่อแนบรูป QR จริง
                   </button>
@@ -1220,7 +1220,7 @@ export default function TicketPassLockerModal({
                 <button
                   type="button"
                   onClick={() => setZoomLevel(1)}
-                  className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-mono font-bold cursor-pointer border border-slate-200"
+                  className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold cursor-pointer border border-slate-200"
                 >
                   {Math.round(zoomLevel * 100)}%
                 </button>
@@ -1247,7 +1247,7 @@ export default function TicketPassLockerModal({
             {activeViewingPass.bookingRef && (
               <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-between">
                 <div className="text-left min-w-0 pr-2">
-                  <span className="text-[9px] text-slate-500 block uppercase font-mono">
+                  <span className="text-xs text-slate-500 block uppercase font-mono">
                     BOOKING REFERENCE NUMBER
                   </span>
                   <span className="text-xs sm:text-sm font-black font-mono tracking-widest text-blue-700 truncate block">

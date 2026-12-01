@@ -29,11 +29,14 @@ import { getCustomJpyToThbRate, convertToThb } from '@/lib/currency';
 import { triggerConfetti } from '@/lib/confetti';
 import { toast } from 'sonner';
 import { isSuperAdmin } from '@/lib/permissions';
-import { getSafeSession, trackCurrentDevice } from '@/lib/sessionManager';
+import { getSafeSession, trackCurrentDevice, performSecureSignOut } from '@/lib/sessionManager';
 import { getTripStatusBadge } from '@/lib/tripStatus';
 import { getPlaceVisualMeta, usePlaceVisualMeta, triggerViewTransition } from '@/lib/placeThumbnails';
 import { CustomPlacePhotoModal } from '@/components/trip-detail/CustomPlacePhotoModal';
 import { findStarterTemplate, buildStarterItineraryRows } from '@/data/starterTripTemplates';
+import { LandingHeroDemo } from '@/components/LandingHeroDemo';
+import { formatThaiDateRange } from '@/lib/dateFormat';
+import { DEMO_TRIP_ID, DEMO_TRIP, DEMO_ITINERARY } from '@/data/demoTripData';
 
 function TripCoverMedia({
   tripId,
@@ -61,26 +64,48 @@ function TripCoverMedia({
   const targetPlace = highlightPlace || tripName;
   const visual = usePlaceVisualMeta(targetPlace, highlightCity, idx, undefined, tripId);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
   const imgErr = failedUrl === visual.imageUrl;
+  const imgLoaded = loadedUrl === visual.imageUrl;
 
   return (
     <>
-      {!imgErr && (
+      {!imgErr && !imgLoaded && (
+        <div
+          data-testid="trip-cover-skeleton"
+          aria-hidden="true"
+          className="absolute inset-0 bg-slate-200/40 dark:bg-slate-800/50 animate-pulse pointer-events-none"
+        />
+      )}
+      {imgErr ? (
+        <div
+          data-testid="trip-cover-fallback"
+          className={`absolute inset-0 bg-gradient-to-br ${visual.gradient} flex flex-col items-center justify-center gap-1.5 p-3 text-white select-none`}
+        >
+          <span className="text-3xl drop-shadow-sm" aria-hidden="true">
+            {visual.emoji}
+          </span>
+          <span className="text-xs font-bold text-white/90 bg-black/25 px-2.5 py-0.5 rounded-full backdrop-blur-2xs truncate max-w-[85%]">
+            {visual.categoryLabel}
+          </span>
+        </div>
+      ) : (
         <img
           src={visual.imageUrl}
           alt={targetPlace}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : undefined}
           decoding="async"
+          onLoad={() => setLoadedUrl(visual.imageUrl)}
           onError={() => setFailedUrl(visual.imageUrl)}
-          className={className}
+          className={`${className} transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
       {showBottomTag && (
         <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 z-10">
-          <span className="text-[10px] font-bold text-white/95 bg-black/50 backdrop-blur-xs px-2.5 py-0.5 rounded-lg truncate max-w-[60%]">
+          <span className="text-xs font-bold text-white/95 bg-black/50 backdrop-blur-xs px-2.5 py-0.5 rounded-lg truncate max-w-[60%]">
             {visual.emoji} {highlightPlace || visual.categoryLabel}
             {visual.photoSource === 'google_places' ? ' • Google Maps' : ''}
           </span>
@@ -98,11 +123,11 @@ function TripCoverMedia({
               <Camera className="h-3 w-3" />
             </button>
             {isOwner ? (
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/80 text-white backdrop-blur-md shadow-xs shrink-0">
+              <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/80 text-white backdrop-blur-md shadow-xs shrink-0">
                 เจ้าของ
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-600/80 text-white backdrop-blur-md shadow-xs shrink-0">
+              <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-600/80 text-white backdrop-blur-md shadow-xs shrink-0">
                 สมาชิก{userRole === 'viewer' ? ' (ดู)' : ''}
               </span>
             )}
@@ -216,14 +241,18 @@ export default function HomePage() {
     }, 'home-trips-container');
   };
   
-  // Super Admin state
+  // Super Admin state (verified server-side or via trusted app_metadata/profile flags)
   const [showSuperAdminModal, setShowSuperAdminModal] = useState(false);
+  const [serverAdminVerified, setServerAdminVerified] = useState(false);
   const [adminViewMode, setAdminViewMode] = useState<'my' | 'all'>('my');
   const adminViewModeRef = useRef<'my' | 'all'>('my');
   useEffect(() => {
     adminViewModeRef.current = adminViewMode;
   }, [adminViewMode]);
-  const isSuper = useMemo(() => isSuperAdmin(user, profile), [user, profile]);
+  const isSuper = useMemo(
+    () => serverAdminVerified || isSuperAdmin(user, profile),
+    [serverAdminVerified, user, profile]
+  );
 
   // Modals state
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -288,7 +317,9 @@ export default function HomePage() {
     try {
       const { session } = await getSafeSession();
       if (!session) {
-        router.push('/login');
+        setUser(null);
+        setTrips([]);
+        setLoading(false);
         return;
       }
       const currentUserId = session.user.id;
@@ -338,7 +369,20 @@ export default function HomePage() {
       const memberRoleMap = new Map(memberRows.map((r: any) => [r.trip_id, r.role]));
 
       const effectiveMode = customMode !== undefined ? customMode : adminViewModeRef.current;
-      const isAdmin = isSuperAdmin(session.user, profRes.status === 'fulfilled' ? profRes.value.data : null);
+      let isServerAdmin = false;
+      if (session.access_token) {
+        try {
+          const adminRes = await fetch('/api/admin/verify', {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          });
+          if (adminRes.ok) {
+            const adminJson = await adminRes.json();
+            isServerAdmin = Boolean(adminJson?.isSuperAdmin);
+            setServerAdminVerified(isServerAdmin);
+          }
+        } catch {}
+      }
+      const isAdmin = isServerAdmin || isSuperAdmin(session.user, profRes.status === 'fulfilled' ? profRes.value.data : null);
 
       // Query trips: if Super Admin in 'all' mode, fetch all trips in the system!
       let tripQuery = supabase.from('trips').select('*');
@@ -439,7 +483,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     // ดักจับกรณีผู้ใช้คลิกลิงก์ Reset Password จากอีเมลที่อาจถูกส่งมาที่ Root URL (/)
@@ -540,6 +584,12 @@ export default function HomePage() {
             console.warn('Starter itinerary seed exception:', seedEx);
           }
         }
+
+        // Initialize clean empty state for new trips so no personal/regional preset items appear on blank trips (P1.3)
+        try {
+          localStorage.setItem(`travel_shopping_bag_v1_${data.id}`, '[]');
+          localStorage.setItem(`ticket_vault_${data.id}`, '[]');
+        } catch {}
 
         // อัปเดต State และ Local Cache ทันที
         const enrichedTrip = {
@@ -676,7 +726,7 @@ export default function HomePage() {
     }
   };
 
-  // เข้าร่วมทริปด้วยรหัสเชิญ
+  // เข้าร่วมทริปด้วยรหัสเชิญแบบปลอดภัย (รองรับทั้งรหัสเชิญสุ่ม 16 หลัก และ UUID พร้อมจำกัดอัตราการสุ่มเดา)
   const handleJoinTrip = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!joinCode.trim() || !user) return;
@@ -686,42 +736,34 @@ export default function HomePage() {
 
     try {
       const code = joinCode.trim();
-      const { data: tripData, error: tripErr } = await supabase
-        .from('trips')
-        .select('*')
-        .eq('id', code)
-        .single();
-
-      if (tripErr || !tripData) {
-        setJoinError('ไม่พบทริปตามรหัสเชิญนี้ กรุณาตรวจสอบอีกครั้ง');
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setJoinError('กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
         setJoinLoading(false);
         return;
       }
 
-      // ตรวจสอบสถานะการเป็นสมาชิกเดิม เพื่อไม่ให้เขียนทับสิทธิ์ที่มีอยู่แล้ว
-      const { data: existingMember } = await supabase
-        .from('trip_members')
-        .select('id, role')
-        .eq('trip_id', code)
-        .eq('user_id', user.id)
-        .maybeSingle();
+      const res = await fetch('/api/trips/join', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ code }),
+      });
+      const json = await res.json();
 
-      if (!existingMember) {
-        // สมาชิกใหม่ที่เข้าผ่านรหัสเชิญ ได้สิทธิ์เริ่มต้นเป็น plan_only เสมอ (ปลอดภัยสูงสุด)
-        await supabase.from('trip_members').insert([
-          {
-            trip_id: code,
-            user_id: user.id,
-            role: 'plan_only',
-          },
-        ]);
+      if (!res.ok || !json?.success) {
+        setJoinError(json?.error || 'ไม่พบทริปตามรหัสเชิญนี้ กรุณาตรวจสอบอีกครั้ง');
+        setJoinLoading(false);
+        return;
       }
 
       setShowJoinModal(false);
       setJoinCode('');
-      toast.success(`เข้าร่วมทริป "${tripData.name || 'ทริป'}" เรียบร้อยแล้ว! 🎉`);
+      toast.success(`เข้าร่วมทริป "${json.tripName || 'ทริป'}" เรียบร้อยแล้ว! 🎉`);
       await checkUserAndFetchTrips();
-      router.push(`/trips/${code}`);
+      router.push(`/trips/${json.tripId}`);
     } catch (err: any) {
       setJoinError('เกิดข้อผิดพลาด: ' + err.message);
     } finally {
@@ -845,11 +887,32 @@ export default function HomePage() {
     KRW: { rate: 0.026, label: 'KRW', symbol: '₩', flag: '🇰🇷' },
   };
 
-  // ทริปถัดไปที่มีกำหนดการเร็วที่สุด (Upcoming Spotlight)
+  // ทริปที่กำลังเดินทาง / ทริปถัดไป (แสดงแบนเนอร์เด่นเฉพาะเมื่อมีมากกว่า 1 ทริป เพื่อไม่ให้การ์ดซ้ำ 2 จุด)
   const upcomingTrip = useMemo(() => {
-    if (!trips || trips.length === 0) return null;
-    return trips.find((t) => t.start_date) || trips[0];
+    if (!trips || trips.length <= 1) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const activeOrNext = trips
+      .filter((t) => {
+        const end = t.end_date ? new Date(t.end_date) : t.start_date ? new Date(t.start_date) : null;
+        if (!end) return false;
+        end.setHours(0, 0, 0, 0);
+        return end >= today;
+      })
+      .sort((a, b) => {
+        const aStart = a.start_date ? new Date(a.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+        const bStart = b.start_date ? new Date(b.start_date).getTime() : Number.MAX_SAFE_INTEGER;
+        return aStart - bStart;
+      });
+    return activeOrNext[0] || null;
   }, [trips]);
+
+  const gridDisplayTrips = useMemo(() => {
+    if (upcomingTrip && tripFilterStatus === 'all' && !deferredSearchQuery.trim()) {
+      return filteredTrips.filter((t) => t.id !== upcomingTrip.id);
+    }
+    return filteredTrips;
+  }, [filteredTrips, upcomingTrip, tripFilterStatus, deferredSearchQuery]);
 
   const daysUntilTrip = useMemo(() => {
     if (!upcomingTrip?.start_date) return null;
@@ -874,22 +937,89 @@ export default function HomePage() {
     setShowCreateModal(true);
   };
 
+  // สร้างทริปตัวอย่างพร้อมข้อมูลแผนเที่ยวและรายจ่ายเบื้องต้นในคลิกเดียวสำหรับผู้ใช้ใหม่ (P2.1)
+  const handleCreateSampleTrip = async () => {
+    if (actionLoading) return;
+    setActionLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const currentUserId = session?.user?.id || user?.id;
+      if (!currentUserId) {
+        router.push(`/trips/${DEMO_TRIP_ID}`);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('trips')
+        .insert([
+          {
+            name: DEMO_TRIP.name,
+            total_budget: DEMO_TRIP.total_budget,
+            currency: DEMO_TRIP.currency,
+            start_date: DEMO_TRIP.start_date,
+            end_date: DEMO_TRIP.end_date,
+            created_by: currentUserId,
+          },
+        ])
+        .select()
+        .single();
+
+      if (error || !data) {
+        toast.info('เปิดโหมดทริปตัวอย่างให้ทดลองใช้งานทันที');
+        router.push(`/trips/${DEMO_TRIP_ID}`);
+        return;
+      }
+
+      await supabase.from('trip_members').insert([
+        { trip_id: data.id, user_id: currentUserId, role: 'owner' },
+      ]);
+
+      const itinRows = DEMO_ITINERARY.map((item, idx) => ({
+        trip_id: data.id,
+        date_label: item.date_label,
+        time_slot: item.time_slot,
+        city: item.city,
+        main_place: item.main_place,
+        main_place_links: item.main_place_links,
+        food_recommendation: item.food_recommendation,
+        food_links: item.food_links,
+        transport_info: item.transport_info,
+        backup_plan: item.backup_plan,
+        backup_links: item.backup_links,
+        sort_order: idx + 1,
+      }));
+      await supabase.from('itinerary_items').insert(itinRows);
+
+      try {
+        localStorage.setItem(`travel_shopping_bag_v1_${data.id}`, '[]');
+        localStorage.setItem(`ticket_vault_${data.id}`, '[]');
+      } catch {}
+
+      const enrichedTrip = { ...data, isOwner: true, userRole: 'owner' };
+      const newTripList = [enrichedTrip, ...trips];
+      setTrips(newTripList);
+      try {
+        localStorage.setItem(`travel_tracker_home_trips_cache_${currentUserId}`, JSON.stringify(newTripList));
+      } catch {}
+
+      triggerConfetti();
+      toast.success('สร้างทริปตัวอย่างพร้อมแผนเที่ยวเรียบร้อยแล้ว!');
+      router.push(`/trips/${data.id}`);
+    } catch {
+      router.push(`/trips/${DEMO_TRIP_ID}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleQuickLogout = async () => {
     if (!window.confirm('คุณแน่ใจหรือไม่ว่าต้องการออกจากระบบ?')) return;
     toast.info('กำลังออกจากระบบ...');
     try {
-      await Promise.race([
-        supabase.auth.signOut(),
-        new Promise((resolve) => setTimeout(resolve, 600)),
-      ]);
+      await performSecureSignOut();
     } catch (err) {
       console.error('Signout error', err);
     } finally {
-      try {
-        localStorage.removeItem('travel_tracker_last_uid');
-        localStorage.removeItem('travel_tracker_cached_profile');
-        sessionStorage.clear();
-      } catch {}
       window.location.replace('/login');
     }
   };
@@ -897,6 +1027,24 @@ export default function HomePage() {
   const { pullDistance, isRefreshing, isReadyToRefresh } = usePullToRefresh({
     onRefresh: checkUserAndFetchTrips,
   });
+
+  if (loading && !user && trips.length === 0) {
+    return (
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-grid-pattern bg-[#f8fafd] dark:bg-[#0d131f]">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-[#4cd7f6]" />
+        <span className="text-sm font-bold text-slate-600 dark:text-slate-300">กำลังเตรียมสมุดแผนเที่ยว...</span>
+      </div>
+    );
+  }
+
+  if (!loading && !user) {
+    return (
+      <LandingHeroDemo
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen pb-20 bg-grid-pattern transition-colors duration-300">
@@ -922,8 +1070,8 @@ export default function HomePage() {
                 <span className="text-base font-black text-slate-900 dark:text-white tracking-tight">
                   Travel Tracker
                 </span>
-                <span className="block text-[9px] font-bold text-blue-600 dark:text-blue-400 tracking-widest uppercase">
-                  Journal & Expense Hub
+                <span className="block text-xs font-bold text-blue-600 dark:text-blue-400">
+                  สมุดแผนเที่ยวและงบประมาณ
                 </span>
               </div>
             </Link>
@@ -934,24 +1082,26 @@ export default function HomePage() {
             {isSuper && (
               <button
                 onClick={() => setShowSuperAdminModal(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:scale-105 active:scale-95 shadow-2xs transition-all cursor-pointer"
-                title="เปิด Super Admin Console"
+                className="flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:scale-105 active:scale-95 shadow-2xs transition-all cursor-pointer"
+                title="เปิดผู้ดูแลระบบ"
+                aria-label="เปิดคอนโซลผู้ดูแลระบบ"
               >
                 <span className="text-sm">👑</span>
-                <span className="text-xs font-black hidden sm:inline">Admin</span>
+                <span className="text-xs font-black hidden sm:inline">ผู้ดูแล</span>
               </button>
             )}
 
             {/* Notification Bell */}
-            <NotificationBell tripTitle="Travel Hub" currentUser={user} userDisplayName={userDisplayName} trips={trips} />
+            <NotificationBell tripTitle="ศูนย์แจ้งเตือนทริป" currentUser={user} userDisplayName={userDisplayName} trips={trips} />
 
             {/* Profile Avatar Button */}
             <button
               onClick={() => setShowProfileModal(true)}
-              className="flex items-center gap-2 p-1.5 pr-3 rounded-2xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] hover:border-blue-500 hover:scale-105 shadow-2xs transition-all cursor-pointer group"
+              className="flex items-center gap-2 px-2.5 sm:pr-3 py-1.5 min-h-[44px] min-w-[44px] rounded-2xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] hover:border-blue-500 hover:scale-105 shadow-2xs transition-all cursor-pointer group justify-center"
               title="ตั้งค่าโปรไฟล์"
+              aria-label="ตั้งค่าโปรไฟล์"
             >
-              <div className={`w-6 h-6 rounded-lg bg-gradient-to-tr ${userCat.bgGradient} flex items-center justify-center text-xs shadow-2xs overflow-hidden`}>
+              <div className={`w-7 h-7 rounded-lg bg-gradient-to-tr ${userCat.bgGradient} flex items-center justify-center text-xs shadow-2xs overflow-hidden`}>
                 {userCat.imgUrl ? (
                   <img src={userCat.imgUrl} alt={userCat.name} className="w-full h-full object-cover" />
                 ) : (
@@ -966,7 +1116,7 @@ export default function HomePage() {
             {/* Dark/Light Switcher */}
             <button
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="p-2 rounded-xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:rotate-45 shadow-2xs transition-all duration-300 cursor-pointer min-w-8 min-h-8 flex items-center justify-center"
+              className="p-2.5 rounded-xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:rotate-45 shadow-2xs transition-all duration-300 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center"
               title="สลับโหมด มืด/สว่าง"
               aria-label="Toggle theme"
             >
@@ -977,8 +1127,9 @@ export default function HomePage() {
             {/* Quick Logout Button */}
             <button
               onClick={handleQuickLogout}
-              className="p-2 rounded-xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-400 hover:text-rose-500 hover:border-rose-300 shadow-2xs transition-all cursor-pointer"
-              title="ออกจากระบบ (Sign Out)"
+              className="p-2.5 rounded-xl border border-slate-200/90 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-400 hover:text-rose-500 hover:border-rose-300 shadow-2xs transition-all cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center"
+              title="ออกจากระบบ"
+              aria-label="ออกจากระบบ"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -994,8 +1145,8 @@ export default function HomePage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#2563eb]" />
-              <span className="text-[10px] font-bold tracking-widest uppercase text-[#2563eb] dark:text-amber-400">
-                TRAVEL JOURNAL & CO-PILOT
+              <span className="text-xs font-bold tracking-wide text-[#2563eb] dark:text-amber-400">
+                ผู้ช่วยวางแผนและจัดการงบทริป
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-serif font-black text-[#1e3a8a] dark:text-white tracking-tight">
@@ -1009,8 +1160,8 @@ export default function HomePage() {
           {/* Travo Tabular Stats Deck */}
           <div className="flex items-center gap-4 sm:gap-6 pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-l border-[#e2e8f0] dark:border-[#24324a] sm:pl-6 shrink-0">
             <div>
-              <span className="text-[10px] font-bold tracking-wider uppercase text-[#7A7061] dark:text-slate-500 block mb-0.5">
-                TRIPS
+              <span className="text-xs font-bold text-[#7A7061] dark:text-slate-400 block mb-0.5">
+                ทริปทั้งหมด
               </span>
               <span className="text-lg sm:text-xl font-black text-[#1e3a8a] dark:text-white">
                 {loading && trips.length === 0 ? <span className="inline-block w-5 h-5 rounded bg-slate-200 dark:bg-[#24324a] animate-pulse" /> : trips.length}
@@ -1018,8 +1169,8 @@ export default function HomePage() {
             </div>
             <div className="h-8 w-px bg-[#e2e8f0] dark:bg-[#24324a]" />
             <div>
-              <span className="text-[10px] font-bold tracking-wider uppercase text-[#2563eb] dark:text-blue-400 block mb-0.5">
-                UPCOMING
+              <span className="text-xs font-bold text-[#2563eb] dark:text-blue-400 block mb-0.5">
+                กำลังจะถึง
               </span>
               <span className="text-lg sm:text-xl font-black text-[#2563eb] dark:text-blue-400">
                 {loading && trips.length === 0 ? <span className="inline-block w-5 h-5 rounded bg-slate-200 dark:bg-[#24324a] animate-pulse" /> : tripStats.upcomingCount}
@@ -1027,8 +1178,8 @@ export default function HomePage() {
             </div>
             <div className="h-8 w-px bg-[#e2e8f0] dark:bg-[#24324a]" />
             <div>
-              <span className="text-[10px] font-bold tracking-wider uppercase text-[#7A7061] dark:text-slate-500 block mb-0.5">
-                TOTAL BUDGET
+              <span className="text-xs font-bold text-[#7A7061] dark:text-slate-400 block mb-0.5">
+                งบรวมเทียบเท่า (THB)
               </span>
               <span className="text-lg sm:text-xl font-black text-[#1e3a8a] dark:text-white">
                 {loading && trips.length === 0 ? <span className="inline-block w-12 h-5 rounded bg-slate-200 dark:bg-[#24324a] animate-pulse" /> : `฿${Math.round(totalCombinedBudgetInThb).toLocaleString()}`}
@@ -1067,13 +1218,13 @@ export default function HomePage() {
 
               <div className="space-y-2 text-left flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#2563eb]/10 text-[#2563eb] border border-[#2563eb]/25 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 flex items-center gap-1.5">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-[#2563eb]/10 text-[#2563eb] border border-[#2563eb]/25 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#2563eb] animate-pulse" />
                     <span>ทริปถัดไปที่กำลังจะถึง</span>
                   </span>
 
                   {daysUntilTrip !== null && (
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 border ${
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1.5 border ${
                       daysUntilTrip <= 0
                         ? 'bg-emerald-600/10 text-emerald-800 border-emerald-600/25 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30'
                         : 'bg-[#eff6ff] text-[#1e3a8a] border-[#e2e8f0] dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/30'
@@ -1087,7 +1238,7 @@ export default function HomePage() {
                     </span>
                   )}
 
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#f1f5f9] dark:bg-white/10 text-[#475569] dark:text-white/90 border border-[#e2e8f0] dark:border-white/15">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-[#f1f5f9] dark:bg-white/10 text-[#475569] dark:text-white/90 border border-[#e2e8f0] dark:border-white/15">
                     {upcomingTrip.currency || 'JPY'}
                   </span>
                 </div>
@@ -1101,7 +1252,7 @@ export default function HomePage() {
                     <span className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-[#2563eb] dark:text-blue-400" />
                       <span>
-                        {new Date(upcomingTrip.start_date).toLocaleDateString('th-TH')} - {upcomingTrip.end_date ? new Date(upcomingTrip.end_date).toLocaleDateString('th-TH') : 'ไม่ระบุวันกลับ'}
+                        {formatThaiDateRange(upcomingTrip.start_date, upcomingTrip.end_date)}
                       </span>
                     </span>
                   )}
@@ -1110,6 +1261,9 @@ export default function HomePage() {
                     <Compass className="h-3.5 w-3.5 text-[#1e3a8a] dark:text-blue-400" />
                     <span>
                       งบ {Number(upcomingTrip.total_budget ?? upcomingTrip.budget ?? 0).toLocaleString()} {upcomingTrip.currency || 'JPY'}
+                      {(upcomingTrip.currency || 'JPY') !== 'THB' && Number(upcomingTrip.total_budget ?? upcomingTrip.budget ?? 0) > 0
+                        ? ` (≈ ฿${Math.round(convertToThb(Number(upcomingTrip.total_budget ?? upcomingTrip.budget ?? 0), upcomingTrip.currency || 'JPY', fxRate)).toLocaleString()})`
+                        : ''}
                     </span>
                   </span>
                 </div>
@@ -1145,7 +1299,7 @@ export default function HomePage() {
               >
                 <Coins className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                 <span className="font-mono">1 JPY = {Number(fxRate).toFixed(3)} THB</span>
-                <span className="text-[11px] opacity-75 hidden sm:inline">คำนวณแปลงเงิน</span>
+                <span className="text-xs opacity-75 hidden sm:inline">คำนวณแปลงเงิน</span>
                 {showFxCalculator ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
               </button>
 
@@ -1161,8 +1315,8 @@ export default function HomePage() {
 
             {/* Right: Cat Travel Tip Single-line Carousel */}
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-              <span className="font-bold text-[10px] uppercase tracking-wider text-blue-600 dark:text-blue-400 shrink-0">
-                💡 NOTE:
+              <span className="font-bold text-xs text-blue-600 dark:text-blue-400 shrink-0">
+                💡 เกร็ดการเดินทาง:
               </span>
               <span className="truncate max-w-[240px] sm:max-w-xs md:max-w-md">
                 {CAT_TRAVEL_TIPS[currentTipIndex].text}
@@ -1194,7 +1348,7 @@ export default function HomePage() {
                       <Calculator className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                       <span>คำนวณอัตราแลกเปลี่ยนแบบ Real-Time</span>
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-xs text-slate-400 font-mono">
                       ทศนิยม 3 ตำแหน่ง • อิงอัตราแลกเปลี่ยนเฉลี่ย
                     </span>
                   </div>
@@ -1239,7 +1393,7 @@ export default function HomePage() {
                         <span className="font-mono font-black text-blue-600 dark:text-blue-400 text-sm">
                           ฿{((Number(quickCalcAmount) || 0) * (quickRates[quickCalcCurr]?.rate || 1)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400 font-mono">THB</span>
+                        <span className="text-xs font-bold text-slate-400 font-mono">THB</span>
                       </div>
                     </div>
                   </div>
@@ -1259,11 +1413,11 @@ export default function HomePage() {
                   <h3 className="text-xs font-black text-amber-700 dark:text-amber-400">
                     Super Admin Mode
                   </h3>
-                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                     ({user?.email})
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                   คุณมีสิทธิ์ควบคุมสูงสุด สามารถสลับดูเฉพาะทริปของตนเอง หรือทริปทั้งหมดของทุกคนในระบบได้
                 </p>
               </div>
@@ -1413,22 +1567,38 @@ export default function HomePage() {
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">กำลังโหลดรายการทริป...</span>
           </div>
         ) : filteredTrips.length === 0 ? (
-          <div className="text-center py-16 border border-dashed border-slate-300 dark:border-[#24324a] rounded-3xl p-8 bg-white dark:bg-[#161c27]">
+          <div className="text-center py-14 border border-dashed border-slate-300 dark:border-[#24324a] rounded-3xl p-8 bg-white dark:bg-[#161c27]">
             <Compass className="h-10 w-10 text-blue-600 dark:text-blue-400 mx-auto mb-3 opacity-80" />
-            <h3 className="font-bold text-base text-slate-900 dark:text-white mb-1">ยังไม่มีทริปตามเงื่อนไข</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 max-w-sm mx-auto font-medium">
-              สร้างทริปแรกของคุณเพื่อเริ่มจัดทำแผนเที่ยวและติดตามค่าใช้จ่าย
+            <h3 className="font-bold text-base text-slate-900 dark:text-white mb-1">
+              {trips.length === 0 ? 'ยังไม่มีทริปในบัญชีของคุณ' : 'ยังไม่มีทริปตามเงื่อนไขที่ค้นหา'}
+            </h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-5 max-w-md mx-auto font-medium">
+              สร้างทริปแรกของคุณเพื่อเริ่มจัดตารางเที่ยวและติดตามค่าใช้จ่าย หรือกดสร้างทริปตัวอย่างพร้อมข้อมูลครบชุดได้ในคลิกเดียว
             </p>
-            <button
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md cursor-pointer"
-            >
-              <Plus className="h-4 w-4" /> สร้างทริปใหม่
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer"
+              >
+                <Plus className="h-4 w-4" /> สร้างทริปใหม่
+              </button>
+              {trips.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleCreateSampleTrip()}
+                  disabled={actionLoading}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-2xl border border-blue-200 dark:border-[#4cd7f6]/35 bg-blue-50 hover:bg-blue-100 dark:bg-[#0d131f] dark:hover:bg-[#1a202c] text-blue-700 dark:text-[#4cd7f6] text-xs sm:text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>{actionLoading ? 'กำลังสร้าง...' : 'สร้างทริปตัวอย่างเพื่อทดลองใช้'}</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : homeTripViewMode === 'list' ? (
           <div className="space-y-3">
-            {filteredTrips.map((t, idx) => {
+            {gridDisplayTrips.map((t, idx) => {
               const tripName = t.name || t.title || 'ทริปท่องเที่ยว';
               const tripBudget = Number(t.total_budget ?? t.budget ?? 0);
               const statusBadge = getTripStatusBadge(t.start_date, t.end_date);
@@ -1467,26 +1637,26 @@ export default function HomePage() {
                     </div>
                     <div className="min-w-0 flex-1 space-y-1 text-left">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border ${badgeColorClass}`}>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black border ${badgeColorClass}`}>
                           {statusBadge.badgeText}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 dark:bg-[#0d131f] text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-[#24324a]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 dark:bg-[#0d131f] text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-[#24324a]">
                           {t.currency || 'JPY'}
                         </span>
                         {t.isOwner ? (
-                          <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">เจ้าของ</span>
+                          <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">เจ้าของ</span>
                         ) : (
-                          <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">สมาชิก</span>
+                          <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">สมาชิก</span>
                         )}
                       </div>
                       <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate">
                         {tripName}
                       </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
                         <Calendar className="h-3 w-3 text-blue-500 shrink-0" />
                         <span>
                           {t.start_date
-                            ? `${new Date(t.start_date).toLocaleDateString('th-TH')} - ${t.end_date ? new Date(t.end_date).toLocaleDateString('th-TH') : 'ไม่ระบุวันกลับ'}`
+                            ? formatThaiDateRange(t.start_date, t.end_date)
                             : 'ยังไม่ได้ระบุวันเดินทาง'}
                         </span>
                       </p>
@@ -1495,12 +1665,17 @@ export default function HomePage() {
 
                   <div className="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-dashed border-slate-200 dark:border-[#24324a] shrink-0">
                     <div className="text-left sm:text-right">
-                      <span className="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 block">
-                        TRIP BUDGET
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">
+                        งบประมาณทริป
                       </span>
                       <span className="font-mono font-black text-xs sm:text-sm text-slate-900 dark:text-white">
                         {tripBudget > 0 ? `${tripBudget.toLocaleString()} ${t.currency || 'JPY'}` : 'ไม่ระบุงบ'}
                       </span>
+                      {tripBudget > 0 && (t.currency || 'JPY') !== 'THB' && (
+                        <span className="block text-xs font-mono text-slate-500 dark:text-slate-400">
+                          ≈ ฿{Math.round(convertToThb(tripBudget, t.currency || 'JPY', fxRate)).toLocaleString()}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -1547,7 +1722,7 @@ export default function HomePage() {
             }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
           >
-            {filteredTrips.map((t, idx) => {
+            {gridDisplayTrips.map((t, idx) => {
               const tripName = t.name || t.title || 'ทริปท่องเที่ยว';
               const tripBudget = Number(t.total_budget ?? t.budget ?? 0);
               const statusBadge = getTripStatusBadge(t.start_date, t.end_date);
@@ -1595,37 +1770,39 @@ export default function HomePage() {
                     {/* Top Overlaid Badges & Quick Edit/Delete */}
                     <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border backdrop-blur-md shadow-xs ${badgeColorClass}`}>
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black border backdrop-blur-md shadow-xs ${badgeColorClass}`}>
                           {statusBadge.isPulse && (
                             <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
                           )}
                           <span>{statusBadge.badgeText}</span>
                         </span>
 
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-900/75 backdrop-blur-md text-white border border-white/15">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-900/75 backdrop-blur-md text-white border border-white/15">
                           {t.currency || 'JPY'}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {(t.isOwner || t.userRole === 'editor') && (
                           <button
                             type="button"
                             onClick={(e) => openEditModal(t, e)}
-                            className="p-1.5 rounded-xl bg-slate-900/65 hover:bg-slate-900 text-white/90 hover:text-white backdrop-blur-md transition-colors"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-900/65 hover:bg-slate-900 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer"
                             title="แก้ไขทริป"
+                            aria-label="แก้ไขทริป"
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
+                            <Edit3 className="h-4 w-4" />
                           </button>
                         )}
                         {t.isOwner && (
                           <button
                             type="button"
                             onClick={(e) => openDeleteModal(t, e)}
-                            className="p-1.5 rounded-xl bg-slate-900/65 hover:bg-rose-600 text-white/90 hover:text-white backdrop-blur-md transition-colors"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-900/65 hover:bg-rose-600 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer"
                             title="ลบทริป (เฉพาะเจ้าของ)"
+                            aria-label="ลบทริป"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         )}
                       </div>
@@ -1642,18 +1819,18 @@ export default function HomePage() {
                         <PlaneTakeoff className="h-4 w-4 text-slate-300 dark:text-slate-600 group-hover:text-blue-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mt-1" />
                       </div>
                       {t.start_date ? (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5 text-left">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5 text-left">
                           <Calendar className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                          <span>{new Date(t.start_date).toLocaleDateString('th-TH')} - {t.end_date ? new Date(t.end_date).toLocaleDateString('th-TH') : 'ไม่ระบุวันกลับ'}</span>
+                          <span>{formatThaiDateRange(t.start_date, t.end_date)}</span>
                         </p>
                       ) : (
-                        <p className="text-[11px] text-slate-400 font-medium flex items-center gap-1.5 text-left">
+                        <p className="text-xs text-slate-400 font-medium flex items-center gap-1.5 text-left">
                           <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                           <span>ยังไม่ได้ระบุวันเดินทาง</span>
                         </p>
                       )}
                       {statusBadge.subLabel && (
-                        <p className="text-[10px] font-bold text-blue-600/80 dark:text-blue-400/80">
+                        <p className="text-xs font-bold text-blue-600/80 dark:text-blue-400/80">
                           {statusBadge.subLabel}
                         </p>
                       )}
@@ -1662,12 +1839,17 @@ export default function HomePage() {
                     {/* Perforated Boarding Pass Stub Row */}
                     <div className="relative pt-3 border-t-2 border-dashed border-slate-200/80 dark:border-[#24324a] flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 block">
-                          TRIP BUDGET
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">
+                          งบประมาณทริป
                         </span>
                         <span className="font-mono font-black text-xs sm:text-sm text-slate-900 dark:text-white">
                           {tripBudget > 0 ? `${tripBudget.toLocaleString()} ${t.currency || 'JPY'}` : 'ไม่ระบุงบ'}
                         </span>
+                        {tripBudget > 0 && (t.currency || 'JPY') !== 'THB' && (
+                          <span className="block text-xs font-mono text-slate-500 dark:text-slate-400">
+                            ≈ ฿{Math.round(convertToThb(tripBudget, t.currency || 'JPY', fxRate)).toLocaleString()}
+                          </span>
+                        )}
                       </div>
 
                       <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-xs font-black text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-900/50 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 transition-all">
@@ -1699,7 +1881,7 @@ export default function HomePage() {
                   >
                     ไอเดียทริปถัดไปที่แนะนำ
                   </h2>
-                  <span className="text-[11px] text-[#7A7061] dark:text-slate-400 font-medium hidden sm:inline truncate">
+                  <span className="text-xs text-[#7A7061] dark:text-slate-400 font-medium hidden sm:inline truncate">
                     • เส้นทางสายธรรมชาติ ช้อปปิ้ง และอนิเมะที่เหมาะกับทริปหน้า
                   </span>
                 </div>
@@ -1707,12 +1889,12 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setIdeaPage((prev) => (prev + 1) % totalIdeaPages)}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#ffffff] hover:bg-[#f1f5f9] text-[#1e3a8a] border border-[#e2e8f0] hover:border-[#2563eb] dark:bg-[#161c27] dark:hover:bg-[#1a202c] dark:text-slate-200 dark:border-[#24324a] transition-colors cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-[#ffffff] hover:bg-[#f1f5f9] text-[#1e3a8a] border border-[#e2e8f0] hover:border-[#2563eb] dark:bg-[#161c27] dark:hover:bg-[#1a202c] dark:text-slate-200 dark:border-[#24324a] transition-colors cursor-pointer"
                   title="สลับดูเส้นทางแนะนำชุดถัดไป"
                 >
                   <Shuffle className="h-3 w-3 text-[#2563eb] dark:text-blue-400" />
                   <span>สลับไอเดีย</span>
-                  <span className="text-[10px] font-mono text-[#7A7061] dark:text-slate-400">
+                  <span className="text-xs font-mono text-[#7A7061] dark:text-slate-400">
                     {safeIdeaPage + 1}/{totalIdeaPages}
                   </span>
                 </button>
@@ -1733,7 +1915,7 @@ export default function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                      <span className="absolute bottom-2 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/55 text-white backdrop-blur-xs border border-white/15 max-w-[calc(100%-1.25rem)] truncate">
+                      <span className="absolute bottom-2 left-2.5 px-2 py-0.5 rounded-md text-xs font-bold bg-black/55 text-white backdrop-blur-xs border border-white/15 max-w-[calc(100%-1.25rem)] truncate">
                         {idea.badge}
                       </span>
                     </div>
@@ -1743,7 +1925,7 @@ export default function HomePage() {
                         <h3 className="text-xs font-serif font-black text-[#1e3a8a] dark:text-white leading-snug">
                           {idea.title}
                         </h3>
-                        <p className="text-[11px] text-[#6B6254] dark:text-slate-400 leading-relaxed line-clamp-2">
+                        <p className="text-xs text-[#6B6254] dark:text-slate-400 leading-relaxed line-clamp-2">
                           {idea.highlight}
                         </p>
                       </div>
@@ -1751,7 +1933,7 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={() => openCreateModalWithIdea(idea.title, idea.currency)}
-                        className="w-full py-1.5 px-3 rounded-xl text-[11px] font-bold bg-[#f1f5f9] hover:bg-[#1e3a8a] text-[#1e3a8a] hover:text-white border border-[#e2e8f0] dark:bg-[#0d131f] dark:hover:bg-blue-600 dark:text-slate-200 dark:border-[#24324a] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                        className="w-full py-1.5 px-3 rounded-xl text-xs font-bold bg-[#f1f5f9] hover:bg-[#1e3a8a] text-[#1e3a8a] hover:text-white border border-[#e2e8f0] dark:bg-[#0d131f] dark:hover:bg-blue-600 dark:text-slate-200 dark:border-[#24324a] transition-colors flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Plus className="h-3 w-3" />
                         <span>เริ่มวางแผนทริปนี้</span>
@@ -1797,7 +1979,7 @@ export default function HomePage() {
                   <h2 className="text-base font-black text-slate-900 dark:text-slate-100">
                     สร้างทริปท่องเที่ยวใหม่ 🎌
                   </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                     กำหนดชื่อทริป, งบประมาณ และช่วงเวลาเดินทาง
                   </p>
                 </div>
@@ -1871,13 +2053,13 @@ export default function HomePage() {
 
               {/* Quick Preset Buttons */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold text-slate-400 mr-1">งบแนะนำ:</span>
+                <span className="text-xs font-bold text-slate-400 mr-1">งบแนะนำ:</span>
                 {['50000', '100000', '200000', '300000'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setFormData({ ...formData, budget: preset })}
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       formData.budget === preset
                         ? 'bg-blue-600 text-white shadow-xs'
                         : 'bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-[#24324a] border border-slate-200 dark:border-[#24324a]'
@@ -1892,7 +2074,7 @@ export default function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-bold mb-1.5 text-slate-800 dark:text-slate-200">
-                    วันเริ่มเดินทาง (Start Date)
+                    วันเริ่มเดินทาง
                   </label>
                   <input
                     type="date"
@@ -1903,7 +2085,7 @@ export default function HomePage() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold mb-1.5 text-slate-800 dark:text-slate-200">
-                    วันเดินทางกลับ (End Date)
+                    วันเดินทางกลับ
                   </label>
                   <input
                     type="date"
@@ -1932,7 +2114,7 @@ export default function HomePage() {
                         <Sparkles className="h-3.5 w-3.5 text-[#2563eb]" />
                         <span>เติมแผนเที่ยวแนะนำตั้งต้น ({templateStops.length} จุดไฮไลท์)</span>
                       </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
                         สร้างไทม์ไลน์ สถานที่ ร้านอาหาร และ Plan B ให้พร้อมทันที (สามารถแก้ไขหรือลบทีหลังได้)
                       </p>
                     </div>
@@ -1981,8 +2163,8 @@ export default function HomePage() {
             </div>
 
             <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
-                Created Successfully
+              <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
+                สร้างทริปสำเร็จ
               </span>
               <h3 className="text-base font-black text-slate-900 dark:text-slate-100 mt-2">
                 สร้างทริปสำเร็จเรียบร้อยแล้ว! ✈️
@@ -2026,7 +2208,7 @@ export default function HomePage() {
                   <h2 className="text-base font-black text-slate-900 dark:text-slate-100">
                     แก้ไขรายละเอียดทริป
                   </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                     ปรับปรุงชื่อทริป, งบประมาณ และช่วงเวลาเดินทาง
                   </p>
                 </div>
@@ -2142,7 +2324,7 @@ export default function HomePage() {
                   <h2 className="text-base font-black text-slate-900 dark:text-slate-100">
                     เข้าร่วมทริปท่องเที่ยว 👥
                   </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                     ใส่รหัสเชิญ (Trip ID) ที่เพื่อนแชร์ให้คุณ
                   </p>
                 </div>

@@ -163,11 +163,11 @@ export default function ItemizedReceiptSplitter({
           <div>
             <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
               <span>แยกรายการสินค้า/เมนู & เลือกลูกทีมที่ร่วมหาร</span>
-              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-600 text-white">
+              <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-blue-600 text-white">
                 {items.length} รายการ
               </span>
             </h4>
-            <p className="text-[11px] text-slate-500 dark:text-slate-300 font-medium">
+            <p className="text-xs text-slate-500 dark:text-slate-300 font-medium">
               แตะไอคอนสมาชิกใต้แต่ละรายการ เพื่อระบุคนหาร
             </p>
           </div>
@@ -177,7 +177,7 @@ export default function ItemizedReceiptSplitter({
           <button
             type="button"
             onClick={() => onUpdateTotalAmount(sumOfItems)}
-            className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-black shrink-0 transition-all cursor-pointer shadow-xs active:scale-95"
+            className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shrink-0 transition-all cursor-pointer shadow-xs active:scale-95"
             title="ปรับยอดรวมบิลให้ตรงกับผลรวมของทุกรายการ"
           >
             ตั้งยอดบิล = {sumOfItems.toLocaleString()} {currency}
@@ -200,7 +200,7 @@ export default function ItemizedReceiptSplitter({
               {/* Row 1: Item Name, Price & Delete */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex-1 min-w-0 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-lg bg-blue-50 dark:bg-[#1a202c] text-blue-600 dark:text-blue-400 text-[10px] font-black flex items-center justify-center shrink-0 border border-blue-200/60 dark:border-[#24324a]">
+                  <span className="w-5 h-5 rounded-lg bg-blue-50 dark:bg-[#1a202c] text-blue-600 dark:text-blue-400 text-xs font-black flex items-center justify-center shrink-0 border border-blue-200/60 dark:border-[#24324a]">
                     {idx + 1}
                   </span>
                   <input
@@ -214,7 +214,7 @@ export default function ItemizedReceiptSplitter({
 
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="flex items-center gap-1 bg-slate-50 dark:bg-[#1a202c] px-2.5 py-1 rounded-xl border border-slate-200/80 dark:border-[#24324a]">
-                    <span className="text-[10px] font-bold text-slate-400">{currency}</span>
+                    <span className="text-xs font-bold text-slate-400">{currency}</span>
                     <input
                       type="number"
                       value={item.amount}
@@ -240,7 +240,7 @@ export default function ItemizedReceiptSplitter({
                 <button
                   type="button"
                   onClick={() => handleSelectAllForDish(item.id)}
-                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition-all cursor-pointer flex items-center gap-1 shadow-2xs ${
+                  className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1 shadow-2xs ${
                     isAllSelected
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'bg-slate-100 text-slate-600 dark:bg-[#1a202c] dark:text-slate-300 hover:bg-blue-50'
@@ -260,7 +260,7 @@ export default function ItemizedReceiptSplitter({
                       key={member.id}
                       type="button"
                       onClick={() => handleToggleMember(item.id, member.id)}
-                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 border shadow-2xs ${
+                      className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border shadow-2xs ${
                         isAssigned
                           ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 border-blue-300 dark:border-blue-800 scale-[1.02]'
                           : 'bg-slate-50 text-slate-500 dark:bg-[#1a202c]/50 dark:text-slate-400 border-slate-200/60 dark:border-[#24324a] opacity-60 hover:opacity-100'
@@ -275,7 +275,7 @@ export default function ItemizedReceiptSplitter({
                 })}
 
                 {assignedCount > 0 && (
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 ml-auto whitespace-nowrap">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-auto whitespace-nowrap">
                     (คนละ ≈ {splitPrice.toLocaleString()} {currency})
                   </span>
                 )}
@@ -317,7 +317,7 @@ export default function ItemizedReceiptSplitter({
             <Calculator className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <span>สรุปยอดที่แต่ละคนต้องจ่ายจากบิลนี้:</span>
           </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-300">
+          <span className="text-xs text-slate-500 dark:text-slate-300">
             รวม {sumOfItems.toLocaleString()} {currency}
           </span>
         </div>
@@ -339,17 +339,17 @@ export default function ItemizedReceiptSplitter({
                       {member.name}
                     </span>
                   </div>
-                  <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 shrink-0">
+                  <span className="text-xs font-bold text-blue-600 dark:text-blue-400 shrink-0">
                     {percentage}%
                   </span>
                 </div>
 
                 <div className="flex items-baseline justify-between pt-0.5 border-t border-slate-100 dark:border-[#24324a]">
-                  <span className="text-[10px] text-slate-400 font-medium">
+                  <span className="text-xs text-slate-400 font-medium">
                     {itemCount} รายการ
                   </span>
                   <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    {Math.round(total).toLocaleString()} <span className="text-[9px] font-normal text-slate-400">{currency}</span>
+                    {Math.round(total).toLocaleString()} <span className="text-xs font-normal text-slate-400">{currency}</span>
                   </span>
                 </div>
               </div>
@@ -358,7 +358,7 @@ export default function ItemizedReceiptSplitter({
         </div>
 
         {!isBalanced && (
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-xl border border-amber-200 dark:border-amber-900/60">
             <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
             <span>
               ยอดรวมของรายการ ({sumOfItems.toLocaleString()}) ต่างจากยอดบิลหลัก ({totalReceiptAmount.toLocaleString()}) อยู่ {Math.abs(diffAmount).toLocaleString()} {currency}

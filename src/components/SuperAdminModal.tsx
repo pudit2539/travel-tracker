@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { CatAvatarBadge } from '@/components/CatAvatarBadge';
 import { toast } from 'sonner';
-import { isSuperAdmin, SUPER_ADMIN_EMAILS } from '@/lib/permissions';
+import { isSuperAdmin } from '@/lib/permissions';
 
 interface SuperAdminModalProps {
   isOpen: boolean;
@@ -201,8 +201,8 @@ export default function SuperAdminModal({
         <div className="my-auto w-full max-w-sm rounded-3xl bg-white dark:bg-[#161c27] p-6 text-center space-y-4 border border-rose-500/30 shadow-2xl">
           <ShieldAlert className="h-12 w-12 text-rose-500 mx-auto" />
           <h2 className="text-base font-black text-slate-900 dark:text-white">ปฏิเสธการเข้าถึง (Access Denied)</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            หน้านี้สงวนสิทธิ์เฉพาะ Super Admin ({SUPER_ADMIN_EMAILS.join(', ')}) เท่านั้น
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            หน้านี้สงวนสิทธิ์เฉพาะผู้ดูแลระบบส่วนกลางเท่านั้น
           </p>
           <button
             onClick={onClose}
@@ -274,11 +274,11 @@ export default function SuperAdminModal({
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                   Super Admin Console & Audit
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500 text-white tracking-wider">
+                <span className="px-2 py-0.5 rounded-full text-xs font-black uppercase bg-amber-500 text-white tracking-wider">
                   Root Admin
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 ตรวจสอบกิจกรรม สมาชิกใหม่ และสิทธิ์ในระบบ ({currentUser?.email})
               </p>
             </div>
@@ -305,21 +305,21 @@ export default function SuperAdminModal({
         {/* System Stats Bar */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-2.5 sm:gap-y-0 sm:divide-x divide-slate-200 dark:divide-[#24324a] border-b border-slate-200 dark:border-[#24324a] bg-slate-50/60 dark:bg-[#161c27]/60 p-3 shrink-0 text-center">
           <div>
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">ผู้ใช้ทั้งหมด</span>
+            <span className="text-xs font-bold uppercase text-slate-400 block">ผู้ใช้ทั้งหมด</span>
             <span className="text-lg font-black text-slate-900 dark:text-white">{users.length}</span>
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">ผู้ใช้ใหม่ (0 ทริป)</span>
+            <span className="text-xs font-bold uppercase text-slate-400 block">ผู้ใช้ใหม่ (0 ทริป)</span>
             <span className="text-lg font-black text-blue-500">
               {users.filter(u => !trips.some(t => t.created_by === u.id) && !memberships.some(m => m.user_id === u.id)).length}
             </span>
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">ทริปทั้งหมดในระบบ</span>
+            <span className="text-xs font-bold uppercase text-slate-400 block">ทริปทั้งหมดในระบบ</span>
             <span className="text-lg font-black text-amber-500">{trips.length}</span>
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">สถานะสิทธิ์</span>
+            <span className="text-xs font-bold uppercase text-slate-400 block">สถานะสิทธิ์</span>
             <span className="text-xs font-bold text-emerald-500 flex items-center justify-center gap-1 mt-1">
               <ShieldCheck className="h-3.5 w-3.5" /> Full Access
             </span>
@@ -402,22 +402,22 @@ export default function SuperAdminModal({
                         <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate">
                           {t.name || t.title}
                         </h4>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-200 dark:bg-[#24324a] text-slate-700 dark:text-slate-300">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-200 dark:bg-[#24324a] text-slate-700 dark:text-slate-300">
                           {t.currency || 'JPY'}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                           {t.memberCount} สมาชิก
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
+                      <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                         <span className="flex items-center gap-1">
                           <span>สร้างโดย:</span>
                           <b className="text-slate-700 dark:text-slate-200">
                             {t.creator?.display_name || t.creator?.email || t.created_by?.slice(0, 8)}
                           </b>
                           {t.creator?.email && (
-                            <span className="text-[10px] text-slate-400">({t.creator.email})</span>
+                            <span className="text-xs text-slate-400">({t.creator.email})</span>
                           )}
                         </span>
                         {t.start_date && (
@@ -425,7 +425,7 @@ export default function SuperAdminModal({
                         )}
                         <span>• งบ: {Number(t.total_budget || 0).toLocaleString()} {t.currency}</span>
                       </div>
-                      <div className="text-[10px] font-mono text-slate-400">
+                      <div className="text-xs font-mono text-slate-400">
                         Trip ID: {t.id}
                       </div>
                     </div>
@@ -504,7 +504,7 @@ export default function SuperAdminModal({
 
               <div className="space-y-2">
                 {filteredUsers.map((u) => {
-                  const isRoot = SUPER_ADMIN_EMAILS.includes(u.email?.toLowerCase());
+                  const isRoot = u.is_super_admin === true || u.role === 'superadmin';
                   const userCreatedTrips = trips.filter((t) => t.created_by === u.id);
                   const userMemberships = memberships.filter((m) => m.user_id === u.id);
                   const isExpanded = expandedUserId === u.id;
@@ -523,20 +523,20 @@ export default function SuperAdminModal({
                                 {u.display_name || 'ผู้ใช้'}
                               </span>
                               {isRoot && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-0.5">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-0.5">
                                   <Crown className="h-2.5 w-2.5" /> Super Admin
                                 </span>
                               )}
                               {userCreatedTrips.length === 0 && userMemberships.length === 0 && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                                   🆕 สมาชิกใหม่
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-slate-400 block truncate">
+                            <span className="text-xs text-slate-400 block truncate">
                               {u.email}
                             </span>
-                            <span className="text-[9px] font-mono text-slate-400 block">
+                            <span className="text-xs font-mono text-slate-400 block">
                               UUID: {u.id}
                             </span>
                           </div>
@@ -544,10 +544,10 @@ export default function SuperAdminModal({
 
                         <div className="flex items-center gap-2 shrink-0">
                           <div className="text-right hidden sm:block">
-                            <span className="px-2 py-0.5 rounded-lg bg-slate-200/70 dark:bg-[#24324a] text-[10px] font-bold text-slate-700 dark:text-slate-300 block">
+                            <span className="px-2 py-0.5 rounded-lg bg-slate-200/70 dark:bg-[#24324a] text-xs font-bold text-slate-700 dark:text-slate-300 block">
                               {userCreatedTrips.length} ทริปที่สร้าง
                             </span>
-                            <span className="text-[10px] text-slate-400 block mt-0.5">
+                            <span className="text-xs text-slate-400 block mt-0.5">
                               {userMemberships.length} ทริปที่ร่วมกลุ่ม
                             </span>
                           </div>
@@ -568,12 +568,12 @@ export default function SuperAdminModal({
                         <div className="p-3.5 pt-0 border-t border-slate-200/60 dark:border-[#24324a]/60 bg-white/50 dark:bg-[#0d131f]/50 space-y-3">
                           {/* Trips created */}
                           <div>
-                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1.5 flex items-center gap-1">
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5 flex items-center gap-1">
                               <Compass className="h-3.5 w-3.5 text-amber-500" />
                               <span>ทริปที่ผู้ใช้นี้สร้างขึ้น ({userCreatedTrips.length}):</span>
                             </span>
                             {userCreatedTrips.length === 0 ? (
-                              <p className="text-[11px] text-slate-400 italic pl-2">ยังไม่เคยสร้างทริปใดๆ ในระบบ</p>
+                              <p className="text-xs text-slate-400 italic pl-2">ยังไม่เคยสร้างทริปใดๆ ในระบบ</p>
                             ) : (
                               <div className="space-y-1.5">
                                 {userCreatedTrips.map((t) => (
@@ -587,7 +587,7 @@ export default function SuperAdminModal({
                                     <Link
                                       href={`/trips/${t.id}`}
                                       target="_blank"
-                                      className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold flex items-center gap-1 shrink-0"
+                                      className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 shrink-0"
                                     >
                                       <Eye className="h-3 w-3" />
                                       <span>กดดูทริป</span>
@@ -600,12 +600,12 @@ export default function SuperAdminModal({
 
                           {/* Trips joined */}
                           <div>
-                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1.5 flex items-center gap-1">
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5 flex items-center gap-1">
                               <Users className="h-3.5 w-3.5 text-blue-500" />
                               <span>ทริปที่ถูกเชิญเข้าร่วมกลุ่ม ({userMemberships.length}):</span>
                             </span>
                             {userMemberships.length === 0 ? (
-                              <p className="text-[11px] text-slate-400 italic pl-2">ไม่ได้อยู่ในกลุ่มทริปใดๆ</p>
+                              <p className="text-xs text-slate-400 italic pl-2">ไม่ได้อยู่ในกลุ่มทริปใดๆ</p>
                             ) : (
                               <div className="space-y-1.5">
                                 {userMemberships.map((m) => {
@@ -619,7 +619,7 @@ export default function SuperAdminModal({
                                         <span className="font-bold text-slate-800 dark:text-slate-200 block truncate">
                                           {t?.name || t?.title || m.trip_id}
                                         </span>
-                                        <span className="text-[10px] text-blue-500 font-mono">
+                                        <span className="text-xs text-blue-500 font-mono">
                                           สิทธิ์: {m.role || 'viewer'}
                                         </span>
                                       </div>
@@ -627,7 +627,7 @@ export default function SuperAdminModal({
                                         <Link
                                           href={`/trips/${m.trip_id}`}
                                           target="_blank"
-                                          className="px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 text-blue-600 text-[10px] font-bold flex items-center gap-1"
+                                          className="px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 text-blue-600 text-xs font-bold flex items-center gap-1"
                                         >
                                           <Eye className="h-3 w-3" />
                                           <span>ดู</span>
@@ -635,7 +635,7 @@ export default function SuperAdminModal({
                                         <button
                                           type="button"
                                           onClick={() => handleForceRemoveMember(m.id, u.display_name || u.email, t?.name || 'ทริป')}
-                                          className="p-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[10px] font-bold flex items-center gap-1 border border-rose-200 dark:border-rose-900/40"
+                                          className="p-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold flex items-center gap-1 border border-rose-200 dark:border-rose-900/40"
                                           title="บังคับปลดออกจากทริปนี้"
                                         >
                                           <UserX className="h-3 w-3" />
@@ -696,10 +696,10 @@ export default function SuperAdminModal({
                           <div className="font-bold text-slate-900 dark:text-white truncate">
                             {log.title}
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                             {log.subtitle}
                           </p>
-                          <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium">
+                          <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
                             <span>โดย: <b className="text-slate-700 dark:text-slate-300">{log.actorName}</b> {log.actorEmail ? `(${log.actorEmail})` : ''}</span>
                             <span>•</span>
                             <span className="flex items-center gap-1 font-mono">
@@ -714,7 +714,7 @@ export default function SuperAdminModal({
                         <Link
                           href={`/trips/${log.meta.tripId}`}
                           target="_blank"
-                          className="px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-[#24324a] hover:bg-amber-500 hover:text-white text-slate-700 dark:text-slate-300 text-[10px] font-bold flex items-center gap-1 transition-all shrink-0 cursor-pointer"
+                          className="px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-[#24324a] hover:bg-amber-500 hover:text-white text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center gap-1 transition-all shrink-0 cursor-pointer"
                         >
                           <Eye className="h-3 w-3" />
                           <span>ดูทริป</span>
@@ -733,22 +733,18 @@ export default function SuperAdminModal({
               <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 space-y-2">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-bold text-xs">
                   <Crown className="h-4 w-4" />
-                  <span>รายชื่อ Super Admin บัญชีหลัก</span>
+                  <span>สถานะผู้ดูแลระบบส่วนกลาง</span>
                 </div>
-                <div className="space-y-1">
-                  {SUPER_ADMIN_EMAILS.map((email) => (
-                    <div key={email} className="flex items-center gap-2 text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                      <span>{email}</span>
-                      <span className="text-[10px] px-2 py-0.2 rounded-full bg-amber-500 text-white">Full Privileges</span>
-                    </div>
-                  ))}
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                  <span>ยืนยันตัวตนผ่านระบบตรวจสอบสิทธิ์ฝั่งเซิร์ฟเวอร์แล้ว</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500 text-white">Full Privileges</span>
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161c27] border border-slate-200 dark:border-[#24324a] space-y-2 text-xs text-slate-600 dark:text-slate-300">
                 <h4 className="font-bold text-slate-900 dark:text-white">เอกสิทธิ์ของ Super Admin ในระบบ:</h4>
-                <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed">
+                <ul className="list-disc list-inside space-y-1 text-xs leading-relaxed">
                   <li>มองเห็นทุกทริปที่ถูกสร้างขึ้นในระบบ ไม่ว่าจะถูกสร้างโดยใครก็ตาม</li>
                   <li>สามารถกดเข้าดูทริปใดก็ได้โดยไม่ต้องมีรหัสเชิญ (Bypass Permissions Lock)</li>
                   <li>สามารถบังคับลบทริป (Force Delete) และปลดสมาชิกออกจากทริปได้ทันที</li>

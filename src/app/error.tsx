@@ -35,7 +35,7 @@ export default function ErrorPage({
         </div>
 
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#f7a1b5] bg-[#e06b88]/20 px-2.5 py-0.5 rounded-full border border-[#e06b88]/40">
+          <span className="text-xs font-extrabold uppercase tracking-widest text-[#f7a1b5] bg-[#e06b88]/20 px-2.5 py-0.5 rounded-full border border-[#e06b88]/40">
             Crash Protection Safe Mode
           </span>
           <h1 className="text-lg font-black text-white mt-2">
@@ -47,7 +47,7 @@ export default function ErrorPage({
         </div>
 
         {error && (
-          <div className="text-left p-3 rounded-xl bg-black/40 border border-rose-900/40 text-[11px] font-mono text-rose-300 max-h-24 overflow-y-auto">
+          <div className="text-left p-3 rounded-xl bg-black/40 border border-rose-900/40 text-xs font-mono text-rose-300 max-h-24 overflow-y-auto">
             {error.message || error.toString()}
           </div>
         )}

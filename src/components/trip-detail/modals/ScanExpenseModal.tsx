@@ -257,7 +257,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                 บันทึกค่าใช้จ่าย 🧾
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 กรอกข้อมูลหรือสแกนใบเสร็จในหน้าเดียว
               </p>
             </div>
@@ -274,7 +274,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
         <div className="p-4 sm:p-5 pt-3 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain flex-1 min-h-0 custom-scrollbar space-y-4">
           {/* 1. Receipt Upload Area */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between px-1 text-[11px]">
+            <div className="flex items-center justify-between px-1 text-xs">
               <span className="text-slate-500 dark:text-slate-400 font-medium">
                 ⚡ สแกนตัวหนังสือตามภาพจริง (ไม่สุ่มมั่ว)
               </span>
@@ -309,7 +309,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                   <span className="text-xs font-black text-blue-600 dark:text-blue-400">
                     ถ่ายรูปใบเสร็จ หรือเลือกรูปจากโทรศัพท์
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
                     AI ช่วยเติมชื่อร้าน ยอดเงิน และรายการสินค้าให้อัตโนมัติ
                   </span>
                 </>
@@ -334,7 +334,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                 <button
                   type="button"
                   onClick={onOpenAiKeyModal}
-                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black shrink-0 cursor-pointer shadow-xs active:scale-95"
+                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shrink-0 cursor-pointer shadow-xs active:scale-95"
                 >
                   ใส่ API Key
                 </button>
@@ -355,11 +355,11 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
             {recentTemplates.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-black text-[#1d4ed8] dark:text-[#4cd7f6] flex items-center gap-1">
+                  <span className="text-xs font-black text-[#1d4ed8] dark:text-[#4cd7f6] flex items-center gap-1">
                     <RotateCcw className="h-3 w-3" />
                     <span>จดซ้ำจากบิลล่าสุดใน 1 วิ (Repeat Bill):</span>
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-400">แตะเพื่อดึงยอด</span>
+                  <span className="text-xs font-semibold text-slate-400">แตะเพื่อดึงยอด</span>
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar overscroll-x-contain">
                   {recentTemplates.map((tpl) => (
@@ -379,15 +379,15 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                         }));
                         toast.success(`⚡ ดึงบิล "${tpl.title}" (${tpl.amount.toLocaleString()} ${tpl.currency}) แล้ว`);
                       }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 border bg-[#eff6ff] dark:bg-[#080e19] text-[#1e3a8a] dark:text-[#dde2f3] border-[#bfdbfe] dark:border-[#4cd7f6]/30 hover:border-[#2563eb] cursor-pointer active:scale-95 transition-all"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border bg-[#eff6ff] dark:bg-[#080e19] text-[#1e3a8a] dark:text-[#dde2f3] border-[#bfdbfe] dark:border-[#4cd7f6]/30 hover:border-[#2563eb] cursor-pointer active:scale-95 transition-all"
                     >
                       <span className="truncate max-w-[130px]">{tpl.title}</span>
-                      <span className="font-mono text-[10px] text-[#2563eb] dark:text-[#4cd7f6]">
+                      <span className="font-mono text-xs text-[#2563eb] dark:text-[#4cd7f6]">
                         {tpl.currency === 'JPY' ? '¥' : '฿'}
                         {tpl.amount.toLocaleString()}
                       </span>
                       {tpl.count > 1 && (
-                        <span className="px-1.5 py-0.2 rounded-full bg-[#2563eb]/15 text-[#2563eb] dark:text-[#4cd7f6] text-[9px] font-mono">
+                        <span className="px-1.5 py-0.2 rounded-full bg-[#2563eb]/15 text-[#2563eb] dark:text-[#4cd7f6] text-xs font-mono">
                           {tpl.count}x
                         </span>
                       )}
@@ -400,10 +400,10 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
             {/* 1-Tap Quick Expense Presets */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-black text-slate-700 dark:text-slate-200 flex items-center gap-1">
+                <span className="text-xs font-black text-slate-700 dark:text-slate-200 flex items-center gap-1">
                   ⚡ กดเลือกด่วน 1-Tap (ไม่ต้องพิมพ์เอง):
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">เลื่อนซ้าย-ขวา ➔</span>
+                <span className="text-xs font-semibold text-slate-400">เลื่อนซ้าย-ขวา ➔</span>
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar overscroll-x-contain">
                 {QUICK_EXPENSE_PRESETS.map((preset) => {
@@ -421,7 +421,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                           amount: preset.defaultAmount ? String(preset.defaultAmount) : prev.amount,
                         }));
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 border transition-all cursor-pointer active:scale-95 ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition-all cursor-pointer active:scale-95 ${
                         isActive
                           ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                           : 'bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-200 border-slate-200/90 dark:border-[#24324a] hover:border-blue-400'
@@ -431,7 +431,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                       <span>{preset.label}</span>
                       {preset.defaultAmount && (
                         <span
-                          className={`text-[10px] font-mono ${
+                          className={`text-xs font-mono ${
                             isActive ? 'text-blue-100' : 'text-blue-600 dark:text-blue-400'
                           }`}
                         >
@@ -455,7 +455,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                   if (!merchantMatch) return null;
                   return (
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${merchantMatch.badgeClass}`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${merchantMatch.badgeClass}`}
                     >
                       <span>{merchantMatch.emoji}</span>
                       <span>{merchantMatch.label}</span>
@@ -490,7 +490,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                   <label className="block text-xs font-bold mb-1 text-slate-800 dark:text-slate-200 flex items-center justify-between">
                     <span>ยอดเงินรวม *</span>
                     {scannedData.items && scannedData.items.length > 0 && (
-                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold">
+                      <span className="text-xs text-blue-600 dark:text-blue-400 font-bold">
                         (คำนวณจากรายการ)
                       </span>
                     )}
@@ -517,7 +517,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                             key={quickCurr}
                             type="button"
                             onClick={() => setScannedData({ ...scannedData, currency: quickCurr })}
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-black transition-all cursor-pointer border ${
+                            className={`px-2 py-0.5 rounded-full text-xs font-black transition-all cursor-pointer border ${
                               active
                                 ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                                 : 'bg-slate-100 dark:bg-[#1a202c] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#24324a] hover:border-blue-400'
@@ -547,27 +547,48 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
               </div>
 
               {numericAmount > 0 && (
-                <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#161c27] border border-slate-200/70 dark:border-[#24324a] text-[11px]">
-                  <span className="text-slate-500 dark:text-slate-400 font-bold">
-                    ยอดแปลงประมาณการ
-                  </span>
-                  <span className="font-black font-mono text-blue-600 dark:text-[#4cd7f6]">
-                    {scannedData.currency === 'THB'
-                      ? `≈ ¥${Math.round(convertCurrency(numericAmount, 'THB', 'JPY', fxRate)).toLocaleString()} JPY`
-                      : `≈ ฿${convertCurrency(numericAmount, scannedData.currency, 'THB', fxRate).toLocaleString(undefined, { maximumFractionDigits: 2 })} THB`}
-                  </span>
+                <div className="space-y-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161c27] border border-slate-200/70 dark:border-[#24324a] text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400 font-bold">
+                      ยอดแปลงประมาณการ (ล็อกเรทประจำบิลนี้)
+                    </span>
+                    <span className="font-black font-mono text-blue-600 dark:text-[#4cd7f6]">
+                      {scannedData.currency === 'THB'
+                        ? `≈ ¥${Math.round(convertCurrency(numericAmount, 'THB', 'JPY', Number(scannedData.exchange_rate || fxRate))).toLocaleString()} JPY`
+                        : `≈ ฿${convertCurrency(numericAmount, scannedData.currency, 'THB', Number(scannedData.exchange_rate || fxRate)).toLocaleString(undefined, { maximumFractionDigits: 2 })} THB`}
+                    </span>
+                  </div>
+                  {scannedData.currency !== 'THB' && (
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-[#24324a]">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        เรทแลกจริงของบิลนี้ (1 {scannedData.currency} = THB)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.0001"
+                        min="0.0001"
+                        aria-label="เรทแลกเปลี่ยนของบิลนี้"
+                        placeholder={String(fxRate)}
+                        value={scannedData.exchange_rate ?? ''}
+                        onChange={(e) =>
+                          setScannedData({ ...scannedData, exchange_rate: e.target.value })
+                        }
+                        className="w-28 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#0d131f] text-right font-mono font-bold text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Smart Japan Tax-Free 10% / 8% 1-Tap Helper */}
               {taxFree && (scannedData.category === 'shopping' || taxFree.isEligible) && (
                 <div className="p-2.5 rounded-xl bg-[#eff6ff] dark:bg-[#080e19]/85 border border-[#bfdbfe] dark:border-[#4cd7f6]/25 space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-bold text-[#1e3a8a] dark:text-[#4cd7f6] flex items-center gap-1">
                       <span>🛂 ตัวช่วยหัก Tax-Free ญี่ปุ่น</span>
                     </span>
                     <span
-                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${
                         taxFree.isEligible
                           ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/30'
                           : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/30'
@@ -584,7 +605,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                       type="button"
                       onClick={() => handleApplyTaxFree('10')}
                       aria-label="หัก Tax-Free 10%"
-                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 dark:bg-[#161c27] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#24324a] text-[11px] font-bold text-[#0f172a] dark:text-[#dde2f3] flex items-center justify-between gap-1 cursor-pointer active:scale-95 transition-all"
+                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 dark:bg-[#161c27] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#24324a] text-xs font-bold text-[#0f172a] dark:text-[#dde2f3] flex items-center justify-between gap-1 cursor-pointer active:scale-95 transition-all"
                     >
                       <span>🛍️ หัก 10%</span>
                       <span className="font-mono text-[#2563eb] dark:text-[#4cd7f6]">
@@ -595,7 +616,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                       type="button"
                       onClick={() => handleApplyTaxFree('8')}
                       aria-label="หัก Tax-Free 8%"
-                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 dark:bg-[#161c27] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#24324a] text-[11px] font-bold text-[#0f172a] dark:text-[#dde2f3] flex items-center justify-between gap-1 cursor-pointer active:scale-95 transition-all"
+                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 dark:bg-[#161c27] dark:hover:bg-[#242a36] border border-[#bfdbfe] dark:border-[#24324a] text-xs font-bold text-[#0f172a] dark:text-[#dde2f3] flex items-center justify-between gap-1 cursor-pointer active:scale-95 transition-all"
                     >
                       <span>🍱 ขนม 8%</span>
                       <span className="font-mono text-[#0284c7] dark:text-[#7bd0ff]">
@@ -619,7 +640,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                         <span className="font-black text-amber-900 dark:text-amber-200 block">
                           ⚠️ พบรายการยอดซ้ำในวันเดียวกัน ({duplicateMatches.length} รายการ)
                         </span>
-                        <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300/90 block truncate">
+                        <span className="text-xs font-medium text-amber-800 dark:text-amber-300/90 block truncate">
                           ตรงกับ &ldquo;{duplicateMatches[0].title}&rdquo; •{' '}
                           {duplicateMatches[0].amount.toLocaleString()} {duplicateMatches[0].currency}
                           {duplicateMatches[0].payer_name
@@ -635,7 +656,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                         triggerHaptic('light');
                         setConfirmedDupSig(isDuplicateAcknowledged ? null : currentDupSig);
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0 cursor-pointer border transition-all ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-black shrink-0 cursor-pointer border transition-all ${
                         isDuplicateAcknowledged
                           ? 'bg-amber-600 text-white border-amber-600'
                           : 'bg-white dark:bg-[#161c27] text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700 hover:bg-amber-100'
@@ -770,7 +791,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                       <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
                         👥 ใครร่วมหารรายการนี้บ้าง? (Split With)
                       </label>
-                      <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
+                      <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
                         {effectiveSplit.length} คน
                       </span>
                     </div>
@@ -807,7 +828,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                     </div>
 
                     <div className="p-2.5 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white/70 dark:bg-[#161c27]/70 space-y-2">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         แตะเลือกสมาชิกที่ร่วมหาร:
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -845,7 +866,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                       </div>
 
                       {numericAmount > 0 && (
-                        <div className="pt-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between border-t border-slate-100 dark:border-[#24324a]/60 mt-1">
+                        <div className="pt-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-between border-t border-slate-100 dark:border-[#24324a]/60 mt-1">
                           <span>
                             {effectiveSplit.length === 1 ? (
                               <span className="text-amber-600 dark:text-amber-400 font-bold">
@@ -877,7 +898,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                   แยกรายการสินค้า / สมาชิกที่ร่วมหาร
                 </h3>
                 {scannedData.items && scannedData.items.length > 0 && (
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-600 text-white">
+                  <span className="text-xs font-black px-2 py-0.5 rounded-full bg-blue-600 text-white">
                     {scannedData.items.length} รายการ
                   </span>
                 )}
@@ -940,7 +961,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                     <span className="text-xs font-black text-slate-900 dark:text-white block">
                       แยกบันทึกเป็นรายการของแต่ละคนอัตโนมัติ 🪄
                     </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-300 block font-medium mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-300 block font-medium mt-0.5">
                       ระบบจะสร้างรายการค่าใช้จ่ายแยกชื่อตามยอดที่แต่ละคนกิน/ใช้จริง เพื่อให้เห็นสถิติชัดเจนในกราฟ
                     </span>
                   </div>
@@ -952,7 +973,7 @@ export const ScanExpenseModal = React.memo(function ScanExpenseModal({
                   💡 บิลนี้จะบันทึกเป็นยอดรวมก้อนเดียว ({scannedData.amount || '0'}{' '}
                   {scannedData.currency || 'THB'})
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-xs text-slate-400">
                   หรือกด{' '}
                   <button
                     type="button"
