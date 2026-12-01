@@ -23,6 +23,7 @@ import {
   extractAttractionSearchQuery,
   fetchGooglePlacesPhotoCandidates,
   buildStreetViewUrl,
+  toHighResPlaceImageUrl,
   PlacePhotoCandidate,
 } from '@/lib/placeThumbnails';
 import { uploadTripMedia } from '@/lib/mediaStorage';
@@ -530,7 +531,7 @@ export function PlacePhotoLightboxModal({
         {/* Full-Resolution Image Container */}
         <div className="relative bg-black flex items-center justify-center min-h-[240px] max-h-[68dvh] overflow-hidden">
           <img
-            src={imageUrl}
+            src={toHighResPlaceImageUrl(imageUrl)}
             alt={placeName}
             referrerPolicy="no-referrer"
             className="w-full max-h-[68dvh] object-contain select-none"

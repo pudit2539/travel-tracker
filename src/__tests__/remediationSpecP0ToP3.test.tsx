@@ -27,7 +27,14 @@ import {
 } from '@/lib/dateFormat';
 import { purgeClientAuthCaches } from '@/lib/sessionManager';
 import { isAllowedProxyImageUrl } from '@/app/api/place-photo/route';
-import { toProxiedPlaceImageUrl } from '@/lib/placeThumbnails';
+import {
+  toProxiedPlaceImageUrl,
+  toHighResPlaceImageUrl,
+  getPlaceVisualMeta,
+  extractAttractionSearchQuery,
+  setCustomPlacePhoto,
+} from '@/lib/placeThumbnails';
+import { supabase } from '@/lib/supabase';
 import { LandingHeroDemo } from '@/components/LandingHeroDemo';
 import { ActivityFormModal } from '@/components/trip-detail/modals/ActivityFormModal';
 import { ItineraryStopCard } from '@/components/trip-detail/ItineraryStopCard';
@@ -385,8 +392,11 @@ describe('Engineering Remediation Spec P0–P3 Comprehensive Verification Suite'
       expect(document.body.textContent).toContain('บันทึกกิจกรรม');
     });
 
-    it('displays category gradient fallback immediately when external stop photo fails to load', async () => {
-      const sampleStop = DEMO_ITINERARY[0];
+    it('displays category illustration & gradient fallback immediately when external stop photo fails to load', async () => {
+      const sampleStop = {
+        ...DEMO_ITINERARY[0],
+        image_url: 'https://broken.example/nonexistent-photo.jpg',
+      };
       await act(async () => {
         root!.render(
           <ItineraryStopCard
@@ -405,6 +415,9 @@ describe('Engineering Remediation Spec P0–P3 Comprehensive Verification Suite'
       });
 
       let img = container.querySelector('img[alt*="วัดเซนโซจิ"]');
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute('src')).toBe('https://broken.example/nonexistent-photo.jpg');
+
       while (img) {
         await act(async () => {
           img!.dispatchEvent(new Event('error'));
@@ -413,6 +426,162 @@ describe('Engineering Remediation Spec P0–P3 Comprehensive Verification Suite'
       }
 
       expect(container.querySelector('[data-testid="stop-image-fallback"]')).not.toBeNull();
+    });
+  });
+
+  describe('P1.5: Plan Card Photos, Universal Category Fallbacks, Flicker-Free Skeleton & Ghost Row Elimination', () => {
+    it('returns country-agnostic SVG category illustrations on non-Japan / generic stops with zero Osaka/Kyoto leakage', () => {
+      const seoulStop = getPlaceVisualMeta('เดินเที่ยวพระราชวังเคียงบกกุง (Gyeongbokgung Palace)', 'Seoul', 0);
+      const parisStop = getPlaceVisualMeta('เดินเล่นพักผ่อนตามอัธยาศัยริมแม่น้ำแซน', 'Paris', 1);
+      const genericCafe = getPlaceVisualMeta('แวะจิบกาแฟคาเฟ่บรรยากาศดี', 'Chiang Mai', 2);
+      const kiyomizu = getPlaceVisualMeta('ออกเดินทางแต่เช้ามืดไปวัดน้ำใส Kiyomizu-dera', 'Kyoto', 3);
+
+      expect(seoulStop.imageUrl.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+      expect(seoulStop.categoryLabel).not.toContain('Japan');
+      expect(parisStop.imageUrl.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+      expect(parisStop.categoryLabel).not.toContain('Japan');
+      expect(genericCafe.imageUrl.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+      expect(genericCafe.categoryLabel).toBe('Gourmet & Dining');
+      expect(kiyomizu.imageUrl).toBe('/covers/kiyomizu-dera.jpg');
+    });
+
+    it('extracts clean primary place queries without personal hotel/airline bias or parenthetical Thai notes', () => {
+      expect(
+        extractAttractionSearchQuery(
+          "ช้อปปิ้งห้าง AEON MALL KYOTO (ใกล้ที่พัก Hotel The M's Kyoto เดิน 5 นาที) — แวะ UNIQLO / GU / MUJI",
+          'Kyoto'
+        )
+      ).toBe('AEON MALL KYOTO');
+
+      expect(
+        extractAttractionSearchQuery(
+          'เดินเที่ยวพระราชวังเคียงบกกุง (Gyeongbokgung Palace)',
+          'Seoul',
+          'South Korea'
+        )
+      ).toBe('Gyeongbokgung Palace');
+
+      expect(
+        extractAttractionSearchQuery(
+          'เข้าเช็คอินและฝากกระเป๋าเดินทางที่โรงแรม Lotte Hotel Myeongdong (ทำเลดี เดิน 3 นาที)',
+          'Seoul',
+          'South Korea'
+        )
+      ).toBe('Lotte Hotel Myeongdong');
+    });
+
+    it('shows fixed-aspect skeleton shimmer during first-time lookup instead of flashing an unrelated stock photo', async () => {
+      const originalFetch = globalThis.fetch;
+      let resolveFetch!: (val: any) => void;
+      globalThis.fetch = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveFetch = resolve;
+          }) as any
+      );
+
+      try {
+        const uncachedStop = {
+          id: 'stop-uncached-p15',
+          trip_id: 'trip-seoul-2026',
+          date_label: '15 ธ.ค.',
+          time_slot: '10:00 - 12:00',
+          city: 'Seoul',
+          main_place: 'พระราชวังชางด็อกกุง (Changdeokgung Palace)',
+          sort_order: 1,
+        };
+
+        await act(async () => {
+          root!.render(
+            <ItineraryStopCard
+              item={uncachedStop}
+              idx={0}
+              totalItems={1}
+              canEditPlan={false}
+              reordering={false}
+              isPlanBOpen={false}
+              onTogglePlanB={() => {}}
+              onMoveActivity={() => {}}
+              onOpenEditActivity={() => {}}
+              onDeleteActivity={() => {}}
+            />
+          );
+        });
+
+        // While first-time lookup is in-flight: skeleton shimmer is shown and NO unrelated Unsplash stock <img> is flashed
+        expect(container.querySelector('[data-testid="stop-image-skeleton"]')).not.toBeNull();
+        expect(container.querySelector('img[alt*="พระราชวังชางด็อกกุง"]')).toBeNull();
+
+        // Resolve fetch with 640px Wikimedia photo
+        await act(async () => {
+          resolveFetch({
+            ok: true,
+            json: async () => ({
+              photoUrl: '/api/place-photo?proxyUrl=' + encodeURIComponent('https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Changdeokgung.jpg/640px-Changdeokgung.jpg'),
+              attribution: 'Wikimedia Commons',
+            }),
+          });
+        });
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it('upgrades 640px card thumbnails to 1280px/1200px HD for Lightbox viewing and never creates __meta_trip_data__ ghost rows', () => {
+      const cardWiki = toProxiedPlaceImageUrl(
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Dotonbori.jpg/640px-Dotonbori.jpg'
+      );
+      const hdWiki = toHighResPlaceImageUrl(cardWiki);
+      expect(decodeURIComponent(hdWiki)).toContain('/1280px-Dotonbori.jpg');
+      expect(toHighResPlaceImageUrl('https://images.unsplash.com/photo-123?w=640&q=80')).toContain(
+        'w=1200'
+      );
+
+      const fromSpy = vi.spyOn(supabase, 'from');
+      const insertedPayloads: any[] = [];
+      fromSpy.mockImplementation(((table: string) => {
+        const chain: any = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: async () => ({ data: null, error: null }),
+          update: (payload: any) => {
+            insertedPayloads.push({ table, op: 'update', payload });
+            return { eq: async () => ({ error: null }) };
+          },
+          upsert: async (payload: any) => {
+            insertedPayloads.push({ table, op: 'upsert', payload });
+            return { error: null };
+          },
+          insert: async (payload: any) => {
+            insertedPayloads.push({ table, op: 'insert', payload });
+            return { error: null };
+          },
+        };
+        return chain;
+      }) as any);
+
+      try {
+        setCustomPlacePhoto(
+          'Kiyomizu-dera',
+          'https://example.com/custom.jpg',
+          '11111111-2222-3333-4444-555555555555',
+          'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+        );
+
+        const ghostWrites = insertedPayloads.filter(
+          (entry) =>
+            JSON.stringify(entry.payload).includes('__meta_trip_data__') ||
+            JSON.stringify(entry.payload).includes('SYSTEM_TRIP_METADATA')
+        );
+        expect(ghostWrites).toHaveLength(0);
+        expect(
+          insertedPayloads.some(
+            (e) => e.table === 'itinerary_items' && e.op === 'update' && e.payload.image_url === 'https://example.com/custom.jpg'
+          )
+        ).toBe(true);
+      } finally {
+        fromSpy.mockRestore();
+      }
     });
   });
 });

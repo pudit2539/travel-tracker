@@ -323,7 +323,15 @@ ALTER TABLE public.trips
   ADD COLUMN IF NOT EXISTS invite_code TEXT UNIQUE,
   ADD COLUMN IF NOT EXISTS invite_enabled BOOLEAN DEFAULT true,
   ADD COLUMN IF NOT EXISTS invite_default_role TEXT DEFAULT 'viewer',
-  ADD COLUMN IF NOT EXISTS invite_updated_at TIMESTAMPTZ DEFAULT NOW();
+  ADD COLUMN IF NOT EXISTS invite_updated_at TIMESTAMPTZ DEFAULT NOW(),
+  ADD COLUMN IF NOT EXISTS cover_image TEXT,
+  ADD COLUMN IF NOT EXISTS cover_source TEXT,
+  ADD COLUMN IF NOT EXISTS cover_attribution TEXT;
+
+ALTER TABLE public.itinerary_items
+  ADD COLUMN IF NOT EXISTS image_url TEXT,
+  ADD COLUMN IF NOT EXISTS image_source TEXT,
+  ADD COLUMN IF NOT EXISTS image_attribution TEXT;
 
 ALTER TABLE public.expenses
   ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'cash',
@@ -345,10 +353,28 @@ CREATE TABLE IF NOT EXISTS public.trip_shared_settings (
   packing_checklist JSONB DEFAULT '[]'::jsonb,
   shopping_bag JSONB DEFAULT '[]'::jsonb,
   share_privacy JSONB DEFAULT '{}'::jsonb,
+  custom_place_photos JSONB DEFAULT '{}'::jsonb,
+  photos JSONB DEFAULT '[]'::jsonb,
+  checked_in_spots JSONB DEFAULT '{}'::jsonb,
+  stop_meta_map JSONB DEFAULT '{}'::jsonb,
+  train_bookings JSONB DEFAULT '[]'::jsonb,
+  shared_funds JSONB DEFAULT '[]'::jsonb,
+  guardian_map JSONB DEFAULT '{}'::jsonb,
+  deleted_entity_ids JSONB DEFAULT '{}'::jsonb,
   fx_rate NUMERIC(12, 6),
   updated_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.trip_shared_settings
+  ADD COLUMN IF NOT EXISTS custom_place_photos JSONB DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS photos JSONB DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS checked_in_spots JSONB DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS stop_meta_map JSONB DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS train_bookings JSONB DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS shared_funds JSONB DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS guardian_map JSONB DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS deleted_entity_ids JSONB DEFAULT '{}'::jsonb;
 
 ALTER TABLE public.trip_shared_settings ENABLE ROW LEVEL SECURITY;
 
@@ -426,6 +452,50 @@ BEGIN
     ALTER TABLE public.expenses
       ALTER COLUMN amount TYPE NUMERIC(12, 2) USING ROUND(COALESCE(amount, 0)::numeric, 2);
   END IF;
+END $$;
+
+-- ==================== PART 3.5 (P1.5): MIGRATE & PURGE LEGACY `__meta_trip_data__` GHOST ROWS ====================
+
+DO $$
+DECLARE
+  r RECORD;
+  v_json JSONB;
+  v_photos JSONB;
+BEGIN
+  FOR r IN
+    SELECT id, trip_id, backup_plan
+    FROM public.itinerary_items
+    WHERE date_label = '__meta_trip_data__'
+      AND backup_plan IS NOT NULL
+  LOOP
+    BEGIN
+      v_json := r.backup_plan::jsonb;
+      v_photos := COALESCE(v_json->'customPlacePhotos', '{}'::jsonb);
+
+      IF jsonb_typeof(v_photos) = 'object' THEN
+        UPDATE public.itinerary_items it
+        SET
+          image_url = COALESCE(
+            v_photos->>('item:' || it.id::text),
+            v_photos->>('place:' || lower(trim(it.main_place)))
+          ),
+          image_source = 'custom',
+          image_attribution = 'รูปที่คุณเลือกเอง'
+        WHERE it.trip_id = r.trip_id
+          AND it.date_label IS DISTINCT FROM '__meta_trip_data__'
+          AND it.image_url IS NULL
+          AND (
+            v_photos ? ('item:' || it.id::text)
+            OR (it.main_place IS NOT NULL AND v_photos ? ('place:' || lower(trim(it.main_place))))
+          );
+      END IF;
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
+  END LOOP;
+
+  DELETE FROM public.itinerary_items
+  WHERE date_label = '__meta_trip_data__';
 END $$;
 
 -- ==================== PART 4: GRANTS & REVIEW TEST ACCOUNT CLEANUP ====================

@@ -32,7 +32,8 @@ import { convertToThb, convertCurrency } from '@/lib/currency';
 import { copyToClipboard } from '@/lib/clipboard';
 import { supabase } from '@/lib/supabase';
 import { triggerConfetti } from '@/lib/confetti';
-import { usePlaceVisualMeta } from '@/lib/placeThumbnails';
+import { usePlaceVisualMeta, getResilientImageCandidates } from '@/lib/placeThumbnails';
+import { fetchTripSharedSettingsFromDb } from '@/lib/tripMetadata';
 import {
   CustomPlacePhotoModal,
   PlacePhotoLightboxModal,
@@ -51,8 +52,9 @@ function StayPhotoBanner({
 }) {
   const resolvedTripId = tripId || stay.tripId;
   const visual = usePlaceVisualMeta(stay.name, stay.city, idx, stay.id, resolvedTripId);
-  const [failedImgUrl, setFailedImgUrl] = useState<string | null>(null);
-  const imgErr = failedImgUrl === visual.imageUrl;
+  const candidates = useMemo(() => getResilientImageCandidates(visual), [visual]);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const activeSrc = visual.isLoading ? null : candidates.find((u) => !failedUrls.includes(u)) || null;
   const [showLightbox, setShowLightbox] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
@@ -64,12 +66,16 @@ function StayPhotoBanner({
         className={`relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-gradient-to-br ${visual.gradient} cursor-zoom-in group/hotelimg`}
         title="แตะเพื่อดูรูปตึกโรงแรมเต็มจอ / เปิดดูหน้าร้าน Google Street View"
       >
-        {!imgErr && (
+        {visual.isLoading && (
+          <div className="absolute inset-0 bg-slate-800/45 animate-pulse pointer-events-none" />
+        )}
+        {activeSrc && (
           <img
-            src={visual.imageUrl}
+            src={activeSrc}
             alt={stay.name}
             loading="lazy"
-            onError={() => setFailedImgUrl(visual.imageUrl)}
+            referrerPolicy="no-referrer"
+            onError={() => setFailedUrls((prev) => (prev.includes(activeSrc) ? prev : [...prev, activeSrc]))}
             className="w-full h-full object-cover group-hover/hotelimg:scale-105 transition-transform duration-500"
           />
         )}
@@ -339,20 +345,12 @@ export function AccommodationsCard({
         setStays(data);
       }
 
-      // 2. Fetch latest from Supabase metadata row
+      // 2. Fetch latest from `public.trip_shared_settings` (P1.5: no `__meta_trip_data__` ghost rows)
       try {
-        const { data: metaRow } = await supabase
-          .from('itinerary_items')
-          .select('backup_plan')
-          .eq('trip_id', tripId)
-          .eq('date_label', '__meta_trip_data__')
-          .maybeSingle();
-
-        if (metaRow?.backup_plan) {
-          const parsed = JSON.parse(metaRow.backup_plan);
-          if (parsed.accommodations !== undefined && Array.isArray(parsed.accommodations)) {
-            const hydratedStays = await Promise.all(
-              parsed.accommodations.map(async (stay: AccommodationStay) => {
+        const shared = await fetchTripSharedSettingsFromDb(tripId);
+        if (shared?.accommodations && Array.isArray(shared.accommodations)) {
+          const hydratedStays = await Promise.all(
+            shared.accommodations.map(async (stay: AccommodationStay) => {
                 if (stay.voucherFile) {
                   if (!stay.voucherFile.dataUrl && !stay.voucherFile.storageUrl && stay.voucherFile.storageKey) {
                     const localData = await getLocalReceiptPhoto(stay.voucherFile.storageKey);
@@ -379,7 +377,6 @@ export function AccommodationsCard({
                 localStorage.setItem(`travel_tracker_accommodations_${tripId}`, JSON.stringify(hydratedStays));
               } catch {}
             }
-          }
         }
       } catch (err) {
         console.warn('Accommodations fetch error:', err);

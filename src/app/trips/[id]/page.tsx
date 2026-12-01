@@ -69,14 +69,18 @@ import { getTripPaymentMethods, setExpensePaymentMethod, PaymentMethod } from '@
 import { syncExpenseToAccommodation } from '@/lib/accommodations';
 import { syncExpenseToFlight } from '@/lib/flights';
 import { calculateSettlement } from '@/lib/settlement';
-import { hydrateCustomPlacePhotosFromMap, triggerViewTransition } from '@/lib/placeThumbnails';
+import {
+  hydrateCustomPlacePhotosFromMap,
+  fetchRealPlacePhotoRecord,
+  triggerViewTransition,
+} from '@/lib/placeThumbnails';
 import { hydrateVisitedStampsFromSupabase } from '@/lib/visitedStamps';
 import { hydrateStopMetaFromSupabase } from '@/lib/smartTimeline';
 import { hydrateShoppingBagFromSupabase, updateShoppingBagItem, ShoppingBagItem, ShoppingItemStatus } from '@/lib/shoppingBag';
 import { hydrateTicketsVaultFromSupabase } from '@/lib/ticketsVault';
 import { hydratePackingChecklistFromSupabase } from '@/lib/packingChecklist';
 import { hydrateStarredPlacesFromSupabase, getStarredPlaces } from '@/lib/starredPlaces';
-import { fetchTripSharedSettingsFromDb } from '@/lib/tripMetadata';
+import { fetchTripSharedSettingsFromDb, syncTripMetadataToSupabase } from '@/lib/tripMetadata';
 import { downloadTripBackupJson, downloadTripExpensesCsv } from '@/lib/tripBackupExport';
 import { getAccommodations } from '@/lib/accommodations';
 import { getFlights } from '@/lib/flights';
@@ -591,6 +595,14 @@ export default function TripDetailPage() {
         if (metaItem?.backup_plan) {
           try {
             parsedMetaObj = JSON.parse(metaItem.backup_plan) || {};
+            // One-time automatic migration of legacy `__meta_trip_data__` ghost row into `trip_shared_settings`, then remove ghost row (P1.5 #1)
+            syncTripMetadataToSupabase(tripId, parsedMetaObj)
+              .then(() => {
+                if (metaItem?.id) {
+                  supabase.from('itinerary_items').delete().eq('id', metaItem.id).then(() => {});
+                }
+              })
+              .catch(() => {});
           } catch {}
         }
         const parsed: Record<string, any> = {
@@ -1309,22 +1321,48 @@ export default function TripDetailPage() {
         activityForm.transport_info
       );
 
+      // Resolve place photo at save-time and store directly in `itinerary_items.image_url` (P1.5 #1)
+      const resolvedPhoto = await fetchRealPlacePhotoRecord(
+        activityForm.main_place,
+        activityForm.city,
+        undefined,
+        trip?.country || undefined
+      ).catch(() => null);
+
+      const baseFields = {
+        date_label: activityForm.date_label,
+        time_slot: activityForm.time_slot,
+        city: activityForm.city,
+        main_place: activityForm.main_place,
+        main_place_links: placeLinksFiltered,
+        food_recommendation: foodFormatted,
+        food_links: foodLinksFiltered,
+        transport_info: fullTransport,
+        backup_plan: backupFormatted,
+        backup_links: backupLinksFiltered,
+      };
+
+      const photoFields = resolvedPhoto
+        ? {
+            image_url: resolvedPhoto.url,
+            image_source: resolvedPhoto.source,
+            image_attribution: resolvedPhoto.attribution || null,
+          }
+        : {};
+
       if (editingActivity) {
-        const { error } = await supabase
+        let { error } = await supabase
           .from('itinerary_items')
-          .update({
-            date_label: activityForm.date_label,
-            time_slot: activityForm.time_slot,
-            city: activityForm.city,
-            main_place: activityForm.main_place,
-            main_place_links: placeLinksFiltered,
-            food_recommendation: foodFormatted,
-            food_links: foodLinksFiltered,
-            transport_info: fullTransport,
-            backup_plan: backupFormatted,
-            backup_links: backupLinksFiltered,
-          })
+          .update({ ...baseFields, ...photoFields })
           .eq('id', editingActivity.id);
+
+        if (error && Object.keys(photoFields).length > 0) {
+          const retry = await supabase
+            .from('itinerary_items')
+            .update(baseFields)
+            .eq('id', editingActivity.id);
+          error = retry.error;
+        }
 
         if (!error) {
           markLocalAction();
@@ -1340,22 +1378,25 @@ export default function TripDetailPage() {
           nextOrder = activityForm.insert_after_order + 1;
         }
 
-        const { error } = await supabase.from('itinerary_items').insert([
+        let { error } = await supabase.from('itinerary_items').insert([
           {
             trip_id: tripId,
-            date_label: activityForm.date_label,
-            time_slot: activityForm.time_slot,
-            city: activityForm.city,
-            main_place: activityForm.main_place,
-            main_place_links: placeLinksFiltered,
-            food_recommendation: foodFormatted,
-            food_links: foodLinksFiltered,
-            transport_info: fullTransport,
-            backup_plan: backupFormatted,
-            backup_links: backupLinksFiltered,
+            ...baseFields,
+            ...photoFields,
             sort_order: nextOrder,
           },
         ]);
+
+        if (error && Object.keys(photoFields).length > 0) {
+          const retry = await supabase.from('itinerary_items').insert([
+            {
+              trip_id: tripId,
+              ...baseFields,
+              sort_order: nextOrder,
+            },
+          ]);
+          error = retry.error;
+        }
 
         if (!error) {
           markLocalAction();

@@ -130,9 +130,14 @@ function setServerCachedPhoto(key: string, val: CachedPlacePhoto): void {
   serverPhotoCache.set(key, val);
 }
 
-async function resolvePhotoMediaUri(photoName: string, apiKey: string): Promise<string | null> {
+async function resolvePhotoMediaUri(
+  photoName: string,
+  apiKey: string,
+  maxWidthPx: number = 640
+): Promise<string | null> {
   try {
-    const mediaUrl = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=1200&skipHttpRedirect=true&key=${encodeURIComponent(
+    const safeWidth = Math.min(1600, Math.max(320, Math.round(maxWidthPx || 640)));
+    const mediaUrl = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${safeWidth}&skipHttpRedirect=true&key=${encodeURIComponent(
       apiKey
     )}&solution_id=gmp_git_agentskills_v1`;
 
@@ -173,7 +178,9 @@ export async function GET(request: NextRequest) {
   const proxyUrl = (searchParams.get('proxyUrl') || '').trim();
   const query = (searchParams.get('q') || '').trim().slice(0, 120);
   const city = (searchParams.get('city') || '').trim().slice(0, 80);
+  const country = (searchParams.get('country') || '').trim().slice(0, 60);
   const wantCandidates = searchParams.get('candidates') === '1';
+  const requestedWidth = Number(searchParams.get('w')) || (wantCandidates ? 1200 : 640);
 
   // Optional Image Proxy Mode (P3.2): caches external Wikimedia/place photos via server edge cache
   // and prevents browser-direct 429 rate-limit stalls or hotlink blocks.
@@ -271,16 +278,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ photoUrl: null, photos: [], source: 'unconfigured' }, { status: 200 });
   }
 
-  // Clean arrows from city like "Kyoto -> Osaka" -> "Kyoto"
+  // Clean arrows from city like "Kyoto -> Osaka" -> "Kyoto" (never force Japan onto non-Japan trips — P1.5)
   const cleanCity = city.split(/->|→|\/|,/)[0].replace(/\(.*?\)/g, '').trim();
-  const fullQuery =
-    cleanCity && !query.toLowerCase().includes(cleanCity.toLowerCase())
-      ? `${query} ${cleanCity} Japan`
-      : /\bjapan\b/i.test(query)
-      ? query
-      : `${query} Japan`;
+  const parts = [query];
+  if (cleanCity && !query.toLowerCase().includes(cleanCity.toLowerCase())) {
+    parts.push(cleanCity);
+  }
+  if (country && !parts.join(' ').toLowerCase().includes(country.toLowerCase())) {
+    parts.push(country);
+  }
+  const fullQuery = parts.join(' ').trim();
 
-  const cacheKey = `${fullQuery.toLowerCase()}|candidates:${wantCandidates ? '1' : '0'}`;
+  const cacheKey = `${fullQuery.toLowerCase()}|w:${requestedWidth}|candidates:${wantCandidates ? '1' : '0'}`;
   const cachedPayload = getServerCachedPhoto(cacheKey);
   if (cachedPayload) {
     return NextResponse.json(cachedPayload, {
@@ -338,7 +347,7 @@ export async function GET(request: NextRequest) {
 
       const resolvedUris = await Promise.all(
         rawRefs.map(async (ref) => {
-          const uri = await resolvePhotoMediaUri(ref.name, apiKey);
+          const uri = await resolvePhotoMediaUri(ref.name, apiKey, requestedWidth);
           return uri
             ? ({
                 url: uri,
@@ -372,7 +381,7 @@ export async function GET(request: NextRequest) {
     }
 
     const firstPhoto = matchedPlace.photos[0];
-    const photoUri = await resolvePhotoMediaUri(firstPhoto.name, apiKey);
+    const photoUri = await resolvePhotoMediaUri(firstPhoto.name, apiKey, requestedWidth);
 
     if (!photoUri) {
       return NextResponse.json({ photoUrl: null, photos: [], source: 'invalid_photo_uri' }, { status: 200 });

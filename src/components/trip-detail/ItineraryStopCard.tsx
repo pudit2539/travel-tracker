@@ -52,14 +52,42 @@ function hasMeaningfulText(val?: string | null): boolean {
  * (e.g., expired Google Places photoUri or 403 hotlink block), automatically falls
  * back to visual.fallbackImageUrl instead of leaving a blank placeholder banner.
  */
+function useNearViewport(idx: number) {
+  const [isNear, setIsNear] = React.useState<boolean>(
+    () => idx < 4 || typeof IntersectionObserver === 'undefined'
+  );
+  const cardRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (isNear || typeof IntersectionObserver === 'undefined') return;
+    const el = cardRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setIsNear(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '320px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [isNear]);
+
+  return { cardRef, isNear };
+}
+
 function useResilientPlaceImage(visual: PlaceVisualMeta) {
   const [failedUrls, setFailedUrls] = React.useState<string[]>([]);
   const [loadedUrls, setLoadedUrls] = React.useState<string[]>([]);
 
   const candidates = React.useMemo(() => getResilientImageCandidates(visual), [visual]);
-  const activeSrc = candidates.find((u) => !failedUrls.includes(u)) || null;
+  const activeSrc = visual.isLoading ? null : candidates.find((u) => !failedUrls.includes(u)) || null;
   const isUsingFallback = Boolean(activeSrc && activeSrc !== visual.imageUrl);
-  const isImgLoaded = Boolean(activeSrc && loadedUrls.includes(activeSrc));
+  const isImgLoaded = Boolean(
+    activeSrc && (activeSrc.startsWith('data:image/svg+xml') || loadedUrls.includes(activeSrc))
+  );
 
   const handleImgLoad = React.useCallback(() => {
     if (!activeSrc) return;
@@ -403,7 +431,13 @@ function ItineraryStopCardComponent({
     activeStopMeta.closeTime
   );
 
-  const visual = usePlaceVisualMeta(item.main_place, item.city, idx, item.id, item.trip_id);
+  const { cardRef, isNear } = useNearViewport(idx);
+  const visual = usePlaceVisualMeta(item.main_place, item.city, idx, item.id, item.trip_id, {
+    persistedImageUrl: item.image_url,
+    persistedSource: item.image_source,
+    persistedAttribution: item.image_attribution,
+    enabled: isNear,
+  });
   const { activeSrc, isUsingFallback, isImgLoaded, handleImgLoad, handleImgError } = useResilientPlaceImage(visual);
   const transitGuide = React.useMemo(() => parseTransitInfo(item.transport_info), [item.transport_info]);
   const hasTransitNote = hasMeaningfulText(transitGuide.details);
@@ -451,6 +485,7 @@ function ItineraryStopCardComponent({
   return (
     <>
       <div
+        ref={cardRef}
         style={
           idx > 2 && !showAdminMenu
             ? { contentVisibility: 'auto', containIntrinsicSize: '0 320px' }
@@ -505,14 +540,15 @@ function ItineraryStopCardComponent({
                 <path d="M0,130 C150,90 260,170 400,110 L400,200 L0,200 Z" fill="#080e19" />
               </svg>
 
-              {activeSrc && !isImgLoaded && (
+              {(visual.isLoading || (activeSrc && !isImgLoaded)) && (
                 <div
+                  data-testid="stop-image-skeleton"
                   aria-hidden="true"
                   className="absolute inset-0 bg-slate-800/45 animate-pulse"
                 />
               )}
 
-              {activeSrc ? (
+              {visual.isLoading ? null : activeSrc ? (
                 <img
                   ref={(el) => {
                     if (el && el.complete && el.naturalWidth > 0 && !isImgLoaded) {
@@ -1574,7 +1610,7 @@ function ItineraryStopCardComponent({
         <PlacePhotoLightboxModal
           isOpen={showLightbox}
           onClose={() => setShowLightbox(false)}
-          imageUrl={activeSrc || visual.imageUrl}
+          imageUrl={visual.hdImageUrl || activeSrc || visual.imageUrl}
           placeName={item.main_place || 'จุดหมาย'}
           city={item.city}
           tagLabel={visual.tagLabel}
@@ -1612,7 +1648,13 @@ function ItineraryThumbnailCardComponent({
   const [showCustomPhotoModal, setShowCustomPhotoModal] = React.useState(false);
   const [showLightbox, setShowLightbox] = React.useState(false);
 
-  const visual = usePlaceVisualMeta(item.main_place, item.city, idx, item.id, item.trip_id);
+  const { cardRef, isNear } = useNearViewport(idx);
+  const visual = usePlaceVisualMeta(item.main_place, item.city, idx, item.id, item.trip_id, {
+    persistedImageUrl: item.image_url,
+    persistedSource: item.image_source,
+    persistedAttribution: item.image_attribution,
+    enabled: isNear,
+  });
   const { activeSrc, isImgLoaded, handleImgLoad, handleImgError } = useResilientPlaceImage(visual);
   const transitGuide = React.useMemo(() => parseTransitInfo(item.transport_info), [item.transport_info]);
   const hasTransitNote = hasMeaningfulText(transitGuide.details);
@@ -1622,6 +1664,7 @@ function ItineraryThumbnailCardComponent({
   return (
     <>
       <div
+        ref={cardRef}
         className={`group rounded-xl border border-[#e2e8f0] dark:border-[#1e293b] border-l-4 border-l-[#2563eb] overflow-hidden flex flex-col justify-between transition-all duration-300 bg-white dark:bg-[#161c27] shadow-[0_3px_14px_rgba(35,30,20,0.05)] hover:-translate-y-0.5`}
       >
         {/* Top Visual Thumbnail (Clean media strip — title lives cleanly below image) */}
@@ -1629,17 +1672,18 @@ function ItineraryThumbnailCardComponent({
           <div
             onClick={() => setShowLightbox(true)}
             style={{ aspectRatio: '16 / 10' }}
-            className="relative w-full aspect-[16/10] flex flex-col justify-between p-2.5 sm:p-3 bg-gradient-to-br from-[#1e3a8a] to-[#1e3a8a] cursor-zoom-in overflow-hidden"
+            className="relative w-full aspect-[16/10] flex flex-col justify-between p-2.5 sm:p-3 bg-gradient-to-br from-[#081326] to-[#1e3a8a] cursor-zoom-in overflow-hidden"
             title="แตะที่รูปเพื่อขยายเต็มจอ / ดูหน้าร้าน Street View"
           >
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
-              {activeSrc && !isImgLoaded && (
+              {(visual.isLoading || (activeSrc && !isImgLoaded)) && (
                 <div
+                  data-testid="thumbnail-image-skeleton"
                   aria-hidden="true"
                   className="absolute inset-0 bg-slate-800/45 animate-pulse"
                 />
               )}
-              {activeSrc ? (
+              {visual.isLoading ? null : activeSrc ? (
                 <img
                   ref={(el) => {
                     if (el && el.complete && el.naturalWidth > 0 && !isImgLoaded) {
@@ -1843,7 +1887,7 @@ function ItineraryThumbnailCardComponent({
         <PlacePhotoLightboxModal
           isOpen={showLightbox}
           onClose={() => setShowLightbox(false)}
-          imageUrl={activeSrc || visual.imageUrl}
+          imageUrl={visual.hdImageUrl || activeSrc || visual.imageUrl}
           placeName={item.main_place || 'จุดหมาย'}
           city={item.city}
           tagLabel={visual.tagLabel}
@@ -2075,7 +2119,7 @@ function ItineraryCompactRowComponent({
         <PlacePhotoLightboxModal
           isOpen={showLightbox}
           onClose={() => setShowLightbox(false)}
-          imageUrl={activeSrc || visual.imageUrl}
+          imageUrl={visual.hdImageUrl || activeSrc || visual.imageUrl}
           placeName={item.main_place || 'จุดหมาย'}
           city={item.city}
           tagLabel={visual.tagLabel}

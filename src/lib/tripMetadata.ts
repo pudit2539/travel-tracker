@@ -191,33 +191,9 @@ export async function syncTripMetadataToSupabase(
     } catch {}
 
     try {
-      const query = supabase
-        .from('itinerary_items')
-        .select('id, backup_plan')
-        .eq('trip_id', tripId)
-        .eq('date_label', '__meta_trip_data__');
-
-      let existing: { id: string; backup_plan?: string | null } | null = null;
-
-      if (typeof (query as any).order === 'function') {
-        const { data: rows } = await (query as any).order('id', { ascending: true }).limit(1);
-        existing = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-      } else if (typeof (query as any).maybeSingle === 'function') {
-        const { data } = await (query as any).maybeSingle();
-        existing = data || null;
-      } else {
-        const { data } = await query;
-        existing = Array.isArray(data) ? data[0] : data;
-      }
-
-      let payload: TripMetadataPayload = {};
-      if (existing?.backup_plan) {
-        try {
-          payload = JSON.parse(existing.backup_plan);
-        } catch {
-          payload = {};
-        }
-      }
+      // Load existing shared settings from dedicated `public.trip_shared_settings` table (P1.1 & P1.5: zero `__meta_trip_data__` ghost rows!)
+      const existingSettings = await fetchTripSharedSettingsFromDb(tripId);
+      const payload: TripMetadataPayload = existingSettings ? { ...existingSettings } : {};
 
       const deletedEntityIds = updates.deletedEntityIds
         ? { ...(payload.deletedEntityIds || {}), ...updates.deletedEntityIds }
@@ -297,12 +273,38 @@ export async function syncTripMetadataToSupabase(
             : payload.sharePrivacy,
       });
 
-      const jsonStr = JSON.stringify(merged);
+      const sharedTable = supabase.from('trip_shared_settings') as any;
+      if (sharedTable && typeof sharedTable.upsert === 'function') {
+        const fullPayload = {
+          trip_id: tripId,
+          expense_splits: merged.splits || {},
+          payment_methods: merged.paymentMethods || {},
+          settled_transfers: merged.settledTransfers || {},
+          custom_categories: merged.customCategories || [],
+          category_budgets: merged.categoryBudgets || {},
+          member_budgets: merged.memberBudgets || {},
+          accommodations: merged.accommodations || [],
+          flights: merged.flights || [],
+          starred_places: merged.starredPlaces || [],
+          tickets_vault: merged.ticketsVault || [],
+          packing_checklist: merged.packingChecklist || [],
+          shopping_bag: merged.shoppingBag || [],
+          share_privacy: merged.sharePrivacy || {},
+          custom_place_photos: merged.customPlacePhotos || {},
+          photos: merged.photos || [],
+          checked_in_spots: merged.checkedInSpots || {},
+          stop_meta_map: merged.stopMetaMap || {},
+          train_bookings: merged.trainBookings || [],
+          shared_funds: merged.sharedFunds || [],
+          guardian_map: merged.guardianMap || {},
+          deleted_entity_ids: merged.deletedEntityIds || {},
+          fx_rate: merged.fxRate ?? null,
+          updated_at: new Date().toISOString(),
+        };
 
-      // 1. Primary Relational/JSONB Cloud Table: public.trip_shared_settings (P1.1)
-      try {
-        const sharedTable = supabase.from('trip_shared_settings') as any;
-        if (sharedTable && typeof sharedTable.upsert === 'function') {
+        const { error: upsertErr } = await sharedTable.upsert(fullPayload, { onConflict: 'trip_id' });
+        if (upsertErr) {
+          // Fallback to base P1.1 columns if P1.5 columns have not been applied yet
           await sharedTable.upsert(
             {
               trip_id: tripId,
@@ -325,26 +327,6 @@ export async function syncTripMetadataToSupabase(
             { onConflict: 'trip_id' }
           );
         }
-      } catch {
-        // Graceful fallback if migration 20261201010000_p1_cloud_sync_and_invites.sql has not been applied yet
-      }
-
-      // 2. Backwards-compatible mirror in itinerary_items (__meta_trip_data__)
-      const itinTable = supabase.from('itinerary_items') as any;
-      if (existing?.id && typeof itinTable?.update === 'function') {
-        await itinTable
-          .update({ backup_plan: jsonStr })
-          .eq('id', existing.id);
-      } else if (typeof itinTable?.insert === 'function') {
-        await itinTable.insert([
-          {
-            trip_id: tripId,
-            date_label: '__meta_trip_data__',
-            main_place: 'Metadata System Record',
-            backup_plan: jsonStr,
-            sort_order: 999999,
-          },
-        ]);
       }
     } catch (err) {
       console.warn('Cloud metadata sync warning:', err);
@@ -377,6 +359,14 @@ export async function fetchTripSharedSettingsFromDb(tripId: string): Promise<Par
       packingChecklist: Array.isArray(data.packing_checklist) && data.packing_checklist.length > 0 ? data.packing_checklist : undefined,
       shoppingBag: Array.isArray(data.shopping_bag) && data.shopping_bag.length > 0 ? data.shopping_bag : undefined,
       sharePrivacy: data.share_privacy || undefined,
+      customPlacePhotos: data.custom_place_photos || undefined,
+      photos: Array.isArray(data.photos) && data.photos.length > 0 ? data.photos : undefined,
+      checkedInSpots: data.checked_in_spots || undefined,
+      stopMetaMap: data.stop_meta_map || undefined,
+      trainBookings: Array.isArray(data.train_bookings) && data.train_bookings.length > 0 ? data.train_bookings : undefined,
+      sharedFunds: Array.isArray(data.shared_funds) && data.shared_funds.length > 0 ? data.shared_funds : undefined,
+      guardianMap: data.guardian_map || undefined,
+      deletedEntityIds: data.deleted_entity_ids || undefined,
       fxRate: data.fx_rate ? Number(data.fx_rate) : undefined,
     };
   } catch {

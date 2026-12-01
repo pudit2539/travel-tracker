@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Clock, Compass, Check, Plane } from 'lucide-react';
 import AnimatedNumber from '@/components/AnimatedNumber';
 import { formatThaiDateRange } from '@/lib/dateFormat';
+import { CUSTOM_PHOTO_CHANGED_EVENT, getCustomPlacePhoto } from '@/lib/placeThumbnails';
 
 interface TripHeroCoverProps {
   trip: any;
@@ -47,8 +48,21 @@ export function TripHeroCover({
     };
   }, []);
 
+  const [customCoverOverride, setCustomCoverOverride] = useState<string | null>(() =>
+    getCustomPlacePhoto(trip?.name)
+  );
+
+  useEffect(() => {
+    const syncCustomCover = () => setCustomCoverOverride(getCustomPlacePhoto(trip?.name));
+    syncCustomCover();
+    if (typeof window === 'undefined') return;
+    window.addEventListener(CUSTOM_PHOTO_CHANGED_EVENT, syncCustomCover);
+    return () => window.removeEventListener(CUSTOM_PHOTO_CHANGED_EVENT, syncCustomCover);
+  }, [trip?.name]);
+
   // Destination Cover Image detection based on trip name or country
   const coverImage = useMemo(() => {
+    if (customCoverOverride) return customCoverOverride;
     if (trip?.cover_image) return trip.cover_image;
 
     const text = `${trip?.name || ''} ${trip?.destination || ''} ${trip?.country || ''}`.toLowerCase();
@@ -74,7 +88,7 @@ export function TripHeroCover({
 
     // Default aesthetic travel cover
     return 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1200&q=80';
-  }, [trip]);
+  }, [trip, customCoverOverride]);
 
   // Trip Countdown / Status Calculation (Clean, No Emojis)
   const tripCountdown = useMemo(() => {

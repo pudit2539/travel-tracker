@@ -43,6 +43,7 @@ function TripCoverMedia({
   tripName,
   highlightPlace,
   highlightCity,
+  coverImage,
   idx,
   className = 'w-full h-full object-cover transition-transform duration-500 group-hover:scale-105',
   showBottomTag = false,
@@ -54,6 +55,7 @@ function TripCoverMedia({
   tripName: string;
   highlightPlace?: string;
   highlightCity?: string;
+  coverImage?: string | null;
   idx: number;
   className?: string;
   showBottomTag?: boolean;
@@ -62,15 +64,19 @@ function TripCoverMedia({
   priority?: boolean;
 }) {
   const targetPlace = highlightPlace || tripName;
-  const visual = usePlaceVisualMeta(targetPlace, highlightCity, idx, undefined, tripId);
+  const visual = usePlaceVisualMeta(targetPlace, highlightCity, idx, undefined, tripId, {
+    persistedImageUrl: coverImage,
+  });
   const candidates = useMemo(() => getResilientImageCandidates(visual), [visual]);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [loadedUrls, setLoadedUrls] = useState<string[]>([]);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
-  const activeSrc = candidates.find((u) => !failedUrls.includes(u)) || null;
-  const imgErr = !activeSrc;
-  const imgLoaded = Boolean(activeSrc && loadedUrls.includes(activeSrc));
+  const activeSrc = visual.isLoading ? null : candidates.find((u) => !failedUrls.includes(u)) || null;
+  const imgErr = !visual.isLoading && !activeSrc;
+  const imgLoaded = Boolean(
+    activeSrc && (activeSrc.startsWith('data:image/svg+xml') || loadedUrls.includes(activeSrc))
+  );
 
   const markLoaded = useCallback((url: string) => {
     setLoadedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
@@ -82,14 +88,14 @@ function TripCoverMedia({
 
   return (
     <>
-      {!imgErr && !imgLoaded && (
+      {(visual.isLoading || (!imgErr && !imgLoaded)) && (
         <div
           data-testid="trip-cover-skeleton"
           aria-hidden="true"
           className="absolute inset-0 bg-slate-200/40 dark:bg-slate-800/50 animate-pulse pointer-events-none"
         />
       )}
-      {imgErr ? (
+      {visual.isLoading ? null : !activeSrc ? (
         <div
           data-testid="trip-cover-fallback"
           className={`absolute inset-0 bg-gradient-to-br ${visual.gradient} flex flex-col items-center justify-center gap-1.5 p-3 text-white select-none`}
@@ -1226,6 +1232,7 @@ export default function HomePage() {
                   tripName={upcomingTrip.name || upcomingTrip.title || 'ทริปท่องเที่ยว'}
                   highlightPlace={upcomingTrip.highlightPlace}
                   highlightCity={upcomingTrip.highlightCity}
+                  coverImage={upcomingTrip.cover_image}
                   idx={0}
                   priority
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
@@ -1776,6 +1783,7 @@ export default function HomePage() {
                       tripName={tripName}
                       highlightPlace={t.highlightPlace}
                       highlightCity={t.highlightCity}
+                      coverImage={t.cover_image}
                       idx={idx}
                       showBottomTag={true}
                       isOwner={t.isOwner}

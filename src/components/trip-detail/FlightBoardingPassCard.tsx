@@ -19,6 +19,7 @@ import {
 import { convertToThb, convertCurrency } from '@/lib/currency';
 import { supabase } from '@/lib/supabase';
 import { triggerConfetti } from '@/lib/confetti';
+import { fetchTripSharedSettingsFromDb } from '@/lib/tripMetadata';
 import { copyToClipboard } from '@/lib/clipboard';
 import { sanitizeSpentAtDate } from './AccommodationsCard';
 import { useIsMounted } from '@/lib/useIsMounted';
@@ -104,34 +105,13 @@ export function FlightBoardingPassCard({
         setFlights(local);
       }
 
-      // 2. Fetch latest from Supabase metadata row
+      // 2. Fetch latest from `public.trip_shared_settings` (P1.5: zero `__meta_trip_data__` ghost rows)
       try {
-        const { data: metaRow } = await supabase
-          .from('itinerary_items')
-          .select('backup_plan')
-          .eq('trip_id', tripId)
-          .eq('date_label', '__meta_trip_data__')
-          .maybeSingle();
-
-        if (metaRow?.backup_plan) {
-          const parsed = JSON.parse(metaRow.backup_plan);
-          if (parsed.flights !== undefined && Array.isArray(parsed.flights)) {
-            setFlights(parsed.flights);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem(`flight_pass_${tripId}`, JSON.stringify(parsed.flights));
-            }
-          } else if (parsed.flight) {
-            // Backward compatibility for single flight
-            const singleFlight = [{
-              ...parsed.flight,
-              id: parsed.flight.id || 'flight_default',
-              tripId,
-              createdAt: parsed.flight.createdAt || Date.now(),
-            }];
-            setFlights(singleFlight);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem(`flight_pass_${tripId}`, JSON.stringify(singleFlight));
-            }
+        const shared = await fetchTripSharedSettingsFromDb(tripId);
+        if (shared?.flights && Array.isArray(shared.flights)) {
+          setFlights(shared.flights);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(`flight_pass_${tripId}`, JSON.stringify(shared.flights));
           }
         }
       } catch (err) {

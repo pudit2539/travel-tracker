@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { deleteTripMedia } from '@/lib/mediaStorage';
+import { syncTripMetadataToSupabase, fetchTripSharedSettingsFromDb } from '@/lib/tripMetadata';
 
 export interface PlacePhotoCandidate {
   url: string;
@@ -11,16 +12,97 @@ export interface PlacePhotoCandidate {
 
 export interface PlaceVisualMeta {
   imageUrl: string;
+  hdImageUrl?: string;
   fallbackImageUrl?: string;
   gradient: string;
   emoji: string;
   tagLabel: string;
   categoryLabel: string;
   wikiQuery?: string;
-  /** Photo source attribution ('Google Maps' | 'Wikimedia HD' | 'Custom' | 'Curated HD') */
-  photoSource?: 'google_places' | 'wikimedia_hd' | 'custom' | 'curated';
+  /** Photo source attribution ('google_places' | 'wikimedia_hd' | 'custom' | 'curated' | 'persisted' | 'illustration') */
+  photoSource?: 'google_places' | 'wikimedia_hd' | 'custom' | 'curated' | 'persisted' | 'illustration';
   attributionText?: string;
   isCustomPhoto?: boolean;
+  isLoading?: boolean;
+}
+
+export interface UsePlaceVisualMetaOptions {
+  persistedImageUrl?: string | null;
+  persistedSource?: string | null;
+  persistedAttribution?: string | null;
+  country?: string | null;
+  enabled?: boolean;
+}
+
+type IllustrationTheme =
+  | 'hotel'
+  | 'dining'
+  | 'transit'
+  | 'nature'
+  | 'culture'
+  | 'shopping'
+  | 'explore';
+
+/**
+ * Generates a crisp, country-agnostic universal category SVG background illustration (Data URI)
+ * so every card always has a clean atmospheric background without leaking Japan photos into other countries (P1.5).
+ */
+export function buildCategoryIllustrationDataUrl(theme: IllustrationTheme): string {
+  const palettes: Record<IllustrationTheme, { c1: string; c2: string; accent: string; motif: string }> = {
+    hotel: {
+      c1: '#0f2942',
+      c2: '#134e4a',
+      accent: '#5eead4',
+      motif:
+        '<rect x="140" y="64" width="56" height="96" rx="4" fill="#0f766e" opacity="0.55"/><rect x="206" y="46" width="68" height="114" rx="4" fill="#14b8a6" opacity="0.45"/><circle cx="315" cy="48" r="18" fill="#99f6e4" opacity="0.28"/>',
+    },
+    dining: {
+      c1: '#431407',
+      c2: '#9a3412',
+      accent: '#fdba74',
+      motif:
+        '<circle cx="200" cy="108" r="44" fill="#fb923c" opacity="0.28"/><path d="M148 124 Q200 162 252 124 Z" fill="#fed7aa" opacity="0.38"/><circle cx="310" cy="52" r="20" fill="#fde68a" opacity="0.25"/>',
+    },
+    transit: {
+      c1: '#081b36',
+      c2: '#1d4ed8',
+      accent: '#7dd3fc',
+      motif:
+        '<path d="M40 142 L360 142" stroke="#38bdf8" stroke-width="3" opacity="0.45"/><rect x="110" y="96" width="180" height="38" rx="16" fill="#38bdf8" opacity="0.32"/><circle cx="320" cy="48" r="22" fill="#bae6fd" opacity="0.24"/>',
+    },
+    nature: {
+      c1: '#062c28',
+      c2: '#0f766e',
+      accent: '#6ee7b7',
+      motif:
+        '<path d="M0 165 L110 82 L195 148 L285 68 L400 165 Z" fill="#10b981" opacity="0.32"/><path d="M0 185 L150 112 L260 168 L400 118 L400 200 L0 200 Z" fill="#047857" opacity="0.48"/><circle cx="312" cy="50" r="20" fill="#a7f3d0" opacity="0.3"/>',
+    },
+    culture: {
+      c1: '#1e1b4b',
+      c2: '#4338ca',
+      accent: '#c4b5fd',
+      motif:
+        '<path d="M120 96 L200 54 L280 96 Z" fill="#818cf8" opacity="0.38"/><rect x="142" y="96" width="116" height="64" rx="3" fill="#6366f1" opacity="0.32"/><circle cx="316" cy="48" r="18" fill="#e0e7ff" opacity="0.25"/>',
+    },
+    shopping: {
+      c1: '#3b0764',
+      c2: '#9d174d',
+      accent: '#f9a8d4',
+      motif:
+        '<rect x="152" y="78" width="96" height="82" rx="10" fill="#f472b6" opacity="0.32"/><path d="M176 78 C176 52 224 52 224 78" stroke="#fbcfe8" stroke-width="5" fill="none" opacity="0.45"/><circle cx="310" cy="50" r="20" fill="#fce7f3" opacity="0.22"/>',
+    },
+    explore: {
+      c1: '#081326',
+      c2: '#1e3a8a',
+      accent: '#4cd7f6',
+      motif:
+        '<path d="M0 148 C110 104 220 170 400 114 L400 200 L0 200 Z" fill="#2563eb" opacity="0.38"/><path d="M0 172 C140 138 260 188 400 146 L400 200 L0 200 Z" fill="#0ea5e9" opacity="0.28"/><circle cx="316" cy="52" r="22" fill="#7dd3fc" opacity="0.26"/>',
+    },
+  };
+
+  const p = palettes[theme] || palettes.explore;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${p.c1}"/><stop offset="100%" stop-color="${p.c2}"/></linearGradient></defs><rect width="400" height="200" fill="url(#g)"/>${p.motif}<path d="M0 182 Q200 158 400 182 L400 200 L0 200 Z" fill="#020617" opacity="0.35"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
 interface LandmarkRule {
@@ -29,474 +111,472 @@ interface LandmarkRule {
   gradient: string;
   emoji: string;
   tagLabel: string;
-  /** Exact Wikipedia page or search query for fetching real Wikimedia Commons photo */
   wikiQuery?: string;
+  photoSource?: 'curated' | 'illustration';
 }
 
 /**
- * Specific Attractions Dictionary (checked against `placeName` FIRST before `city` so
- * a day trip to Ine or Amanohashidate inside a Kyoto/Osaka itinerary never gets overridden by generic city photos).
+ * Specific Landmarks & Universal Activity Categories (P1.5: zero wrong/duplicate stock photos,
+ * zero Japan bias on generic/other-country stops).
  */
 const SPECIFIC_ATTRACTION_THUMBNAILS: LandmarkRule[] = [
-  // 1. Ine Funaya (Kyoto by the Sea - Fishing Village & Bay)
+  // 1. Ine Funaya (Kyoto by the Sea)
   {
     keywords: ['ine', 'funaya', 'อิเนะ', 'หมู่บ้านชาวประมง', 'อ่าวอิเนะ', 'ine bay', 'ineura'],
-    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-cyan-700 via-teal-600 to-blue-800',
     emoji: '🛥️',
     tagLabel: 'Ine Funaya Bay',
     wikiQuery: 'Ine, Kyoto',
+    photoSource: 'illustration',
   },
-  // 2. Amanohashidate (Sandbar & Viewland / Kasamatsu Park)
+  // 2. Amanohashidate
   {
     keywords: ['amanohashidate', 'kasamatsu', 'viewland', 'อามาโนะฮาชิดาเตะ', 'สะพานสู่สรวงสวรรค์', 'มิยาสึ', 'miyazu'],
-    imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-sky-600 via-cyan-600 to-teal-700',
     emoji: '🌲',
     tagLabel: 'Amanohashidate',
     wikiQuery: 'Amanohashidate',
+    photoSource: 'illustration',
   },
-  // 2.5 Brooklyn Roasting Company Kitahama (Riverside Cafe)
+  // 2.5 Kitahama / Nakanoshima Riverside
   {
     keywords: ['brooklyn roasting', 'kitahama', 'nakanoshima', 'คิตาฮามะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('dining'),
     gradient: 'from-amber-700 via-stone-700 to-slate-800',
     emoji: '☕',
     tagLabel: 'Kitahama Cafe',
     wikiQuery: 'Nakanoshima Park',
+    photoSource: 'illustration',
   },
-  // 2.8 Minoh Falls (Waterfall) & Ryuanji (placed BEFORE Katsuo-ji so they don't share the Daruma photo)
+  // 2.8 Minoh Falls
   {
     keywords: ['minoh falls', 'น้ำตกมิโนะ', 'dainichi'],
-    imageUrl: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-emerald-700 via-teal-600 to-cyan-700',
     emoji: '🏞️',
     tagLabel: 'Minoh Falls',
     wikiQuery: 'Minoo Park',
+    photoSource: 'illustration',
   },
   {
     keywords: ['ryuanji', 'hashimoto-tei', 'เรียวอันจิ', 'ฮาชิโมโตะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-rose-700 via-amber-700 to-emerald-800',
     emoji: '🍁',
     tagLabel: 'Ryuan-ji Minoh',
     wikiQuery: 'Minoo, Osaka',
+    photoSource: 'illustration',
   },
-  // 3. Katsuo-ji Temple (Daruma Temple, Minoh)
+  // 3. Katsuo-ji Temple (Daruma Temple)
   {
     keywords: ['katsuoji', 'katsuo-ji', 'daruma', 'คัตสึโอจิ', 'วัดดารุมะ', 'ดารุมะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1528164344705-475426879c0d?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-red-600 via-rose-600 to-orange-600',
     emoji: '🎯',
     tagLabel: 'Katsuo-ji Temple',
     wikiQuery: 'Katsuo-ji',
+    photoSource: 'illustration',
   },
-  // 3.5 Shirahige Shrine, Omihachiman, La Collina (Lake Biwa)
+  // 3.5 Shirahige Shrine, Omihachiman, La Collina
   {
     keywords: ['shirahige', 'ชิราฮิเงะ', 'omi-takashima'],
-    imageUrl: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-sky-700 via-blue-700 to-indigo-800',
     emoji: '⛩️',
     tagLabel: 'Shirahige Shrine',
     wikiQuery: 'Shirahige Shrine',
+    photoSource: 'illustration',
   },
   {
     keywords: ['omihachiman', 'hachiman-bori', 'โอมิฮาจิมัง'],
-    imageUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-teal-700 via-emerald-700 to-slate-800',
     emoji: '🛶',
     tagLabel: 'Omihachiman Canal',
     wikiQuery: 'Omihachiman',
+    photoSource: 'illustration',
   },
   {
     keywords: ['la collina', 'club harie', 'ลา คอลลิน่า'],
-    imageUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-lime-700 via-emerald-700 to-teal-800',
     emoji: '🌿',
     tagLabel: 'La Collina',
     wikiQuery: 'La Collina Omihachiman',
+    photoSource: 'illustration',
   },
-  // 4. Uji & Byodo-in (Matcha Town)
+  // 4. Uji & Byodo-in
   {
     keywords: ['uji', 'byodoin', 'byodo-in', 'อูจิ', 'อุจิ', 'เบียวโดอิน', 'nakamura tokichi', 'มัทฉะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1563822249548-9a72b6353cd1?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-emerald-700 via-green-600 to-teal-700',
     emoji: '🍵',
     tagLabel: 'Uji & Byodo-in',
     wikiQuery: 'Byōdō-in',
+    photoSource: 'illustration',
   },
-  // 5. Universal Studios Japan (USJ)
+  // 5. Theme Park / USJ
   {
-    keywords: ['usj', 'universal', 'nintendo', 'harry potter', 'ยูนิเวอร์แซล'],
-    imageUrl: 'https://images.unsplash.com/photo-1613376023733-0a73315d9b06?auto=format&fit=crop&w=1200&q=85',
+    keywords: ['usj', 'universal', 'nintendo', 'harry potter', 'ยูนิเวอร์แซล', 'disneyland', 'disneysea', 'everland', 'lotte world'],
+    imageUrl: 'https://images.unsplash.com/photo-1613376023733-0a73315d9b06?auto=format&fit=crop&w=640&q=80',
     gradient: 'from-blue-600 via-indigo-600 to-purple-700',
     emoji: '🎢',
     tagLabel: 'Theme Park',
-    wikiQuery: 'Universal Studios Japan',
+    photoSource: 'curated',
   },
-  // 6. Hotel & Check-in / Check-out (placed BEFORE district names like Shinsaibashi/Kyoto so hotel stops don't get misclassified as Dotonbori)
+  // 6. Universal Hotel & Check-in / Check-out (placed BEFORE district names so hotel stops never get misclassified)
   {
-    keywords: ['hotel', 'check-in', 'check in', 'check-out', 'check out', 'เช็คอิน', 'เช็กอิน', 'เช็กเอาต์', 'เช็คเอาท์', 'ที่พัก', 'โรงแรม', 'ฝากกระเป๋า', 'hostel', 'ryokan'],
-    imageUrl: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=85',
+    keywords: ['hotel', 'check-in', 'check in', 'check-out', 'check out', 'เช็คอิน', 'เช็กอิน', 'เช็กเอาต์', 'เช็คเอาท์', 'ที่พัก', 'โรงแรม', 'ฝากกระเป๋า', 'hostel', 'ryokan', 'resort', 'รีสอร์ท'],
+    imageUrl: buildCategoryIllustrationDataUrl('hotel'),
     gradient: 'from-teal-600 via-emerald-600 to-slate-700',
     emoji: '🏨',
     tagLabel: 'Hotel & Stay',
+    photoSource: 'illustration',
   },
   // 7. Fushimi Inari Taisha
   {
     keywords: ['fushimi', 'inari', 'torii', 'ฟูชิมิ', 'อินาริ', 'เสาแดง', 'เสาโทริอิ'],
-    imageUrl: 'https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-red-600 via-orange-600 to-amber-600',
     emoji: '⛩️',
     tagLabel: 'Shrine & Temple',
     wikiQuery: 'Fushimi Inari-taisha',
+    photoSource: 'illustration',
   },
-  // 7.5 Saga Toriimoto & Otagi Nenbutsu-ji (before Arashiyama)
   {
     keywords: ['saga toriimoto', 'otagi', 'nenbutsu'],
-    imageUrl: 'https://images.unsplash.com/photo-1528164344705-475426879c0d?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-emerald-700 via-teal-700 to-stone-800',
     emoji: '🗿',
     tagLabel: 'Saga Toriimoto',
     wikiQuery: 'Otagi Nenbutsu-ji',
+    photoSource: 'illustration',
   },
-  // 7.6 Demachiyanagi & Masugata Shotengai
   {
     keywords: ['demachiyanagi', 'masugata', 'kamo river delta'],
-    imageUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-sky-600 via-teal-600 to-emerald-700',
     emoji: '🌊',
     tagLabel: 'Demachiyanagi',
     wikiQuery: 'Demachiyanagi Station',
+    photoSource: 'illustration',
   },
-  // 7.7 Kifune Shrine (Kibune)
   {
     keywords: ['kifune', 'kibune', 'คิบุเนะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-red-700 via-rose-700 to-emerald-900',
     emoji: '🏮',
     tagLabel: 'Kifune Shrine',
     wikiQuery: 'Kifune Shrine',
+    photoSource: 'illustration',
   },
-  // 8. Arashiyama / Togetsukyo / Sagano / Tenryu-ji
+  // 8. Arashiyama
   {
     keywords: ['arashiyama', 'bamboo', 'togetsukyo', 'sagano', 'tenryuji', 'tenryu-ji', 'อาราชิยามะ', 'ป่าไผ่', 'สะพานโทเง็ตสึเคียว', 'รถไฟสายโรแมนติก', 'เทนริวจิ'],
-    imageUrl: 'https://images.unsplash.com/photo-1576675466969-38eeae4b41f6?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-emerald-600 via-teal-600 to-green-700',
     emoji: '🎋',
     tagLabel: 'Arashiyama',
     wikiQuery: 'Arashiyama',
+    photoSource: 'illustration',
   },
-  // 9. Kiyomizu-dera / Higashiyama / Sannenzaka / Ninenzaka
+  // 9. Kiyomizu-dera (Uses bundled local high-res autumn foliage photo uploaded by user)
   {
     keywords: ['kiyomizu', 'sannenzaka', 'ninenzaka', 'higashiyama', 'วัดน้ำใส', 'คิโยมิซุ', 'ซันเนนซากะ', 'นินเนนซากะ'],
     imageUrl: '/covers/kiyomizu-dera.jpg',
     gradient: 'from-amber-600 via-orange-600 to-rose-700',
     emoji: '🍁',
     tagLabel: 'Kiyomizu-dera',
+    photoSource: 'curated',
   },
-  // 10. Kinkaku-ji (Golden Pavilion) & Ginkaku-ji (Silver Pavilion)
+  // 10. Kinkaku-ji & Ginkaku-ji
   {
     keywords: ['kinkaku', 'golden pavilion', 'วัดทอง', 'คินคะคุจิ', 'ginkaku', 'วัดเงิน'],
-    imageUrl: 'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-amber-500 via-yellow-600 to-orange-700',
     emoji: '✨',
     tagLabel: 'Kinkaku-ji',
     wikiQuery: 'Kinkaku-ji',
+    photoSource: 'illustration',
   },
-  // 11. Namba Yasaka Shrine (Lion Head Shrine) - placed before generic 'yasaka' or 'namba'
+  // 11. Namba Yasaka Shrine
   {
     keywords: ['namba yasaka', 'หัวสิงโต', 'นัมบะยาซากะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1578469645742-46cae010e5d4?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-emerald-600 via-teal-600 to-slate-800',
     emoji: '🦁',
     tagLabel: 'Namba Yasaka',
     wikiQuery: 'Namba Yasaka Shrine',
+    photoSource: 'illustration',
   },
-  // 12. Gion / Yasaka Shrine / Kamogawa / Pontocho
+  // 12. Gion / Yasaka / Pontocho
   {
     keywords: ['gion', 'yasaka', 'hanamikoji', 'kamogawa', 'pontocho', 'กิออน', 'ยาซากะ', 'ฮานามิโคจิ', 'พอนโตะโจ'],
-    imageUrl: 'https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-rose-600 via-amber-600 to-orange-700',
     emoji: '🏮',
     tagLabel: 'Gion District',
     wikiQuery: 'Gion',
+    photoSource: 'illustration',
   },
-  // 13. Dotonbori / Shinsaibashi / Namba / Glico
+  // 13. Dotonbori / Shinsaibashi / Namba
   {
     keywords: ['dotonbori', 'shinsaibashi', 'glico', 'โดทงโบริ', 'ชินไซบาชิ', 'กูลิโกะ', 'ป้ายกูลิโกะ', 'นัมบะ', 'namba'],
-    imageUrl: 'https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('shopping'),
     gradient: 'from-rose-600 via-orange-500 to-amber-500',
     emoji: '🦀',
     tagLabel: 'Dotonbori & Namba',
     wikiQuery: 'Dōtonbori',
+    photoSource: 'illustration',
   },
   // 14. Osaka Castle
   {
     keywords: ['osaka castle', 'ปราสาทโอซาก้า', 'osakajo'],
-    imageUrl: 'https://images.unsplash.com/photo-1589452271712-64b8a66c7b71?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-emerald-600 via-teal-600 to-cyan-700',
     emoji: '🏯',
     tagLabel: 'Osaka Castle',
     wikiQuery: 'Osaka Castle',
+    photoSource: 'illustration',
   },
-  // 15. Shinsekai & Tsutenkaku Tower & Harukas 300 / Tennoji
+  // 15. Shinsekai & Tsutenkaku
   {
     keywords: ['shinsekai', 'tsutenkaku', 'harukas', 'abeno', 'tennoji', 'ชินเซไก', 'ซึเทนคาคุ', 'หอคอยซึเทนคาคุ', 'ฮารุคัส', 'เทนโนจิ'],
-    imageUrl: 'https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('explore'),
     gradient: 'from-amber-600 via-rose-600 to-purple-700',
     emoji: '🗼',
     tagLabel: 'Shinsekai & Tsutenkaku',
     wikiQuery: 'Tsūtenkaku',
+    photoSource: 'illustration',
   },
-  // 15.5 Tenjinbashisuji & LUCUA / Whity Umeda (before Umeda Sky)
+  // 16. Umeda
   {
-    keywords: ['tenjinbashisuji', 'tenjimbashisuji'],
-    imageUrl: 'https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-orange-600 via-amber-600 to-rose-700',
-    emoji: '🏮',
-    tagLabel: 'Tenjinbashisuji',
-    wikiQuery: 'Tenjinbashisuji Shopping Street',
-  },
-  {
-    keywords: ['lucua', 'whity umeda', 'hankyu umeda', 'tsutaya books'],
-    imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-pink-600 via-indigo-600 to-slate-800',
-    emoji: '🛍️',
-    tagLabel: 'Umeda Shopping',
-    wikiQuery: 'Osaka Station City',
-  },
-  // 16. Umeda Sky Building & Hep Five
-  {
-    keywords: ['umeda', 'hep five', 'อุเมดะ', 'ชิงช้าสวรรค์แดง'],
-    imageUrl: 'https://images.unsplash.com/photo-1513407030348-c983a97b98d8?auto=format&fit=crop&w=1200&q=85',
+    keywords: ['umeda', 'hep five', 'อุเมดะ', 'ชิงช้าสวรรค์แดง', 'lucua', 'whity umeda', 'hankyu umeda'],
+    imageUrl: buildCategoryIllustrationDataUrl('shopping'),
     gradient: 'from-blue-600 via-indigo-600 to-slate-800',
     emoji: '🌆',
     tagLabel: 'Umeda Sky',
     wikiQuery: 'Umeda Sky Building',
+    photoSource: 'illustration',
   },
-  // 17. Osaka Aquarium Kaiyukan & Tempozan
+  // 17. Kaiyukan Aquarium
   {
     keywords: ['kaiyukan', 'tempozan', 'aquarium', 'ไคยูคัง', 'พิพิธภัณฑ์สัตว์น้ำ', 'เทมโปซาน'],
-    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-blue-700 via-cyan-600 to-teal-600',
     emoji: '🦈',
     tagLabel: 'Kaiyukan Aquarium',
     wikiQuery: 'Osaka Aquarium Kaiyukan',
+    photoSource: 'illustration',
   },
-  // 18. Nara Park & Todai-ji & Kasuga Taisha
+  // 18. Nara Park
   {
     keywords: ['nara', 'นารา', 'กวาง', 'todaiji', 'todai-ji', 'kasuga', 'วัดโทไดจิ', 'คาซึกะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1570459027562-4a916cc6113f?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-emerald-600 via-green-600 to-lime-600',
     emoji: '🦌',
     tagLabel: 'Nara Park',
     wikiQuery: 'Tōdai-ji',
+    photoSource: 'illustration',
   },
-  // 19. Kobe / Harborland / Nunobiki / Arima Onsen / Himeji
+  // 19. Kobe
   {
     keywords: ['kobe', 'harborland', 'meriken', 'nunobiki', 'arima', 'himeji', 'โกเบ', 'ฮาร์เบอร์แลนด์', 'อาริมะ', 'ฮิเมจิ'],
-    imageUrl: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('explore'),
     gradient: 'from-rose-600 via-indigo-600 to-slate-800',
     emoji: '⚓',
     tagLabel: 'Kobe Port',
     wikiQuery: 'Kobe Port Tower',
+    photoSource: 'illustration',
   },
-  // 20. Kuromon Market / Nishiki Market / Kizu Market / Food & Dining
-  {
-    keywords: ['kuromon', 'nishiki', 'kizu', 'tsukiji', 'market', 'ตลาดปลา', 'ตลาดคุโรมง', 'ตลาดนิชิกิ', 'ตลาดคิซุ', 'ramen', 'sushi', 'yakiniku', 'izakaya', 'ราเมง', 'ซูชิ', 'เนื้อย่าง', 'คาเฟ่', 'cafe'],
-    imageUrl: 'https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-orange-500 via-amber-500 to-rose-500',
-    emoji: '🍜',
-    tagLabel: 'Gourmet & Dining',
-    wikiQuery: 'Kuromon Ichiba Market',
-  },
-  // 20.1 Den Den Town & Nipponbashi (Anime & Model District)
-  {
-    keywords: ['den den', 'denden', 'nipponbashi', 'นิปปอนบาชิ', 'เด็นเด็น', 'เดนเดน', 'joshin', 'surugaya', 'super kids land', 'mandarake', 'gashapon', 'ของเล่น', 'กันพลา'],
-    imageUrl: 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-indigo-600 via-purple-600 to-pink-600',
-    emoji: '🤖',
-    tagLabel: 'Den Den Town',
-    wikiQuery: 'Nipponbashi',
-  },
-  // 20.2 Ikuno Korea Town & Tsuruhashi
-  {
-    keywords: ['korea town', 'koreatown', 'ikuno', 'tsuruhashi', 'สึรุฮาชิ', 'โคเรียทาวน์', 'เกาหลี', 'miyuki-dori'],
-    imageUrl: 'https://images.unsplash.com/photo-1583224964978-2257b96073d3?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-red-600 via-rose-600 to-amber-600',
-    emoji: '🥘',
-    tagLabel: 'Korea Town',
-    wikiQuery: 'Tsuruhashi Station',
-  },
-  // 21. Rinku Premium Outlets & Shopping
-  {
-    keywords: ['rinku', 'outlet', 'donki', 'shopping', 'りんくう', 'gu', 'uniqlo', 'ช้อปปิ้ง', 'ดองกี้', 'เอาท์เล็ท', 'ริงกุ'],
-    imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-pink-600 via-rose-500 to-amber-500',
-    emoji: '🛍️',
-    tagLabel: 'Shopping',
-    wikiQuery: 'Rinku Town',
-  },
-  // 22. Airport & Flights (KIX / Narita / Suvarnabhumi)
-  {
-    keywords: ['airport', 'kansai', 'kix', 'narita', 'haneda', 'suvarnabhumi', 'สนามบิน', 'สุวรรณภูมิ', 'คันไซ', 'นาริตะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-blue-600 via-sky-600 to-cyan-600',
-    emoji: '✈️',
-    tagLabel: 'Airport & Flight',
-    wikiQuery: 'Kansai International Airport',
-  },
-  // 23. Mt. Fuji / Kawaguchiko (ONLY when explicitly mentioned!)
+  // 20. Mt. Fuji / Kawaguchiko (ONLY when explicitly mentioned)
   {
     keywords: ['fuji', 'kawaguchiko', 'ฟูจิ', 'คาวากุจิโกะ', 'hakone', 'ฮาโกเน่', 'chureito'],
-    imageUrl: 'https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-sky-600 via-blue-600 to-indigo-700',
     emoji: '🗻',
     tagLabel: 'Mt. Fuji',
     wikiQuery: 'Mount Fuji',
+    photoSource: 'illustration',
   },
-  // 24. Hokkaido / Sapporo / Otaru
+  // 21. Universal Food, Market & Cafe Category (works for ANY country)
   {
-    keywords: ['hokkaido', 'sapporo', 'otaru', 'ฮอกไกโด', 'ซัปโปโร', 'โอตารุ'],
-    imageUrl: 'https://images.unsplash.com/photo-1542931287-023b922fa89b?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-cyan-600 via-sky-600 to-blue-700',
-    emoji: '❄️',
-    tagLabel: 'Hokkaido',
-    wikiQuery: 'Otaru Canal',
+    keywords: ['kuromon', 'nishiki', 'kizu', 'tsukiji', 'market', 'ตลาด', 'ตลาดปลา', 'ramen', 'sushi', 'yakiniku', 'izakaya', 'ราเมง', 'ซูชิ', 'เนื้อย่าง', 'ร้านอาหาร', 'คาเฟ่', 'cafe', 'coffee', 'restaurant', 'bistro', 'bakery', 'มื้อ'],
+    imageUrl: buildCategoryIllustrationDataUrl('dining'),
+    gradient: 'from-orange-500 via-amber-500 to-rose-500',
+    emoji: '🍜',
+    tagLabel: 'Gourmet & Dining',
+    photoSource: 'illustration',
   },
-  // 25. Tokyo / Shibuya / Shinjuku / Asakusa
+  // 22. Universal Shopping & Mall Category (works for ANY country)
   {
-    keywords: ['tokyo', 'shibuya', 'shinjuku', 'asakusa', 'sensoji', 'harajuku', 'ginza', 'akihabara', 'โตเกียว', 'ชิบูย่า', 'ชินจูกุ', 'อาซากุสะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-indigo-600 via-purple-600 to-pink-600',
-    emoji: '🗼',
-    tagLabel: 'Tokyo City',
-    wikiQuery: 'Sensō-ji',
+    keywords: ['rinku', 'outlet', 'donki', 'shopping', 'mall', 'uniqlo', 'gu', 'muji', 'aeon', 'ช้อปปิ้ง', 'ห้าง', 'เอาท์เล็ท', 'ตลาดนัด', 'department store'],
+    imageUrl: buildCategoryIllustrationDataUrl('shopping'),
+    gradient: 'from-pink-600 via-rose-500 to-amber-500',
+    emoji: '🛍️',
+    tagLabel: 'Shopping',
+    photoSource: 'illustration',
+  },
+  // 23. Universal Airport, Flight & Train Category (works for ANY country)
+  {
+    keywords: ['airport', 'flight', 'station', 'train', 'shinkansen', 'subway', 'kansai', 'kix', 'narita', 'haneda', 'suvarnabhumi', 'incheon', 'สนามบิน', 'สุวรรณภูมิ', 'รถไฟ', 'เที่ยวบิน'],
+    imageUrl: buildCategoryIllustrationDataUrl('transit'),
+    gradient: 'from-blue-600 via-sky-600 to-cyan-600',
+    emoji: '✈️',
+    tagLabel: 'Airport & Flight',
+    photoSource: 'illustration',
+  },
+  // 24. Universal Temple, Shrine, Palace, Museum & Culture Category (works for ANY country)
+  {
+    keywords: ['temple', 'shrine', 'palace', 'castle', 'museum', 'cathedral', 'church', 'วัด', 'ศาลเจ้า', 'พระราชวัง', 'ปราสาท', 'พิพิธภัณฑ์', 'เมืองเก่า'],
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
+    gradient: 'from-indigo-600 via-violet-600 to-slate-800',
+    emoji: '🏛️',
+    tagLabel: 'Culture & Heritage',
+    photoSource: 'illustration',
+  },
+  // 25. Universal Park, Mountain, Beach, Lake & Viewpoint Category (works for ANY country)
+  {
+    keywords: ['park', 'garden', 'lake', 'beach', 'waterfall', 'mountain', 'viewpoint', 'observatory', 'สวน', 'ทะเลสาบ', 'ชายหาด', 'น้ำตก', 'ภูเขา', 'จุดชมวิว'],
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
+    gradient: 'from-emerald-600 via-teal-600 to-cyan-700',
+    emoji: '🌿',
+    tagLabel: 'Nature & Viewpoint',
+    photoSource: 'illustration',
   },
 ];
 
 /**
- * Broad City Fallbacks (ONLY checked if `placeName` didn't match any specific attraction above)
+ * Universal Country-Agnostic Default Visuals (P1.5 #3: zero Osaka/Kyoto/Japan photos on generic or other-country stops!)
  */
-const CITY_FALLBACK_THUMBNAILS: LandmarkRule[] = [
+const UNIVERSAL_DEFAULT_VISUALS: PlaceVisualMeta[] = [
   {
-    keywords: ['osaka', 'โอซาก้า'],
-    imageUrl: 'https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-emerald-600 via-teal-600 to-cyan-700',
-    emoji: '🏯',
-    tagLabel: 'Osaka Landmark',
-    wikiQuery: 'Osaka',
-  },
-  {
-    keywords: ['kyoto', 'เกียวโต'],
-    imageUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=85',
-    gradient: 'from-amber-600 via-orange-600 to-rose-700',
-    emoji: '🍁',
-    tagLabel: 'Kyoto Heritage',
-    wikiQuery: 'Kyoto',
-  },
-];
-
-const DEFAULT_VISUALS: PlaceVisualMeta[] = [
-  {
-    imageUrl: 'https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('explore'),
     gradient: 'from-blue-600 via-indigo-600 to-slate-800',
-    emoji: '🗾',
-    tagLabel: 'Japan Destination',
-    categoryLabel: 'Japan Destination',
+    emoji: '🧭',
+    tagLabel: 'Explore Stop',
+    categoryLabel: 'Explore Stop',
+    photoSource: 'illustration',
   },
   {
-    imageUrl: 'https://images.unsplash.com/photo-1589452271712-64b8a66c7b71?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-indigo-600 via-purple-600 to-slate-800',
     emoji: '✨',
     tagLabel: 'Highlight Stop',
     categoryLabel: 'Highlight Stop',
+    photoSource: 'illustration',
   },
   {
-    imageUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: buildCategoryIllustrationDataUrl('nature'),
     gradient: 'from-emerald-600 via-teal-600 to-slate-800',
     emoji: '📍',
     tagLabel: 'City Stop',
     categoryLabel: 'City Stop',
+    photoSource: 'illustration',
   },
 ];
 
+const THAI_NOTE_IN_PARENS_REGEX =
+  /[\u0E00-\u0E7F]|(?:\b(?:min|mins|hrs?|hours?|free|walk|near|optional|plan\s*b)\b)/i;
+
+const GENERIC_NON_PLACE_ENGLISH_WORDS = new Set([
+  'day',
+  'plan',
+  'trip',
+  'and',
+  'the',
+  'from',
+  'to',
+  'icoca',
+  'suica',
+  'jr',
+  'min',
+  'mins',
+  'hr',
+  'hrs',
+  'free',
+  'taxi',
+  'bus',
+]);
+
 /**
- * Extracts a clean search query from a raw itinerary `main_place` string
- * so Google Places API (New) and Wikimedia Commons can find the exact real attraction or hotel photo.
+ * Extracts a clean search query from a raw itinerary `main_place` string (P1.5 #4):
+ * - Zero hardcoded personal hotel or airline names
+ * - Strips bracket tags `[...]`, trailing em-dash notes (` — แวะ...`), and descriptive parenthetical notes (`(ทำเลดี)`, `(ใกล้... เดิน 5 นาที)`)
+ * - Preserves pure English place translations inside parentheses when the main title is Thai (e.g. `หมู่บ้านชาวประมงอิเนะ (Ine Funaya)` -> `Ine Funaya`)
+ * - Strips leading Thai action verbs (`เดินทางไป`, `เช็กอินที่`, `ช้อปปิ้งห้าง`, etc.) and picks the FIRST primary place name
  */
-export function extractAttractionSearchQuery(placeName?: string, city?: string): string {
-  if (!placeName) return city || '';
+export function extractAttractionSearchQuery(
+  placeName?: string,
+  city?: string,
+  country?: string
+): string {
+  if (!placeName) return (city || country || '').trim();
 
-  const lowerAll = placeName.toLowerCase();
-  const cityLower = (city || '').toLowerCase();
+  // 1. Remove bracket tags e.g. [ปรับใหม่], [ไฮไลต์]
+  let text = placeName.replace(/\[[^\]]*\]/g, ' ').trim();
 
-  // Handle transit / airline / checkout stops that otherwise extract non-place names
-  if (lowerAll.includes('vietnam airlines') || lowerAll.includes('สุวรรณภูมิ')) {
-    return 'Suvarnabhumi Airport';
-  }
-  if (
-    lowerAll.includes('thai vietjet') ||
-    lowerAll.includes('airport limousine') ||
-    lowerAll.includes('สนามบินคันไซ') ||
-    /\bkix\b/i.test(lowerAll)
-  ) {
-    return 'Kansai International Airport';
-  }
-  if (lowerAll.includes('jr special rapid')) {
-    return 'Kyoto Station';
-  }
-  if (lowerAll.includes('สถานีเกียวโต') && !/[a-z]{4,}/i.test(placeName)) {
-    return 'Kyoto Station';
-  }
-  if (lowerAll.includes('เช็กเอาต์') || lowerAll.includes('เช็คเอาท์')) {
-    if (lowerAll.includes("hotel the m's")) return "Hotel The M's Kyoto";
-    if (lowerAll.includes('hotel musse')) return 'Kawaramachi Kyoto';
-    if (lowerAll.includes('odysis suites')) return 'Rinku-Town Station';
-  }
-  if (lowerAll.includes('shinsaibashi & dotonbori') && !lowerAll.includes('glico')) {
-    return 'Shinsaibashi-Suji Shopping Street';
-  }
+  // 2. Strip trailing em-dash / double-dash commentary e.g. " — แวะ UNIQLO / GU / MUJI..."
+  text = text.split(/\s+(?:—|–|--)\s+/)[0].trim();
 
-  // Remove bracket tags e.g. [ปรับใหม่], [ไฮไลต์]
-  let cleaned = placeName.replace(/\[.*?\]/g, ' ').trim();
-  // Remove common Thai action prefixes
-  cleaned = cleaned
+  // 3. Inspect parenthetical groups: keep pure English place translations like `(Ine Funaya)`,
+  //    but strip descriptive notes containing Thai text or timing hints like `(ทำเลดี)` / `(ใกล้ที่พัก เดิน 5 นาที)`
+  const englishTranslationsInParens: string[] = [];
+  text = text
+    .replace(/\(([^)]*)\)/g, (_, inner: string) => {
+      const trimmedInner = inner.trim();
+      if (
+        trimmedInner.length >= 3 &&
+        !THAI_NOTE_IN_PARENS_REGEX.test(trimmedInner) &&
+        /[A-Za-z]{3,}/.test(trimmedInner)
+      ) {
+        englishTranslationsInParens.push(trimmedInner);
+      }
+      return ' ';
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // 4. Strip common Thai action prefixes
+  text = text
     .replace(
-      /^(เข้าเช็คอินและฝากกระเป๋าเดินทางที่โรงแรม|เข้าเช็กอินและฝากกระเป๋าเดินทางที่โรงแรม|เช็กเอาต์จาก|เช็คเอาท์จาก|เช็กอินที่|เช็คอินที่|ฝากกระเป๋าเดินทางที่|ฝากกระเป๋าที่|นั่งรถไฟไป|เดินทางไป|เดินทางสู่|แวะเที่ยว|แวะชม|แวะ|เดินชม|เดินเล่น|เที่ยวชม|เที่ยว|ล่องเรือ|เช็กอิน|เช็คอิน|เช็กเอาต์|ช่วงเช้า|ช่วงบ่าย|ช่วงเย็น)\s*/gi,
+      /^(?:ออกเดินทางแต่เช้ามืดไปวัดน้ำใส|ออกเดินทางแต่เช้ามืดไป|ออกเดินทางไป|เข้าเช็คอินและฝากกระเป๋าเดินทางที่โรงแรม|เข้าเช็กอินและฝากกระเป๋าเดินทางที่โรงแรม|เช็กอินเข้าที่พักโรงแรม|เช็คอินเข้าที่พักโรงแรม|เช็กอินเข้าที่พัก|เช็คอินเข้าที่พัก|เช็กเอาต์จากโรงแรม|เช็คเอาท์จากโรงแรม|เช็กเอาต์จาก|เช็คเอาท์จาก|เช็กอินที่|เช็คอินที่|ฝากกระเป๋าเดินทางที่|ฝากกระเป๋าที่|ช้อปปิ้งห้าง|ช้อปปิ้งที่|เดินเล่นย่านประวัติศาสตร์เกอิชา|เดินเล่นชมวิวสะพานไม้โบราณ|เดินรับลมหนาวเลียบ|นั่งรถไฟไป|เดินทางไป|เดินทางสู่|แวะเที่ยว|แวะชม|แวะ|เดินชม|เดินเล่น|เที่ยวชม|เที่ยว|ล่องเรือ|เช็กอิน|เช็คอิน|เช็กเอาต์|ช่วงเช้า|ช่วงบ่าย|ช่วงเย็น)\s*/gi,
       ''
     )
     .trim();
 
-  // Prefer English landmark or hotel phrases if present (allow leading digit like "2nd STREET", strip trailing punctuation)
-  const englishPhrases = cleaned.match(/[A-Za-z0-9][A-Za-z0-9\s&'-]{2,}/g);
-  if (englishPhrases && englishPhrases.length > 0) {
-    const valid = englishPhrases
-      .map((s) => s.replace(/[\s&/-]+$/g, '').trim())
-      .filter(
-        (s) =>
-          s.length >= 3 &&
-          !/^\d+$/.test(s) &&
-          !/^(day|plan|trip|and|the|from|to|icoca|jr|min|hrs?)$/i.test(s)
-      );
-    if (valid.length > 0) {
-      valid.sort((a, b) => b.length - a.length);
-      return valid[0];
+  // 5. Extract English proper place phrases from the cleaned primary title (in natural left-to-right order, NOT sorted by length!)
+  const englishMatches = text.match(/[A-Za-z0-9][A-Za-z0-9\s&'.’-]{2,}/g);
+  if (englishMatches && englishMatches.length > 0) {
+    for (const rawPhrase of englishMatches) {
+      const candidate = rawPhrase.replace(/[\s&/.,-]+$/g, '').trim();
+      if (
+        candidate.length >= 3 &&
+        !/^\d+$/.test(candidate) &&
+        !GENERIC_NON_PLACE_ENGLISH_WORDS.has(candidate.toLowerCase())
+      ) {
+        return candidate;
+      }
     }
   }
 
-  if (cityLower.includes('kyoto station')) return 'Kyoto Station';
+  // 6. If the main title was Thai-only and had an English proper translation in parentheses, e.g. `หมู่บ้านชาวประมงอิเนะ (Ine Funaya)`
+  if (englishTranslationsInParens.length > 0) {
+    return englishTranslationsInParens[0];
+  }
 
-  // Otherwise take the first concise Thai segment before punctuation
-  const firstSegment = cleaned.split(/[,()/•\n-]/)[0].trim();
-  return firstSegment || cleaned;
+  // 7. Otherwise take the first concise Thai place segment (skip generic phrases like "เดินเล่นพักผ่อนตามอัธยาศัย")
+  const firstSegment = text.split(/[,/•\n]/)[0].trim();
+  if (/^(เดินเล่นพักผ่อน|พักผ่อนตามอัธยาศัย|อิสระตามอัธยาศัย)/.test(firstSegment)) {
+    return '';
+  }
+  return firstSegment || (city || '').split(/->|→/)[0].trim();
 }
 
 function matchesKeyword(textLower: string, kw: string): boolean {
   if (!textLower || !kw) return false;
-  // Short ASCII-only keywords (e.g. 'ine', 'uji', 'gu', 'kix', 'usj') must match on word boundaries
-  // so 'ine' does not falsely match 'shrine'/'line' and 'uji' does not falsely match 'fuji'.
   if (/^[a-z0-9]+$/i.test(kw) && kw.length <= 4) {
     const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`\\b${escaped}\\b`, 'i').test(textLower);
@@ -508,8 +588,6 @@ export function getPlaceVisualMeta(placeName?: string, city?: string, index = 0)
   const placeLower = (placeName || '').toLowerCase();
   const cityLower = (city || '').toLowerCase();
 
-  // Step 1: Match against `placeName` FIRST so specific stops (like Ine, Amanohashidate, Katsuo-ji, or Hotels)
-  // are never shadowed by a broad `city` field like "Kyoto" or "Osaka".
   for (const entry of SPECIFIC_ATTRACTION_THUMBNAILS) {
     if (entry.keywords.some((kw) => matchesKeyword(placeLower, kw))) {
       return {
@@ -519,12 +597,11 @@ export function getPlaceVisualMeta(placeName?: string, city?: string, index = 0)
         tagLabel: entry.tagLabel,
         categoryLabel: entry.tagLabel,
         wikiQuery: entry.wikiQuery,
-        photoSource: 'curated',
+        photoSource: entry.photoSource || 'illustration',
       };
     }
   }
 
-  // Step 2: Check `city` against specific attractions (e.g. if city itself is "Ine" or "Nara" or "Uji")
   for (const entry of SPECIFIC_ATTRACTION_THUMBNAILS) {
     if (entry.keywords.some((kw) => matchesKeyword(cityLower, kw))) {
       return {
@@ -534,32 +611,17 @@ export function getPlaceVisualMeta(placeName?: string, city?: string, index = 0)
         tagLabel: entry.tagLabel,
         categoryLabel: entry.tagLabel,
         wikiQuery: entry.wikiQuery,
-        photoSource: 'curated',
+        photoSource: entry.photoSource || 'illustration',
       };
     }
   }
 
-  // Step 3: Broad city fallback (Osaka / Kyoto)
-  const combined = `${placeLower} ${cityLower}`;
-  for (const entry of CITY_FALLBACK_THUMBNAILS) {
-    if (entry.keywords.some((kw) => matchesKeyword(combined, kw))) {
-      return {
-        imageUrl: entry.imageUrl,
-        gradient: entry.gradient,
-        emoji: entry.emoji,
-        tagLabel: entry.tagLabel,
-        categoryLabel: entry.tagLabel,
-        wikiQuery: entry.wikiQuery,
-        photoSource: 'curated',
-      };
-    }
-  }
-
-  return DEFAULT_VISUALS[Math.abs(index) % DEFAULT_VISUALS.length];
+  return UNIVERSAL_DEFAULT_VISUALS[Math.abs(index) % UNIVERSAL_DEFAULT_VISUALS.length];
 }
 
 // ============================================================================
-// Option 3: Custom User-Uploaded / Pasted / URL Photo Overrides
+// Custom User-Uploaded / Pasted / URL Photo Overrides (Backed by DB columns & trip_shared_settings)
+// Zero `__meta_trip_data__` ghost rows in `itinerary_items`!
 // ============================================================================
 
 const CUSTOM_PLACE_PHOTO_STORAGE_KEY = 'travel_tracker_custom_place_photos_v1';
@@ -567,6 +629,8 @@ export const CUSTOM_PHOTO_CHANGED_EVENT = 'custom-place-photo-changed';
 const memoryCustomPhotoCache = new Map<string, string>();
 let lastCustomPhotoRaw: string | null = null;
 let lastCustomPhotoParsed: Record<string, string> = {};
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function getCustomPlacePhotoKey(placeName?: string, itemId?: string): string {
   if (itemId) return `item:${itemId}`;
@@ -613,11 +677,8 @@ export function getCustomPlacePhoto(placeName?: string, itemId?: string): string
 
 const syncedTripIds = new Set<string>();
 const inflightTripSync = new Map<string, Promise<void>>();
+const persistedStopPhotoIds = new Set<string>();
 
-/**
- * Hydrates in-memory + localStorage custom place photo cache from a remote `customPlacePhotos` map
- * (used both by `page.tsx` during initial/Realtime `fetchTripData` and by `loadCustomPlacePhotosFromSupabase`).
- */
 export function hydrateCustomPlacePhotosFromMap(
   remoteMap?: Record<string, string> | null,
   tripId?: string
@@ -647,97 +708,86 @@ export function hydrateCustomPlacePhotosFromMap(
 }
 
 /**
- * Syncs custom place photos into the trip's `__meta_trip_data__` row in Supabase
- * so custom PNG screenshots and selected Google Maps photos appear across PC, Mobile, and iPad.
- * Only deletes keys explicitly passed in `deletedKeys` so a new device with empty localStorage
- * never wipes out custom photos uploaded from another device.
+ * Persists a resolved or custom photo directly onto `public.itinerary_items` (`image_url`, `image_source`, `image_attribution`)
+ * so future page loads never need to re-query external APIs or create `__meta_trip_data__` ghost rows (P1.5 #1).
+ */
+export async function persistStopPhotoToDb(
+  itemId?: string,
+  photo?: { url: string | null; source?: string | null; attribution?: string | null }
+): Promise<void> {
+  if (!itemId || !UUID_REGEX.test(itemId)) return;
+  try {
+    const itinTable = supabase.from('itinerary_items') as any;
+    if (!itinTable || typeof itinTable.update !== 'function') return;
+    await itinTable
+      .update({
+        image_url: photo?.url ?? null,
+        image_source: photo?.source ?? null,
+        image_attribution: photo?.attribution ?? null,
+      })
+      .eq('id', itemId);
+  } catch {
+    // Graceful no-op if offline or before migration runs
+  }
+}
+
+export async function persistTripCoverToDb(
+  tripId?: string,
+  photo?: { url: string | null; source?: string | null; attribution?: string | null }
+): Promise<void> {
+  if (!tripId || !UUID_REGEX.test(tripId)) return;
+  try {
+    const tripsTable = supabase.from('trips') as any;
+    if (!tripsTable || typeof tripsTable.update !== 'function') return;
+    await tripsTable
+      .update({
+        cover_image: photo?.url ?? null,
+        cover_source: photo?.source ?? null,
+        cover_attribution: photo?.attribution ?? null,
+      })
+      .eq('id', tripId);
+  } catch {}
+}
+
+/**
+ * Syncs custom place photos into `public.trip_shared_settings.custom_place_photos` (never `__meta_trip_data__`).
  */
 export async function syncCustomPlacePhotosToSupabase(
   tripId: string,
   deletedKeys: string[] = []
 ): Promise<void> {
-  if (!tripId) return;
+  if (!tripId || !UUID_REGEX.test(tripId)) return;
   try {
-    const map = readCustomPhotoMap();
-    const { data: rows } = await supabase
-      .from('itinerary_items')
-      .select('id, backup_plan')
-      .eq('trip_id', tripId)
-      .eq('date_label', '__meta_trip_data__')
-      .order('id', { ascending: true })
-      .limit(1);
-
-    const existing = Array.isArray(rows) ? rows[0] : (rows as any);
-
-    let payload: any = {};
-    if (existing?.backup_plan) {
-      try {
-        payload = JSON.parse(existing.backup_plan);
-      } catch {}
-    }
-
+    const map = { ...readCustomPhotoMap() };
+    const existingSettings = await fetchTripSharedSettingsFromDb(tripId);
     const mergedPhotos: Record<string, string> = {
-      ...(payload.customPlacePhotos || {}),
+      ...(existingSettings?.customPlacePhotos || {}),
       ...map,
     };
-
-    // Only remove keys that were explicitly reset by the user
     for (const delKey of deletedKeys) {
-      if (delKey) {
-        delete mergedPhotos[delKey];
-      }
+      if (delKey) delete mergedPhotos[delKey];
     }
-
-    payload.customPlacePhotos = mergedPhotos;
-
-    if (existing?.id) {
-      await supabase
-        .from('itinerary_items')
-        .update({ backup_plan: JSON.stringify(payload) })
-        .eq('id', existing.id);
-    } else {
-      await supabase.from('itinerary_items').insert([
-        {
-          trip_id: tripId,
-          date_label: '__meta_trip_data__',
-          main_place: 'SYSTEM_TRIP_METADATA',
-          backup_plan: JSON.stringify(payload),
-          sort_order: -9999,
-        },
-      ]);
-    }
+    await syncTripMetadataToSupabase(tripId, { customPlacePhotos: mergedPhotos });
   } catch {}
 }
 
-/**
- * Loads custom place photos from the trip's `__meta_trip_data__` row in Supabase (once per tripId)
- * and merges them into local cache so all devices see the same custom photos.
- */
 export async function loadCustomPlacePhotosFromSupabase(
   tripId?: string,
   force = false
 ): Promise<void> {
-  if (!tripId || typeof window === 'undefined') return;
+  if (!tripId || !UUID_REGEX.test(tripId) || typeof window === 'undefined') return;
   if (!force && syncedTripIds.has(tripId)) return;
   if (inflightTripSync.has(tripId)) return inflightTripSync.get(tripId)!;
 
   const p = (async () => {
     try {
       syncedTripIds.add(tripId);
-      const { data: rows } = await supabase
-        .from('itinerary_items')
-        .select('backup_plan')
-        .eq('trip_id', tripId)
-        .eq('date_label', '__meta_trip_data__')
-        .order('id', { ascending: true })
-        .limit(1);
-
-      const metaRow = Array.isArray(rows) ? rows[0] : (rows as any);
-      if (!metaRow?.backup_plan) return;
-      const parsed = JSON.parse(metaRow.backup_plan);
-      hydrateCustomPlacePhotosFromMap(parsed?.customPlacePhotos, tripId);
+      const settings = await fetchTripSharedSettingsFromDb(tripId);
+      if (settings?.customPlacePhotos) {
+        hydrateCustomPlacePhotosFromMap(settings.customPlacePhotos, tripId);
+      }
     } catch {
-      // ignore network/parse errors in offline mode
+      // ignore network errors offline
     } finally {
       inflightTripSync.delete(tripId);
     }
@@ -803,15 +853,26 @@ export function setCustomPlacePhoto(
     );
   }
 
-  if (tripId) {
+  // Persist directly to relational DB columns (P1.5 #1)
+  if (itemId && UUID_REGEX.test(itemId)) {
+    persistStopPhotoToDb(itemId, {
+      url: imageUrlOrDataUrl,
+      source: imageUrlOrDataUrl ? 'custom' : null,
+      attribution: imageUrlOrDataUrl ? 'รูปที่คุณเลือกเอง' : null,
+    }).catch(() => {});
+  } else if (!itemId && tripId && UUID_REGEX.test(tripId)) {
+    persistTripCoverToDb(tripId, {
+      url: imageUrlOrDataUrl,
+      source: imageUrlOrDataUrl ? 'custom' : null,
+      attribution: imageUrlOrDataUrl ? 'รูปที่คุณเลือกเอง' : null,
+    }).catch(() => {});
+  }
+
+  if (tripId && UUID_REGEX.test(tripId)) {
     syncCustomPlacePhotosToSupabase(tripId, deletedKeys).catch(() => {});
   }
 }
 
-/**
- * Fetches up to 5 photo candidates from Google Places API (New) via `/api/place-photo?candidates=1`
- * so the user can visually pick their favorite angle in CustomPlacePhotoModal.
- */
 export async function fetchGooglePlacesPhotoCandidates(
   query: string,
   city?: string,
@@ -823,7 +884,7 @@ export async function fetchGooglePlacesPhotoCandidates(
     const res = await fetch(
       `/api/place-photo?q=${encodeURIComponent(cleanQ)}&city=${encodeURIComponent(
         city || ''
-      )}&candidates=1`
+      )}&candidates=1&w=1200`
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -837,21 +898,14 @@ export async function fetchGooglePlacesPhotoCandidates(
   return [];
 }
 
-/**
- * Builds a Google Maps Street View / Place Panorama lookup URL for finding storefronts & hotel entrances.
- */
 export function buildStreetViewUrl(placeName?: string, city?: string): string {
-  const cleanQuery = extractAttractionSearchQuery(placeName, city) || placeName || 'Japan';
-  const cleanCity = (city || 'Japan').split(/->|→/)[0].trim();
+  const cleanQuery = extractAttractionSearchQuery(placeName, city) || placeName || '';
+  const cleanCity = (city || '').split(/->|→/)[0].trim();
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${cleanQuery} ${cleanCity}`
+    `${cleanQuery} ${cleanCity}`.trim()
   )}`;
 }
 
-/**
- * Compresses and resizes an uploaded PNG/JPG or clipboard image into a sharp Data URL
- * so it can be persisted cleanly in localStorage / metadata.
- */
 export function compressImageFileToDataUrl(
   file: File | Blob,
   maxWidth = 1000,
@@ -898,15 +952,14 @@ export function compressImageFileToDataUrl(
 }
 
 // ============================================================================
-// Option 1 + 2: Hybrid Real Place Photo Resolver
-//   Layer 1: Google Maps Platform Places API (New) via `/api/place-photo` (1200px HD)
-//   Layer 2: Wikimedia / Wikipedia HD Photo Resolver (1280px HD)
+// Hybrid Real Place Photo Resolver with Bounded Concurrency (Max 3) & 640px Card Thumbnails
 // ============================================================================
 
-const PHOTO_CACHE_STORAGE_KEY = 'travel_tracker_real_place_photos_v4';
+const PHOTO_CACHE_STORAGE_KEY = 'travel_tracker_real_place_photos_v5';
 
 export interface ResolvedPhotoRecord {
   url: string;
+  hdUrl?: string;
   source: 'google_places' | 'wikimedia_hd';
   attribution?: string;
 }
@@ -916,6 +969,31 @@ const negativePhotoCache = new Set<string>();
 const inflightRequests = new Map<string, Promise<ResolvedPhotoRecord | null>>();
 let lastPhotoCacheRaw: string | null = null;
 let lastPhotoCacheParsed: Record<string, any> = {};
+
+// Bounded concurrency queue (max 3 simultaneous lookups) to eliminate N+1 burst storms (P1.5 #5)
+const MAX_CONCURRENT_PHOTO_LOOKUPS = 3;
+let activePhotoLookups = 0;
+const pendingLookupQueue: Array<() => void> = [];
+
+function runWithPhotoConcurrency<T>(task: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const execute = () => {
+      activePhotoLookups += 1;
+      task()
+        .then(resolve, reject)
+        .finally(() => {
+          activePhotoLookups = Math.max(0, activePhotoLookups - 1);
+          const next = pendingLookupQueue.shift();
+          if (next) next();
+        });
+    };
+    if (activePhotoLookups < MAX_CONCURRENT_PHOTO_LOOKUPS) {
+      execute();
+    } else {
+      pendingLookupQueue.push(execute);
+    }
+  });
+}
 
 function readPhotoCacheStorageMap(): Record<string, any> {
   if (typeof window === 'undefined') return {};
@@ -963,7 +1041,6 @@ function saveCachedPhotoRecord(cacheKey: string, record: ResolvedPhotoRecord): v
     delete current[cacheKey];
     current[cacheKey] = record;
 
-    // LRU cap so localStorage stays compact and never hits QuotaExceededError
     const keys = Object.keys(current);
     if (keys.length > MAX_LOCAL_PHOTO_CACHE_ENTRIES) {
       const excess = keys.length - MAX_LOCAL_PHOTO_CACHE_ENTRIES;
@@ -980,21 +1057,17 @@ function saveCachedPhotoRecord(cacheKey: string, record: ResolvedPhotoRecord): v
 }
 
 /**
- * Upscales a Wikimedia thumbnail URL (e.g. `/320px-Dotonbori.jpg`) to crisp 1280px HD (`/1280px-Dotonbori.jpg`)
- * so images never look blurry on retina cards.
+ * Resizes a Wikimedia thumbnail URL (e.g. `/320px-Dotonbori.jpg`) to `targetWidthPx` (default `1280` for HD Lightbox,
+ * or `640` for card thumbnails).
  */
 export function upscaleWikimediaThumbUrl(url: string, targetWidthPx = 1280): string {
   if (!url) return url;
   return url.replace(/\/(\d+)px-/g, (_, widthStr) => {
     const currentWidth = parseInt(widthStr, 10);
-    return currentWidth < targetWidthPx ? `/${targetWidthPx}px-` : `/${widthStr}px-`;
+    return currentWidth !== targetWidthPx ? `/${targetWidthPx}px-` : `/${widthStr}px-`;
   });
 }
 
-/**
- * Wraps Wikimedia image URLs with the app's `/api/place-photo?proxyUrl=...` caching proxy
- * so client browsers never hit `thumb.wikimedia.org` / `upload.wikimedia.org` HTTP 429 limits directly (P3.2).
- */
 export function toProxiedPlaceImageUrl(url: string): string {
   if (!url || url.startsWith('/api/place-photo') || url.startsWith('data:')) return url;
   try {
@@ -1007,12 +1080,23 @@ export function toProxiedPlaceImageUrl(url: string): string {
 }
 
 /**
- * Builds an ordered list of candidate image URLs for a place/trip card:
- * 1. Primary `visual.imageUrl` (e.g., `/api/place-photo?proxyUrl=...` or custom/Google photo)
- * 2. Direct unwrapped remote URL if primary was a `/api/place-photo?proxyUrl=...` wrapper
- *    (so corporate SSL inspection on localhost or upstream datacenter 403/429 never breaks images)
- * 3. Curated 1200px HD fallback photograph (`visual.fallbackImageUrl`)
+ * Upgrades a 640px card thumbnail URL to 1280px HD when opened inside `PlacePhotoLightboxModal` (P1.5 #5).
  */
+export function toHighResPlaceImageUrl(url?: string | null): string {
+  if (!url) return '';
+  if (url.startsWith('/api/place-photo?proxyUrl=')) {
+    try {
+      const qs = url.split('?')[1] || '';
+      const raw = new URLSearchParams(qs).get('proxyUrl');
+      if (raw) {
+        const hdRaw = raw.replace(/\/640px-/g, '/1280px-');
+        return toProxiedPlaceImageUrl(hdRaw);
+      }
+    } catch {}
+  }
+  return url.replace(/([?&]w=)640\b/, '$11200').replace(/\/640px-/g, '/1280px-');
+}
+
 export function getResilientImageCandidates(visual: PlaceVisualMeta): string[] {
   const list: string[] = [];
   const pushUnique = (u?: string | null) => {
@@ -1038,18 +1122,18 @@ export function getResilientImageCandidates(visual: PlaceVisualMeta): string[] {
 
 async function queryGooglePlacesPhotoProxy(
   query: string,
-  city?: string
+  city?: string,
+  country?: string
 ): Promise<ResolvedPhotoRecord | null> {
-  // Only call relative `/api/place-photo` when running in a browser context with a valid origin
   if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
   try {
     const apiUrl = `/api/place-photo?q=${encodeURIComponent(query)}&city=${encodeURIComponent(
       city || ''
-    )}`;
+    )}&country=${encodeURIComponent(country || '')}&w=640`;
     const res = await fetch(apiUrl);
     if (!res.ok) return null;
     const data = await res.json();
-    if (data?.photoUrl && /^https?:\/\//i.test(data.photoUrl)) {
+    if (data?.photoUrl && /^(\/api\/place-photo|https?:\/\/)/i.test(data.photoUrl)) {
       return {
         url: data.photoUrl,
         source: 'google_places',
@@ -1060,7 +1144,23 @@ async function queryGooglePlacesPhotoProxy(
   return null;
 }
 
-async function queryWikipediaRestSummary(title: string, lang: 'en' | 'th'): Promise<string | null> {
+function formatWikimediaCardThumb(rawUrl: string, origWidth = 0): { cardUrl: string; hdUrl: string } {
+  const safeCardWidth = origWidth > 0 && origWidth < 640 ? origWidth : 640;
+  const safeHdWidth = origWidth > 0 && origWidth < 1280 ? origWidth : 1280;
+  const cardRaw =
+    origWidth > 0 && origWidth <= 640 ? rawUrl : upscaleWikimediaThumbUrl(rawUrl, safeCardWidth);
+  const hdRaw =
+    origWidth > 0 && origWidth <= 1280 ? rawUrl : upscaleWikimediaThumbUrl(rawUrl, safeHdWidth);
+  return {
+    cardUrl: toProxiedPlaceImageUrl(cardRaw),
+    hdUrl: toProxiedPlaceImageUrl(hdRaw),
+  };
+}
+
+async function queryWikipediaRestSummary(
+  title: string,
+  lang: 'en' | 'th'
+): Promise<{ cardUrl: string; hdUrl: string } | null> {
   if (!title || typeof fetch !== 'function') return null;
   try {
     const summaryUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
@@ -1072,21 +1172,21 @@ async function queryWikipediaRestSummary(title: string, lang: 'en' | 'th'): Prom
     const rawThumb: string | undefined = data?.thumbnail?.source || data?.originalimage?.source;
     const origWidth = Number(data?.originalimage?.width || 0);
     if (rawThumb && /^https?:\/\//i.test(rawThumb) && !rawThumb.endsWith('.svg') && !rawThumb.includes('Flag_of_')) {
-      if (origWidth > 0 && origWidth < 1280 && data?.originalimage?.source) {
-        return data.originalimage.source;
-      }
-      return upscaleWikimediaThumbUrl(rawThumb, 1280);
+      return formatWikimediaCardThumb(rawThumb, origWidth);
     }
   } catch {}
   return null;
 }
 
-async function queryWikipediaThumbnail(query: string, lang: 'en' | 'th'): Promise<string | null> {
+async function queryWikipediaThumbnail(
+  query: string,
+  lang: 'en' | 'th'
+): Promise<{ cardUrl: string; hdUrl: string } | null> {
   if (!query || typeof fetch !== 'function') return null;
   try {
     const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
       query
-    )}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=1280&format=json&origin=*`;
+    )}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=640&format=json&origin=*`;
     const res = await fetch(searchUrl);
     if (!res.ok) return null;
     const data = await res.json();
@@ -1097,29 +1197,26 @@ async function queryWikipediaThumbnail(query: string, lang: 'en' | 'th'): Promis
     pageList.sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
     for (const p of pageList) {
       const src: string | undefined = p?.thumbnail?.source;
+      const w = Number(p?.thumbnail?.width || 0);
       if (src && /^https?:\/\//i.test(src) && !src.endsWith('.svg') && !src.includes('Flag_of_')) {
-        return upscaleWikimediaThumbUrl(src, 1280);
+        return formatWikimediaCardThumb(src, w >= 640 ? 0 : w);
       }
     }
   } catch {}
   return null;
 }
 
-/**
- * Fetches a high-resolution real photograph of the attraction/hotel:
- * 1. Tries Google Maps Platform Places API (New) via `/api/place-photo` using the specific extracted place/hotel name.
- * 2. Falls back to 1280px HD Wikipedia / Wikimedia Commons API.
- */
 export async function fetchRealPlacePhotoRecord(
   placeName?: string,
   city?: string,
-  explicitWikiQuery?: string
+  explicitWikiQuery?: string,
+  country?: string
 ): Promise<ResolvedPhotoRecord | null> {
-  const extractedPlaceQuery = extractAttractionSearchQuery(placeName, city).trim();
+  const extractedPlaceQuery = extractAttractionSearchQuery(placeName, city, country).trim();
   const baseQuery = (extractedPlaceQuery || explicitWikiQuery || '').trim();
   if (!baseQuery) return null;
 
-  const cacheKey = `${baseQuery.toLowerCase()}|${(explicitWikiQuery || '').toLowerCase()}|${(city || '').toLowerCase()}`;
+  const cacheKey = `${baseQuery.toLowerCase()}|${(explicitWikiQuery || '').toLowerCase()}|${(city || '').toLowerCase()}|${(country || '').toLowerCase()}`;
   const cached = loadCachedPhotoRecord(cacheKey);
   if (cached) return cached;
   if (negativePhotoCache.has(cacheKey)) return null;
@@ -1128,53 +1225,56 @@ export async function fetchRealPlacePhotoRecord(
     return inflightRequests.get(cacheKey)!;
   }
 
-  const promise = (async (): Promise<ResolvedPhotoRecord | null> => {
-    // Layer 1: Try Google Places API (New) via server-side `/api/place-photo` proxy using the exact extracted place/hotel name
-    const googleQuery = extractedPlaceQuery || explicitWikiQuery || baseQuery;
-    const googleRecord = await queryGooglePlacesPhotoProxy(googleQuery, city);
-    if (googleRecord) {
-      saveCachedPhotoRecord(cacheKey, googleRecord);
-      inflightRequests.delete(cacheKey);
-      return googleRecord;
-    }
+  const promise = runWithPhotoConcurrency(async (): Promise<ResolvedPhotoRecord | null> => {
+    try {
+      const googleQuery = extractedPlaceQuery || explicitWikiQuery || baseQuery;
+      const googleRecord = await queryGooglePlacesPhotoProxy(googleQuery, city, country);
+      if (googleRecord) {
+        saveCachedPhotoRecord(cacheKey, googleRecord);
+        return googleRecord;
+      }
 
-    // Layer 2: Fallback to 1280px HD Wikipedia / Wikimedia Commons API
-    const wikiTarget = (explicitWikiQuery || extractedPlaceQuery || baseQuery).trim();
-    const hasThai = /[\u0E00-\u0E7F]/.test(wikiTarget);
-    let wikiUrl: string | null = null;
+      const wikiTarget = (explicitWikiQuery || extractedPlaceQuery || baseQuery).trim();
+      const hasThai = /[\u0E00-\u0E7F]/.test(wikiTarget);
+      let wikiResult: { cardUrl: string; hdUrl: string } | null = null;
 
-    if (explicitWikiQuery && !/[\u0E00-\u0E7F]/.test(explicitWikiQuery)) {
-      wikiUrl = await queryWikipediaRestSummary(explicitWikiQuery, 'en');
-    }
+      if (explicitWikiQuery && !/[\u0E00-\u0E7F]/.test(explicitWikiQuery)) {
+        wikiResult = await queryWikipediaRestSummary(explicitWikiQuery, 'en');
+      }
 
-    if (!wikiUrl) {
-      if (hasThai) {
-        wikiUrl = await queryWikipediaThumbnail(`${wikiTarget} ญี่ปุ่น`, 'th');
-        if (!wikiUrl) wikiUrl = await queryWikipediaThumbnail(wikiTarget, 'th');
-      } else {
-        wikiUrl = await queryWikipediaRestSummary(wikiTarget, 'en');
-        if (!wikiUrl) wikiUrl = await queryWikipediaThumbnail(wikiTarget, 'en');
-        if (!wikiUrl && city) {
-          wikiUrl = await queryWikipediaThumbnail(`${wikiTarget} ${city}`, 'en');
+      if (!wikiResult) {
+        if (hasThai) {
+          wikiResult = await queryWikipediaThumbnail(
+            city ? `${wikiTarget} ${city}` : wikiTarget,
+            'th'
+          );
+          if (!wikiResult) wikiResult = await queryWikipediaThumbnail(wikiTarget, 'th');
+        } else {
+          wikiResult = await queryWikipediaRestSummary(wikiTarget, 'en');
+          if (!wikiResult) wikiResult = await queryWikipediaThumbnail(wikiTarget, 'en');
+          if (!wikiResult && city) {
+            wikiResult = await queryWikipediaThumbnail(`${wikiTarget} ${city}`, 'en');
+          }
         }
       }
-    }
 
-    if (wikiUrl) {
-      const record: ResolvedPhotoRecord = {
-        url: toProxiedPlaceImageUrl(wikiUrl),
-        source: 'wikimedia_hd',
-        attribution: 'Wikimedia Commons HD',
-      };
-      saveCachedPhotoRecord(cacheKey, record);
+      if (wikiResult) {
+        const record: ResolvedPhotoRecord = {
+          url: wikiResult.cardUrl,
+          hdUrl: wikiResult.hdUrl,
+          source: 'wikimedia_hd',
+          attribution: 'Wikimedia Commons',
+        };
+        saveCachedPhotoRecord(cacheKey, record);
+        return record;
+      }
+
+      negativePhotoCache.add(cacheKey);
+      return null;
+    } finally {
       inflightRequests.delete(cacheKey);
-      return record;
     }
-
-    negativePhotoCache.add(cacheKey);
-    inflightRequests.delete(cacheKey);
-    return null;
-  })();
+  });
 
   inflightRequests.set(cacheKey, promise);
   return promise;
@@ -1183,43 +1283,52 @@ export async function fetchRealPlacePhotoRecord(
 export async function fetchRealPlacePhotoUrl(
   placeName?: string,
   city?: string,
-  explicitWikiQuery?: string
+  explicitWikiQuery?: string,
+  country?: string
 ): Promise<string | null> {
-  const rec = await fetchRealPlacePhotoRecord(placeName, city, explicitWikiQuery);
+  const rec = await fetchRealPlacePhotoRecord(placeName, city, explicitWikiQuery, country);
   return rec ? rec.url : null;
 }
 
 /**
- * React hook that returns `PlaceVisualMeta` immediately and automatically upgrades `imageUrl`:
- * - Priority 0: User custom uploaded PNG / pasted screenshot / custom URL (`getCustomPlacePhoto`)
- * - Priority 1: Google Maps Places API (New) 1200px HD photo (`/api/place-photo`)
- * - Priority 2: Wikimedia Commons 1280px HD photo
- * - Priority 3: Curated 1200px HD fallback
+ * Flicker-free React hook for place/hotel/trip cover visuals (P1.5):
+ * - Priority 0: Custom user photo (`getCustomPlacePhoto`)
+ * - Priority 1: Persisted DB `image_url` / `cover_image` or bundled `/covers/*` asset (0 network calls, 0 flicker)
+ * - Priority 2: Cached real photo from memory / localStorage (0 flicker)
+ * - Priority 3: While first-time lookup is running, returns `imageUrl: ''`, `isLoading: true` so the card displays
+ *   a fixed-aspect Skeleton Shimmer instead of flashing an unrelated stock photo first!
+ * - Priority 4: Once lookup completes with no photo (or offline), displays the universal category illustration graphic.
  */
 export function usePlaceVisualMeta(
   placeName?: string,
   city?: string,
   index = 0,
   itemId?: string,
-  tripId?: string
+  tripId?: string,
+  options?: UsePlaceVisualMetaOptions
 ): PlaceVisualMeta {
   const baseMeta = getPlaceVisualMeta(placeName, city, index);
+  const persistedUrl = (options?.persistedImageUrl || '').trim();
+  const country = (options?.country || '').trim();
+  const enabled = options?.enabled !== false;
+
   const hasBundledLocalCover = baseMeta.imageUrl.startsWith('/covers/');
-  const extractedQuery = extractAttractionSearchQuery(placeName, city).trim();
-  const baseQuery = !hasBundledLocalCover ? (extractedQuery || baseMeta.wikiQuery || '').trim() : '';
+  const extractedQuery = extractAttractionSearchQuery(placeName, city, country).trim();
+  const baseQuery =
+    !hasBundledLocalCover && !persistedUrl
+      ? (extractedQuery || baseMeta.wikiQuery || '').trim()
+      : '';
   const currentCacheKey = baseQuery
-    ? `${baseQuery.toLowerCase()}|${(baseMeta.wikiQuery || '').toLowerCase()}|${(city || '').toLowerCase()}`
+    ? `${baseQuery.toLowerCase()}|${(baseMeta.wikiQuery || '').toLowerCase()}|${(city || '').toLowerCase()}|${country.toLowerCase()}`
     : '';
 
-  // Keep initial SSR & Client hydration identical to avoid React hydration errors
-  // when cached Wikimedia/custom photos already exist in client storage.
   const [customPhoto, setCustomPhotoState] = useState<string | null>(null);
   const [resolvedState, setResolvedState] = useState<{
     cacheKey: string;
-    record: ResolvedPhotoRecord;
+    record: ResolvedPhotoRecord | null;
+    done: boolean;
   } | null>(null);
 
-  // Listen to custom photo changes (upload PNG / paste screenshot / reset / Supabase cloud sync)
   useEffect(() => {
     let cancelled = false;
     const syncCustom = () => {
@@ -1244,80 +1353,137 @@ export function usePlaceVisualMeta(
     };
   }, [placeName, itemId, tripId]);
 
-  // Fetch real place photo from Google Maps Places API (New) -> Wikimedia HD
   useEffect(() => {
-    if (customPhoto || !currentCacheKey) return;
+    if (customPhoto || persistedUrl || hasBundledLocalCover || !currentCacheKey || !enabled) return;
     let cancelled = false;
+
     const cached = loadCachedPhotoRecord(currentCacheKey);
     if (cached) {
       queueMicrotask(() => {
         if (!cancelled) {
-          setResolvedState((prev) =>
-            prev?.cacheKey === currentCacheKey && prev.record.url === cached.url
-              ? prev
-              : { cacheKey: currentCacheKey, record: cached }
-          );
+          setResolvedState({ cacheKey: currentCacheKey, record: cached, done: true });
+        }
+      });
+      if (itemId && UUID_REGEX.test(itemId) && !persistedStopPhotoIds.has(itemId)) {
+        persistedStopPhotoIds.add(itemId);
+        persistStopPhotoToDb(itemId, {
+          url: cached.url,
+          source: cached.source,
+          attribution: cached.attribution,
+        }).catch(() => {});
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (negativePhotoCache.has(currentCacheKey)) {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setResolvedState({ cacheKey: currentCacheKey, record: null, done: true });
         }
       });
       return () => {
         cancelled = true;
       };
     }
-    if (negativePhotoCache.has(currentCacheKey)) return;
 
-    fetchRealPlacePhotoRecord(placeName, city, baseMeta.wikiQuery).then((rec) => {
-      if (!cancelled && rec) {
-        setResolvedState((prev) =>
-          prev?.cacheKey === currentCacheKey && prev.record.url === rec.url
-            ? prev
-            : { cacheKey: currentCacheKey, record: rec }
-        );
+    fetchRealPlacePhotoRecord(placeName, city, baseMeta.wikiQuery, country).then((rec) => {
+      if (cancelled) return;
+      setResolvedState({ cacheKey: currentCacheKey, record: rec, done: true });
+      if (rec && itemId && UUID_REGEX.test(itemId) && !persistedStopPhotoIds.has(itemId)) {
+        persistedStopPhotoIds.add(itemId);
+        persistStopPhotoToDb(itemId, {
+          url: rec.url,
+          source: rec.source,
+          attribution: rec.attribution,
+        }).catch(() => {});
       }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [placeName, city, baseMeta.wikiQuery, currentCacheKey, customPhoto]);
-
-  const resolvedRecord =
-    resolvedState && resolvedState.cacheKey === currentCacheKey ? resolvedState.record : null;
+  }, [
+    placeName,
+    city,
+    baseMeta.wikiQuery,
+    country,
+    currentCacheKey,
+    customPhoto,
+    persistedUrl,
+    hasBundledLocalCover,
+    enabled,
+    itemId,
+  ]);
 
   if (customPhoto) {
     return {
       ...baseMeta,
       imageUrl: customPhoto,
+      hdImageUrl: customPhoto,
       fallbackImageUrl: baseMeta.imageUrl,
       photoSource: 'custom',
       attributionText: 'รูปที่คุณเลือกเอง',
       isCustomPhoto: true,
+      isLoading: false,
     };
   }
 
-  if (resolvedRecord) {
+  if (persistedUrl) {
     return {
       ...baseMeta,
-      imageUrl: resolvedRecord.url,
+      imageUrl: persistedUrl,
+      hdImageUrl: toHighResPlaceImageUrl(persistedUrl),
       fallbackImageUrl: baseMeta.imageUrl,
-      photoSource: resolvedRecord.source,
-      attributionText: resolvedRecord.attribution,
+      photoSource: (options?.persistedSource as any) || 'persisted',
+      attributionText: options?.persistedAttribution || undefined,
+      isCustomPhoto: options?.persistedSource === 'custom',
+      isLoading: false,
+    };
+  }
+
+  if (hasBundledLocalCover) {
+    return {
+      ...baseMeta,
+      hdImageUrl: baseMeta.imageUrl,
+      fallbackImageUrl: buildCategoryIllustrationDataUrl('culture'),
+      isLoading: false,
+    };
+  }
+
+  const isForCurrentKey = resolvedState?.cacheKey === currentCacheKey;
+  if (currentCacheKey && !isForCurrentKey) {
+    // Still resolving real photo for the first time -> return empty imageUrl + isLoading: true (zero stock-photo flicker!)
+    return {
+      ...baseMeta,
+      imageUrl: '',
+      fallbackImageUrl: undefined,
+      isLoading: true,
+    };
+  }
+
+  if (isForCurrentKey && resolvedState?.record) {
+    return {
+      ...baseMeta,
+      imageUrl: resolvedState.record.url,
+      hdImageUrl: resolvedState.record.hdUrl || toHighResPlaceImageUrl(resolvedState.record.url),
+      fallbackImageUrl: baseMeta.imageUrl,
+      photoSource: resolvedState.record.source,
+      attributionText: resolvedState.record.attribution,
       isCustomPhoto: false,
+      isLoading: false,
     };
   }
 
   return {
     ...baseMeta,
+    hdImageUrl: baseMeta.imageUrl,
     fallbackImageUrl: baseMeta.imageUrl,
+    isLoading: false,
   };
 }
 
-/**
- * Progressive-enhancement wrapper for the Same-Document View Transitions API.
- * Per modern-web-guidance (same-document-transitions):
- * - Feature-detects `document.startViewTransition`
- * - Respects `prefers-reduced-motion: reduce`
- * - Optionally shifts focus to a container after transition completes for a11y
- */
 export function triggerViewTransition(
   updateCallback: () => void,
   focusTarget?: HTMLElement | string | null
