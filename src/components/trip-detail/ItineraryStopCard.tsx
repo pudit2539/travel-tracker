@@ -38,7 +38,7 @@ import {
   CustomPlacePhotoModal,
   PlacePhotoLightboxModal,
 } from '@/components/trip-detail/CustomPlacePhotoModal';
-import { usePlaceVisualMeta, PlaceVisualMeta } from '@/lib/placeThumbnails';
+import { usePlaceVisualMeta, getResilientImageCandidates, PlaceVisualMeta } from '@/lib/placeThumbnails';
 import { triggerHaptic } from '@/lib/haptics';
 import { isPlaceStarred, subscribeStarredPlaces, toggleStarredPlace } from '@/lib/starredPlaces';
 
@@ -56,20 +56,9 @@ function useResilientPlaceImage(visual: PlaceVisualMeta) {
   const [failedUrls, setFailedUrls] = React.useState<string[]>([]);
   const [loadedUrls, setLoadedUrls] = React.useState<string[]>([]);
 
-  const primaryFailed = failedUrls.includes(visual.imageUrl);
-  const fallbackUrl =
-    visual.fallbackImageUrl && visual.fallbackImageUrl !== visual.imageUrl
-      ? visual.fallbackImageUrl
-      : null;
-  const fallbackFailed = fallbackUrl ? failedUrls.includes(fallbackUrl) : true;
-
-  const activeSrc = !primaryFailed
-    ? visual.imageUrl
-    : fallbackUrl && !fallbackFailed
-    ? fallbackUrl
-    : null;
-
-  const isUsingFallback = Boolean(primaryFailed && activeSrc);
+  const candidates = React.useMemo(() => getResilientImageCandidates(visual), [visual]);
+  const activeSrc = candidates.find((u) => !failedUrls.includes(u)) || null;
+  const isUsingFallback = Boolean(activeSrc && activeSrc !== visual.imageUrl);
   const isImgLoaded = Boolean(activeSrc && loadedUrls.includes(activeSrc));
 
   const handleImgLoad = React.useCallback(() => {

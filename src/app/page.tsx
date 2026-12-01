@@ -31,7 +31,7 @@ import { toast } from 'sonner';
 import { isSuperAdmin } from '@/lib/permissions';
 import { getSafeSession, trackCurrentDevice, performSecureSignOut } from '@/lib/sessionManager';
 import { getTripStatusBadge } from '@/lib/tripStatus';
-import { getPlaceVisualMeta, usePlaceVisualMeta, triggerViewTransition } from '@/lib/placeThumbnails';
+import { getPlaceVisualMeta, usePlaceVisualMeta, getResilientImageCandidates, triggerViewTransition } from '@/lib/placeThumbnails';
 import { CustomPlacePhotoModal } from '@/components/trip-detail/CustomPlacePhotoModal';
 import { findStarterTemplate, buildStarterItineraryRows } from '@/data/starterTripTemplates';
 import { LandingHeroDemo } from '@/components/LandingHeroDemo';
@@ -63,12 +63,22 @@ function TripCoverMedia({
 }) {
   const targetPlace = highlightPlace || tripName;
   const visual = usePlaceVisualMeta(targetPlace, highlightCity, idx, undefined, tripId);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const candidates = useMemo(() => getResilientImageCandidates(visual), [visual]);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const [loadedUrls, setLoadedUrls] = useState<string[]>([]);
   const [showCustomModal, setShowCustomModal] = useState(false);
 
-  const imgErr = failedUrl === visual.imageUrl;
-  const imgLoaded = loadedUrl === visual.imageUrl;
+  const activeSrc = candidates.find((u) => !failedUrls.includes(u)) || null;
+  const imgErr = !activeSrc;
+  const imgLoaded = Boolean(activeSrc && loadedUrls.includes(activeSrc));
+
+  const markLoaded = useCallback((url: string) => {
+    setLoadedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  }, []);
+
+  const markFailed = useCallback((url: string) => {
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  }, []);
 
   return (
     <>
@@ -93,13 +103,19 @@ function TripCoverMedia({
         </div>
       ) : (
         <img
-          src={visual.imageUrl}
+          ref={(el) => {
+            if (el && activeSrc && el.complete && el.naturalWidth > 0 && !loadedUrls.includes(activeSrc)) {
+              markLoaded(activeSrc);
+            }
+          }}
+          src={activeSrc}
           alt={targetPlace}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : undefined}
           decoding="async"
-          onLoad={() => setLoadedUrl(visual.imageUrl)}
-          onError={() => setFailedUrl(visual.imageUrl)}
+          referrerPolicy="no-referrer"
+          onLoad={() => activeSrc && markLoaded(activeSrc)}
+          onError={() => activeSrc && markFailed(activeSrc)}
           className={`${className} transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
       )}

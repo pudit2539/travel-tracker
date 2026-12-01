@@ -79,11 +79,13 @@ export function checkPlacePhotoRateLimit(
 }
 
 export function isAllowedPlacePhotoOrigin(request: NextRequest): boolean {
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').toLowerCase();
+  if (!host || host.startsWith('localhost') || host.startsWith('127.0.0.1')) {
+    return true;
+  }
+
   const secFetchSite = (request.headers.get('sec-fetch-site') || '').toLowerCase();
   if (secFetchSite === 'cross-site') return false;
-
-  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').toLowerCase();
-  if (!host) return true;
 
   const origin = request.headers.get('origin');
   if (origin) {

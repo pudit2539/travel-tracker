@@ -1007,6 +1007,36 @@ export function toProxiedPlaceImageUrl(url: string): string {
   return url;
 }
 
+/**
+ * Builds an ordered list of candidate image URLs for a place/trip card:
+ * 1. Primary `visual.imageUrl` (e.g., `/api/place-photo?proxyUrl=...` or custom/Google photo)
+ * 2. Direct unwrapped remote URL if primary was a `/api/place-photo?proxyUrl=...` wrapper
+ *    (so corporate SSL inspection on localhost or upstream datacenter 403/429 never breaks images)
+ * 3. Curated 1200px HD fallback photograph (`visual.fallbackImageUrl`)
+ */
+export function getResilientImageCandidates(visual: PlaceVisualMeta): string[] {
+  const list: string[] = [];
+  const pushUnique = (u?: string | null) => {
+    if (u && !list.includes(u)) list.push(u);
+  };
+
+  pushUnique(visual.imageUrl);
+
+  if (visual.imageUrl && visual.imageUrl.startsWith('/api/place-photo?proxyUrl=')) {
+    try {
+      const qs = visual.imageUrl.split('?')[1] || '';
+      const params = new URLSearchParams(qs);
+      const raw = params.get('proxyUrl');
+      if (raw && /^https:\/\//i.test(raw)) {
+        pushUnique(raw);
+      }
+    } catch {}
+  }
+
+  pushUnique(visual.fallbackImageUrl);
+  return list;
+}
+
 async function queryGooglePlacesPhotoProxy(
   query: string,
   city?: string
@@ -1041,7 +1071,11 @@ async function queryWikipediaRestSummary(title: string, lang: 'en' | 'th'): Prom
     if (!res.ok) return null;
     const data = await res.json();
     const rawThumb: string | undefined = data?.thumbnail?.source || data?.originalimage?.source;
+    const origWidth = Number(data?.originalimage?.width || 0);
     if (rawThumb && /^https?:\/\//i.test(rawThumb) && !rawThumb.endsWith('.svg') && !rawThumb.includes('Flag_of_')) {
+      if (origWidth > 0 && origWidth < 1280 && data?.originalimage?.source) {
+        return data.originalimage.source;
+      }
       return upscaleWikimediaThumbUrl(rawThumb, 1280);
     }
   } catch {}
