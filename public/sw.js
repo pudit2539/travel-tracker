@@ -1,6 +1,6 @@
 // public/sw.js
-const CACHE_NAME = 'travel-tracker-cache-v6';
-const IMAGE_CACHE_NAME = 'travel-tracker-images-v6';
+const CACHE_NAME = 'travel-tracker-cache-v7';
+const IMAGE_CACHE_NAME = 'travel-tracker-images-v7';
 const MAX_IMAGE_CACHE_ITEMS = 80;
 
 const STATIC_ASSETS = [
@@ -8,13 +8,7 @@ const STATIC_ASSETS = [
   '/favicon.ico',
   '/icon.png',
   '/app-logo.png',
-];
-
-const PLACE_IMAGE_HOSTS = [
-  'lh3.googleusercontent.com',
-  'upload.wikimedia.org',
-  'commons.wikimedia.org',
-  'images.unsplash.com',
+  '/covers/kiyomizu-dera.jpg',
 ];
 
 async function trimCache(cacheName, maxItems) {
@@ -80,12 +74,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Place photo API (single thumbnail) & external place image hosts: Stale-While-Revalidate for offline subway viewing
+  // Never intercept cross-origin requests (images, APIs, CDNs) — let the browser's native HTTP cache
+  // handle cross-origin <img> tags directly without Service Worker opaque/CSP interference.
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // 1. Same-origin place photo API (single thumbnail): Stale-While-Revalidate for offline subway viewing
   const isPlacePhotoApi =
     url.pathname === '/api/place-photo' && url.searchParams.get('candidates') !== '1';
-  const isExternalPlaceImage = PLACE_IMAGE_HOSTS.some((host) => url.hostname.includes(host));
 
-  if (isPlacePhotoApi || isExternalPlaceImage) {
+  if (isPlacePhotoApi) {
     event.respondWith(
       caches.open(IMAGE_CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(event.request);
@@ -97,23 +96,11 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => cached);
+          .catch(() => cached || Response.error());
 
         return cached || networkFetch;
       })
     );
-    return;
-  }
-
-  // Skip other third-party APIs (Supabase auth/DB, Google Maps tiles, AI APIs, Weather)
-  if (
-    url.hostname.includes('supabase.co') ||
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('anthropic.com') ||
-    url.hostname.includes('open-meteo.com') ||
-    url.hostname.includes('frankfurter.dev') ||
-    url.hostname.includes('er-api.com')
-  ) {
     return;
   }
 

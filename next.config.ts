@@ -8,7 +8,7 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self'${isDev ? " ws: http:" : ""} https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://api.frankfurter.dev https://open.er-api.com https://places.googleapis.com https://maps.googleapis.com https://*.wikipedia.org`,
+  `connect-src 'self'${isDev ? " ws: http:" : ""} https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://api.frankfurter.dev https://open.er-api.com https://places.googleapis.com https://maps.googleapis.com https://*.wikipedia.org https://*.wikimedia.org https://images.unsplash.com https://*.googleusercontent.com`,
   "frame-src 'self' https://www.google.com https://maps.google.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",

@@ -53,11 +53,11 @@ export function TripHeroCover({
 
     const text = `${trip?.name || ''} ${trip?.destination || ''} ${trip?.country || ''}`.toLowerCase();
 
+    if (text.includes('kyoto') || text.includes('เกียวโต')) {
+      return '/covers/kiyomizu-dera.jpg';
+    }
     if (text.includes('osaka') || text.includes('โอซาก้า') || text.includes('คันไซ')) {
       return 'https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=1200&q=80';
-    }
-    if (text.includes('kyoto') || text.includes('เกียวโต')) {
-      return 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80';
     }
     if (text.includes('tokyo') || text.includes('โตเกียว') || text.includes('japan') || text.includes('ญี่ปุ่น')) {
       return 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1200&q=80';

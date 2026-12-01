@@ -514,6 +514,11 @@ function ItineraryStopCardComponent({
 
               {activeSrc ? (
                 <img
+                  ref={(el) => {
+                    if (el && el.complete && el.naturalWidth > 0 && !isImgLoaded) {
+                      handleImgLoad();
+                    }
+                  }}
                   src={activeSrc}
                   alt={item.main_place || 'Destination'}
                   loading="lazy"
@@ -1636,6 +1641,11 @@ function ItineraryThumbnailCardComponent({
               )}
               {activeSrc ? (
                 <img
+                  ref={(el) => {
+                    if (el && el.complete && el.naturalWidth > 0 && !isImgLoaded) {
+                      handleImgLoad();
+                    }
+                  }}
                   src={activeSrc}
                   alt={item.main_place || 'Destination'}
                   loading="lazy"

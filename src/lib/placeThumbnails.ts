@@ -190,11 +190,10 @@ const SPECIFIC_ATTRACTION_THUMBNAILS: LandmarkRule[] = [
   // 9. Kiyomizu-dera / Higashiyama / Sannenzaka / Ninenzaka
   {
     keywords: ['kiyomizu', 'sannenzaka', 'ninenzaka', 'higashiyama', 'วัดน้ำใส', 'คิโยมิซุ', 'ซันเนนซากะ', 'นินเนนซากะ'],
-    imageUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=85',
+    imageUrl: '/covers/kiyomizu-dera.jpg',
     gradient: 'from-amber-600 via-orange-600 to-rose-700',
     emoji: '🍁',
     tagLabel: 'Kiyomizu-dera',
-    wikiQuery: 'Kiyomizu-dera',
   },
   // 10. Kinkaku-ji (Golden Pavilion) & Ginkaku-ji (Silver Pavilion)
   {
@@ -1205,8 +1204,9 @@ export function usePlaceVisualMeta(
   tripId?: string
 ): PlaceVisualMeta {
   const baseMeta = getPlaceVisualMeta(placeName, city, index);
+  const hasBundledLocalCover = baseMeta.imageUrl.startsWith('/covers/');
   const extractedQuery = extractAttractionSearchQuery(placeName, city).trim();
-  const baseQuery = (extractedQuery || baseMeta.wikiQuery || '').trim();
+  const baseQuery = !hasBundledLocalCover ? (extractedQuery || baseMeta.wikiQuery || '').trim() : '';
   const currentCacheKey = baseQuery
     ? `${baseQuery.toLowerCase()}|${(baseMeta.wikiQuery || '').toLowerCase()}|${(city || '').toLowerCase()}`
     : '';
