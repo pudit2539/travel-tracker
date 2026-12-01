@@ -3569,6 +3569,9 @@ export default function TripDetailPage() {
           tripName={trip?.name || trip?.title || undefined}
           tripCountry={trip?.country || undefined}
           tripStartDate={trip?.start_date || undefined}
+          memberNames={members
+            .map((m: any) => m?.profiles?.display_name || m?.display_name || m?.name || '')
+            .filter(Boolean)}
         />
       )}
 

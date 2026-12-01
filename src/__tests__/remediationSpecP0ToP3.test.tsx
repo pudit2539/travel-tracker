@@ -35,6 +35,11 @@ import {
   setCustomPlacePhoto,
 } from '@/lib/placeThumbnails';
 import { supabase } from '@/lib/supabase';
+import {
+  buildDefaultPackingItems,
+  findMissingStandardPackingItems,
+} from '@/lib/packingChecklist';
+import PackingChecklistModal from '@/components/PackingChecklistModal';
 import { LandingHeroDemo } from '@/components/LandingHeroDemo';
 import { ActivityFormModal } from '@/components/trip-detail/modals/ActivityFormModal';
 import { ItineraryStopCard } from '@/components/trip-detail/ItineraryStopCard';
@@ -582,6 +587,66 @@ describe('Engineering Remediation Spec P0–P3 Comprehensive Verification Suite'
       } finally {
         fromSpy.mockRestore();
       }
+    });
+  });
+
+  describe('Packing Checklist Upgrade: Country-Aware Defaults, Missing Essentials Top-Up & Assignee', () => {
+    it('builds country-aware 24-item templates and tops up missing essentials on older 15-item lists', async () => {
+      const japanItems = buildDefaultPackingItems({ country: 'Japan', name: 'Osaka Winter' });
+      const koreaItems = buildDefaultPackingItems({ country: 'Korea', name: 'Seoul Autumn' });
+
+      expect(japanItems).toHaveLength(24);
+      expect(japanItems.some((i) => i.title.includes('Visit Japan Web'))).toBe(true);
+      expect(japanItems.some((i) => i.title.includes('ICOCA / Suica'))).toBe(true);
+      expect(koreaItems.some((i) => i.title.includes('Visit Japan Web'))).toBe(false);
+      expect(koreaItems.some((i) => i.title.includes('T-money'))).toBe(true);
+
+      // Simulate an older saved list missing new essentials (luggage scale, eco bag, <=100ml liquids)
+      localStorage.setItem(
+        'travel_tracker_packing_trip-legacy-pack',
+        JSON.stringify([{ id: 'old-1', category: 'docs', title: 'หนังสือเดินทาง (Passport)', checked: true }])
+      );
+
+      expect(
+        findMissingStandardPackingItems(
+          [{ id: 'old-1', category: 'docs', title: 'หนังสือเดินทาง (Passport)', checked: true }],
+          { country: 'Japan' }
+        ).length
+      ).toBeGreaterThanOrEqual(8);
+
+      await act(async () => {
+        root!.render(
+          <PackingChecklistModal
+            isOpen={true}
+            onClose={() => {}}
+            tripId="trip-legacy-pack"
+            tripCountry="Japan"
+            memberNames={['มินท์', 'บอล']}
+          />
+        );
+      });
+
+      const topUpBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('เติมให้ครบ')
+      );
+      expect(topUpBtn).toBeTruthy();
+
+      await act(async () => {
+        topUpBtn!.click();
+      });
+
+      expect(document.body.textContent).toContain('ตาชั่งกระเป๋าเดินทางพกพา');
+      expect(document.body.textContent).toContain('ถุงผ้าพับได้');
+
+      // Cycle assignee on first item
+      const assignBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('ระบุผู้พก')
+      );
+      expect(assignBtn).toBeTruthy();
+      await act(async () => {
+        assignBtn!.click();
+      });
+      expect(document.body.textContent).toContain('มินท์');
     });
   });
 });
