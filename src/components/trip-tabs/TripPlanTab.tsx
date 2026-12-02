@@ -866,7 +866,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                   type="button"
                   onClick={() => setPackingReminderDismissed(true)}
                   aria-label="ซ่อนแจ้งเตือนจัดกระเป๋า"
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="p-1 min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer flex items-center justify-center"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1063,10 +1063,12 @@ export const TripPlanTab = React.memo(function TripPlanTab({
         onToggleRainyDay={handleToggleRainyDayMode}
       />
 
-      {/* 4. Unified Itinerary View Switcher + Smart Sticky Day Filter Bar */}
+      {/* 4. Unified Itinerary View Switcher + Day Filter Bar
+          ไม่ sticky: แถบนี้สูง ~188px ถ้าติดขอบจอคู่กับ nav ด้านบนจะกินพื้นที่อ่าน
+          ถึง ~43% ของจอโน้ตบุ๊ก — ใช้ปุ่มลอย "เลื่อนไปแถบเลือกวัน & ค้นหา" แทน */}
       <div
         id="itinerary-day-bar"
-        className="sticky top-[54px] sm:top-[106px] z-20 p-2.5 sm:p-3.5 rounded-3xl bg-white/95 dark:bg-[#161c27]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#24324a] shadow-sm space-y-2.5 scroll-mt-20"
+        className="relative z-20 p-2.5 sm:p-3.5 rounded-3xl bg-white/95 dark:bg-[#161c27]/95 backdrop-blur-md border border-slate-200/90 dark:border-[#24324a] shadow-sm space-y-2.5 scroll-mt-[8.5rem] sm:scroll-mt-[7.5rem]"
       >
         {/* Top Row & Search/Filter Row: Hidden in On-Trip Focus Mode for clean one-hand navigation */}
         {!onTripFocusMode && (
@@ -1757,7 +1759,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
                 </div>
               ))}
             </div>
-            <div className="lg:col-span-7 lg:sticky lg:top-24">
+            <div className="lg:col-span-7 lg:sticky lg:top-28">
               <InteractiveTripMap
                 itinerary={itinerary}
                 selectedDay={selectedDayFilter}
@@ -1959,7 +1961,7 @@ export const TripPlanTab = React.memo(function TripPlanTab({
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 dark:bg-[#1a202c]/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 shadow-md flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-white/95 dark:bg-[#1a202c]/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 shadow-md flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white transition-all cursor-pointer"
             title="เลื่อนกลับขึ้นบนสุด"
           >
             <ArrowUpToLine className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

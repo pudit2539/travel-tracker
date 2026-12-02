@@ -2359,32 +2359,19 @@ export default function TripDetailPage() {
 
     try {
       markLocalAction();
-      // 2. อัปเดต trips: เปลี่ยน created_by เป็นสมาชิกคนใหม่
-      const { error: tripUpdateErr } = await supabase
-        .from('trips')
-        .update({ created_by: targetUserId })
-        .eq('id', tripId);
-
-      if (tripUpdateErr) {
-        toast.error('ไม่สามารถอัปเดตเจ้าของทริปได้: ' + tripUpdateErr.message);
-        return false;
-      }
-
-      // 3. อัปเดต trip_members: สมาชิกใหม่รับสิทธิ์ 'owner'
-      await supabase
-        .from('trip_members')
-        .update({ role: 'owner' })
-        .eq('id', transferTargetMember.id);
-
-      // 4. อัปเดตตัวเราเองใน trip_members: ปรับสถานะเป็น 'editor'
+      // 2. เตรียมสิทธิ์เจ้าของเดิมใน trip_members เป็น 'editor' ก่อนโอน (ขณะที่ยังมีสิทธิ์ is_trip_owner_fn และเพื่อให้ผ่าน RLS WITH CHECK ตอนเปลี่ยน created_by)
       const myMembership = members.find((m) => m.user_id === currentUser.id);
       if (myMembership) {
-        await supabase
+        const { error: selfRoleErr } = await supabase
           .from('trip_members')
           .update({ role: 'editor' })
           .eq('id', myMembership.id);
+        if (selfRoleErr) {
+          toast.error('ไม่สามารถปรับสิทธิ์ของคุณเป็นสมาชิกได้: ' + selfRoleErr.message);
+          return false;
+        }
       } else {
-        await supabase
+        const { error: selfInsertErr } = await supabase
           .from('trip_members')
           .insert([
             {
@@ -2393,6 +2380,32 @@ export default function TripDetailPage() {
               role: 'editor',
             },
           ]);
+        if (selfInsertErr) {
+          toast.error('ไม่สามารถบันทึกสิทธิ์ของคุณในรายการสมาชิกได้: ' + selfInsertErr.message);
+          return false;
+        }
+      }
+
+      // 3. อัปเดต trip_members: สมาชิกใหม่รับสิทธิ์ 'owner' (ทำก่อนเปลี่ยน created_by ขณะที่ยังเป็นเจ้าของเดิม)
+      const { error: newOwnerRoleErr } = await supabase
+        .from('trip_members')
+        .update({ role: 'owner' })
+        .eq('id', transferTargetMember.id);
+
+      if (newOwnerRoleErr) {
+        toast.error('ไม่สามารถตั้งสิทธิ์เจ้าของใหม่ได้: ' + newOwnerRoleErr.message);
+        return false;
+      }
+
+      // 4. อัปเดต trips: เปลี่ยน created_by เป็นสมาชิกคนใหม่เป็นลำดับสุดท้าย
+      const { error: tripUpdateErr } = await supabase
+        .from('trips')
+        .update({ created_by: targetUserId })
+        .eq('id', tripId);
+
+      if (tripUpdateErr) {
+        toast.error('ไม่สามารถอัปเดตเจ้าของทริปได้: ' + tripUpdateErr.message);
+        return false;
       }
 
       triggerConfetti();
@@ -2855,7 +2868,7 @@ export default function TripDetailPage() {
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
               <Link
                 href="/"
-                className="p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 hover:scale-105 active:scale-95 shadow-2xs transition-all shrink-0 cursor-pointer"
+                className="p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 hover:scale-105 active:scale-95 shadow-2xs transition-all shrink-0 cursor-pointer min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 flex items-center justify-center"
                 title="กลับไปหน้าทริปทั้งหมด"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -2913,7 +2926,7 @@ export default function TripDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowAIAssistantModal(true)}
-                className="sm:hidden w-8 h-8 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-[#2563eb] dark:text-blue-400 hover:border-[#2563eb] active:scale-95 shadow-2xs transition-all cursor-pointer flex items-center justify-center shrink-0"
+                className="sm:hidden min-w-11 min-h-11 w-11 h-11 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-[#2563eb] dark:text-blue-400 hover:border-[#2563eb] active:scale-95 shadow-2xs transition-all cursor-pointer flex items-center justify-center shrink-0"
                 title="ถาม AI ผู้ช่วยวางแผนทริป"
                 aria-label="ถาม AI ผู้ช่วย"
               >
@@ -2931,7 +2944,7 @@ export default function TripDetailPage() {
 
               <button
                 onClick={() => setShowProfileModal(true)}
-                className="flex items-center gap-1.5 p-1 sm:p-1.5 sm:pr-2.5 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] hover:border-blue-500 hover:scale-105 active:scale-95 shadow-2xs transition-all cursor-pointer group"
+                className="flex items-center gap-1.5 p-1 sm:p-1.5 sm:pr-2.5 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] hover:border-blue-500 hover:scale-105 active:scale-95 shadow-2xs transition-all cursor-pointer group min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 justify-center"
                 title="ตั้งค่าโปรไฟล์"
               >
                 <CatAvatarBadge cat={userCat} size="xs" className="group-hover:scale-110 transition-transform shadow-xs" />
@@ -2943,7 +2956,7 @@ export default function TripDetailPage() {
               {isOwner && (
                 <button
                   onClick={() => setShowShareModal(true)}
-                  className="inline-flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 hover:scale-105 active:scale-95 shadow-2xs transition-all shrink-0 cursor-pointer min-w-8 min-h-8 justify-center"
+                  className="hidden sm:inline-flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 hover:scale-105 active:scale-95 shadow-2xs transition-all shrink-0 cursor-pointer min-w-11 min-h-11 sm:min-w-8 sm:min-h-8 justify-center"
                   title="แชร์ทริป / ชวนเพื่อนเข้าทริป (เฉพาะเจ้าของทริป)"
                 >
                   <Share2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
@@ -2953,7 +2966,7 @@ export default function TripDetailPage() {
 
               <button
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:rotate-45 active:scale-95 shadow-2xs transition-all duration-300 cursor-pointer min-w-8 min-h-8 flex items-center justify-center"
+                className="p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-[#24324a] bg-white dark:bg-[#161c27] text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:rotate-45 active:scale-95 shadow-2xs transition-all duration-300 cursor-pointer min-w-11 min-h-11 sm:min-w-8 sm:min-h-8 flex items-center justify-center"
                 title="สลับโหมด มืด/สว่าง"
                 aria-label="Toggle theme"
               >

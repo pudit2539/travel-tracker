@@ -575,7 +575,9 @@ describe('Comprehensive Mobile UI & Responsive Regression Suite', () => {
 
     it('globals.css enforces horizontal overflow lock, Android/notch-adaptive .safe-top-nav, selectable text, and <640px 16px input floor', () => {
       const css = readSrc('src/app/globals.css');
-      expect(css).toContain('overflow-x: hidden');
+      // ใช้ clip แทน hidden เพื่อตัดของล้นแนวนอนโดยไม่ทำให้ sticky nav หลุดตอนสกรอลล์
+      expect(css).toContain('overflow-x: clip');
+      expect(css).not.toMatch(/overflow-x:\s*hidden/);
       expect(css).toContain('.safe-top-nav');
       expect(css).toContain('@media (display-mode: standalone)');
       expect(css).not.toContain('4.75rem');
@@ -639,7 +641,9 @@ describe('Comprehensive Mobile UI & Responsive Regression Suite', () => {
 
       // Bottom-left floating AI pill only renders on desktop (hidden sm:block) while mobile uses header Bot button
       expect(tripPage).toContain('hidden sm:block fixed bottom-6 left-6');
-      expect(tripPage).toContain('sm:hidden w-8 h-8');
+      // ปุ่มไอคอนบนมือถือต้องมีพื้นที่กด >= 44x44px (min-w-11 = 2.75rem)
+      expect(tripPage).toContain('sm:hidden min-w-11 min-h-11 w-11 h-11');
+      expect(tripPage).toContain('min-w-11 min-h-11 sm:min-w-8 sm:min-h-8');
       // Inline WiFi/SuperAdmin header badges collapse cleanly on mobile
       expect(tripPage).toContain('hidden sm:inline-flex');
       // Secondary scroll-jump actions stay hidden on narrow screens

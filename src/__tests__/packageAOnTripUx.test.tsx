@@ -262,10 +262,12 @@ describe('Package A: On-Trip Focus Mode, Tools Sheet, 1-Tap Stop Expense & Smart
         );
       });
 
-      // Sticky Smart Day Bar shows city & progress counter
+      // Day bar shows city & progress counter
       const dayBar = container.querySelector('#itinerary-day-bar') as HTMLElement;
       expect(dayBar).not.toBeNull();
-      expect(dayBar.className).toContain('sticky');
+      // Day bar ต้องไม่ sticky: กันการซ้อนกับ nav จนกินพื้นที่อ่าน (มีปุ่มลอยกระโดดมาที่แถบนี้แทน)
+      expect(dayBar.className).not.toContain('sticky');
+      expect(dayBar.className).toContain('scroll-mt-');
       expect(dayBar.textContent).toContain('D1');
       expect(dayBar.textContent).toContain('Osaka');
       expect(dayBar.textContent).toContain('0/1');

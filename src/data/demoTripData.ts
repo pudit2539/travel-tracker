@@ -9,13 +9,19 @@ export const DEMO_TRIP = {
   total_budget: 120000,
   start_date: '2026-12-10',
   end_date: '2026-12-14',
+  // รูปปกทริปตัวอย่าง (ไฟล์ในเครื่อง public/covers) — ขึ้นทันที ไม่ต้องยิงค้น Wikimedia สด
+  cover_image: '/covers/demo-cover-kawaguchiko.jpg',
   created_at: '2026-11-01T00:00:00Z',
 };
 
 export const DEMO_ITINERARY = [
+  // image_url ชี้ไฟล์ในเครื่อง (public/covers) เพื่อให้การ์ดขึ้นรูปทันทีแบบ 0 network call
+  // เครดิตภาพ: Wikimedia Commons (CC BY-SA) — Sensoji_2023, SHIBUYA SCRAMBLE SQUARE East Tower,
+  // Chuurei-tou Fujiyoshida, Shinjuku Gyoen National Garden sakura 3, KawaguchiKo
   {
     id: 'demo-stop-1',
     trip_id: DEMO_TRIP_ID,
+    image_url: '/covers/demo-sensoji.jpg',
     date_label: '10 ธ.ค.',
     time_slot: '09:30 - 12:00',
     city: 'Tokyo (Asakusa)',
@@ -31,6 +37,7 @@ export const DEMO_ITINERARY = [
   {
     id: 'demo-stop-2',
     trip_id: DEMO_TRIP_ID,
+    image_url: '/covers/demo-shibuya-sky.jpg',
     date_label: '10 ธ.ค.',
     time_slot: '14:00 - 17:30',
     city: 'Tokyo (Shibuya)',
@@ -46,6 +53,7 @@ export const DEMO_ITINERARY = [
   {
     id: 'demo-stop-3',
     trip_id: DEMO_TRIP_ID,
+    image_url: '/covers/demo-chureito.jpg',
     date_label: '11 ธ.ค.',
     time_slot: '08:30 - 12:30',
     city: 'Kawaguchiko',
@@ -61,6 +69,7 @@ export const DEMO_ITINERARY = [
   {
     id: 'demo-stop-4',
     trip_id: DEMO_TRIP_ID,
+    image_url: '/covers/demo-shinjuku-gyoen.jpg',
     date_label: '12 ธ.ค.',
     time_slot: '11:00 - 16:00',
     city: 'Tokyo (Shinjuku)',

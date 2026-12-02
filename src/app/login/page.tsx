@@ -112,21 +112,6 @@ function LoginForm() {
           return;
         }
       }
-      // Fallback if codeToJoin is UUID
-      if (/^[0-9a-f-]{36}$/i.test(codeToJoin)) {
-        const { data: existing } = await supabase
-          .from('trip_members')
-          .select('id')
-          .eq('trip_id', codeToJoin)
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (!existing) {
-          await supabase.from('trip_members').insert([
-            { trip_id: codeToJoin, user_id: userId, role: 'viewer' }
-          ]);
-        }
-      }
     } catch (e) {
       console.error('Auto join trip failed', e);
     }

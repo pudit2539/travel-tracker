@@ -150,7 +150,9 @@
 }
 
 html {
-  overflow-x: hidden;
+  /* `clip` ตัดของล้นแนวนอนได้เหมือน hidden แต่ไม่สร้าง scroll container
+     จึงไม่ทำให้ position: sticky ของแถบนำทางหลุดตอนสกรอลล์ */
+  overflow-x: clip;
   overscroll-behavior-x: none;
   touch-action: pan-y pinch-zoom;
   -webkit-text-size-adjust: 100%;
@@ -166,7 +168,7 @@ body {
   font-variant-numeric: lining-nums tabular-nums;
   min-height: 100vh;
   transition: background-color 0.3s ease, color 0.3s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
   overscroll-behavior-x: none;
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;

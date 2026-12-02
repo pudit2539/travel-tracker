@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
 function parseServerSuperAdminEmails(): string[] {
@@ -35,7 +36,13 @@ export async function verifySuperAdminToken(bearerToken?: string | null): Promis
       return { authenticated: true, isSuperAdmin: true, userId: user.id };
     }
 
-    const { data: profile } = await supabase
+    // Read the profile with the caller's own JWT so RLS applies (own row only)
+    const userScoped = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
+      { global: { headers: { Authorization: `Bearer ${token}` } } }
+    );
+    const { data: profile } = await userScoped
       .from('profiles')
       .select('is_super_admin, role')
       .eq('id', user.id)
