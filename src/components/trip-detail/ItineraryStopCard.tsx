@@ -54,7 +54,7 @@ function hasMeaningfulText(val?: string | null): boolean {
  */
 function useNearViewport(idx: number) {
   const [isNear, setIsNear] = React.useState<boolean>(
-    () => idx < 4 || typeof IntersectionObserver === 'undefined'
+    () => idx < 9 || typeof IntersectionObserver === 'undefined'
   );
   const cardRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -69,7 +69,7 @@ function useNearViewport(idx: number) {
           obs.disconnect();
         }
       },
-      { rootMargin: '320px 0px' }
+      { rootMargin: '600px 0px' }
     );
     obs.observe(el);
     return () => obs.disconnect();

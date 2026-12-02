@@ -532,10 +532,11 @@ describe('Engineering Remediation Spec P0–P3 Comprehensive Verification Suite'
       }
     });
 
-    it('upgrades 640px card thumbnails to 1280px/1200px HD for Lightbox viewing and never creates __meta_trip_data__ ghost rows', () => {
+    it('snaps Wikimedia thumbnails to valid 500px step (preventing HTTP 400 on 640px), upgrades to 1280px HD in Lightbox, and never creates __meta_trip_data__ ghost rows', () => {
       const cardWiki = toProxiedPlaceImageUrl(
         'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Dotonbori.jpg/640px-Dotonbori.jpg'
       );
+      expect(decodeURIComponent(cardWiki)).toContain('/500px-Dotonbori.jpg');
       const hdWiki = toHighResPlaceImageUrl(cardWiki);
       expect(decodeURIComponent(hdWiki)).toContain('/1280px-Dotonbori.jpg');
       expect(toHighResPlaceImageUrl('https://images.unsplash.com/photo-123?w=640&q=80')).toContain(

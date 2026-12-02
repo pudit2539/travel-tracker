@@ -311,9 +311,19 @@ const SPECIFIC_ATTRACTION_THUMBNAILS: LandmarkRule[] = [
     wikiQuery: 'Namba Yasaka Shrine',
     photoSource: 'illustration',
   },
-  // 12. Gion / Yasaka / Pontocho
+  // 12a. Pontocho & Kamo River
   {
-    keywords: ['gion', 'yasaka', 'hanamikoji', 'kamogawa', 'pontocho', 'กิออน', 'ยาซากะ', 'ฮานามิโคจิ', 'พอนโตะโจ'],
+    keywords: ['pontocho', 'kamogawa', 'แม่น้ำคาโมะ', 'พอนโตะโจ'],
+    imageUrl: buildCategoryIllustrationDataUrl('culture'),
+    gradient: 'from-amber-700 via-rose-700 to-slate-800',
+    emoji: '🏮',
+    tagLabel: 'Pontocho & Kamogawa',
+    wikiQuery: 'Pontocho',
+    photoSource: 'illustration',
+  },
+  // 12b. Gion / Yasaka / Hanamikoji
+  {
+    keywords: ['gion', 'yasaka', 'hanamikoji', 'กิออน', 'ยาซากะ', 'ฮานามิโคจิ'],
     imageUrl: buildCategoryIllustrationDataUrl('culture'),
     gradient: 'from-rose-600 via-amber-600 to-orange-700',
     emoji: '🏮',
@@ -952,10 +962,23 @@ export function compressImageFileToDataUrl(
 }
 
 // ============================================================================
-// Hybrid Real Place Photo Resolver with Bounded Concurrency (Max 3) & 640px Card Thumbnails
+// Hybrid Real Place Photo Resolver with Bounded Concurrency (Max 3) & Valid 500px Wikimedia Card Steps
 // ============================================================================
 
-const PHOTO_CACHE_STORAGE_KEY = 'travel_tracker_real_place_photos_v5';
+const PHOTO_CACHE_STORAGE_KEY = 'travel_tracker_real_place_photos_v6';
+const LEGACY_PHOTO_CACHE_KEY_V5 = 'travel_tracker_real_place_photos_v5';
+let purgedLegacyV5Cache = false;
+
+export const WIKIMEDIA_VALID_STEPS = [20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920, 3840] as const;
+
+export function snapToValidWikimediaWidth(targetWidthPx: number, origWidth = 0): number {
+  const capped = origWidth > 0 ? Math.min(targetWidthPx, origWidth) : targetWidthPx;
+  let best = 330;
+  for (const step of WIKIMEDIA_VALID_STEPS) {
+    if (step <= capped) best = step;
+  }
+  return best;
+}
 
 export interface ResolvedPhotoRecord {
   url: string;
@@ -998,6 +1021,10 @@ function runWithPhotoConcurrency<T>(task: () => Promise<T>): Promise<T> {
 function readPhotoCacheStorageMap(): Record<string, any> {
   if (typeof window === 'undefined') return {};
   try {
+    if (!purgedLegacyV5Cache) {
+      purgedLegacyV5Cache = true;
+      localStorage.removeItem(LEGACY_PHOTO_CACHE_KEY_V5);
+    }
     const raw = localStorage.getItem(PHOTO_CACHE_STORAGE_KEY);
     if (raw === lastPhotoCacheRaw) {
       return lastPhotoCacheParsed;
@@ -1057,30 +1084,65 @@ function saveCachedPhotoRecord(cacheKey: string, record: ResolvedPhotoRecord): v
 }
 
 /**
- * Resizes a Wikimedia thumbnail URL (e.g. `/320px-Dotonbori.jpg`) to `targetWidthPx` (default `1280` for HD Lightbox,
- * or `640` for card thumbnails).
+ * Resizes a Wikimedia thumbnail URL (e.g. `/320px-Dotonbori.jpg`) to an official Wikimedia `$wgThumbnailSteps` width
+ * (`500` for card thumbnails, `1280` for HD Lightbox — avoids HTTP 400 on `thumb.wikimedia.org` for `640px`/`800px`).
  */
-export function upscaleWikimediaThumbUrl(url: string, targetWidthPx = 1280): string {
+export function upscaleWikimediaThumbUrl(
+  url: string,
+  targetWidthPx = 1280,
+  origWidth = 0
+): string {
   if (!url) return url;
+  const snappedWidth = snapToValidWikimediaWidth(targetWidthPx, origWidth);
   return url.replace(/\/(\d+)px-/g, (_, widthStr) => {
     const currentWidth = parseInt(widthStr, 10);
-    return currentWidth !== targetWidthPx ? `/${targetWidthPx}px-` : `/${widthStr}px-`;
+    return currentWidth !== snappedWidth ? `/${snappedWidth}px-` : `/${widthStr}px-`;
   });
+}
+
+export function normalizeWikimediaUrlSteps(url: string): string {
+  if (!url || !url.toLowerCase().includes('wikimedia.org')) return url;
+  return url.replace(/\/(\d+)px-/g, (full, widthStr) => {
+    const w = parseInt(widthStr, 10);
+    if (!Number.isFinite(w) || (WIKIMEDIA_VALID_STEPS as readonly number[]).includes(w)) {
+      return full;
+    }
+    return `/${snapToValidWikimediaWidth(w)}px-`;
+  });
+}
+
+export function sanitizeSavedPlacePhotoUrl(url?: string | null): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/api/place-photo?proxyUrl=')) {
+    try {
+      const qs = trimmed.split('?')[1] || '';
+      const raw = new URLSearchParams(qs).get('proxyUrl');
+      if (raw) {
+        const fixedRaw = normalizeWikimediaUrlSteps(raw);
+        return `/api/place-photo?proxyUrl=${encodeURIComponent(fixedRaw)}`;
+      }
+    } catch {}
+    return trimmed;
+  }
+  return normalizeWikimediaUrlSteps(trimmed);
 }
 
 export function toProxiedPlaceImageUrl(url: string): string {
   if (!url || url.startsWith('/api/place-photo') || url.startsWith('data:')) return url;
+  const normalized = normalizeWikimediaUrlSteps(url);
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(normalized);
     if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase().endsWith('wikimedia.org')) {
-      return `/api/place-photo?proxyUrl=${encodeURIComponent(url)}`;
+      return `/api/place-photo?proxyUrl=${encodeURIComponent(normalized)}`;
     }
   } catch {}
-  return url;
+  return normalized;
 }
 
 /**
- * Upgrades a 640px card thumbnail URL to 1280px HD when opened inside `PlacePhotoLightboxModal` (P1.5 #5).
+ * Upgrades a 500px/640px card thumbnail URL to 1280px HD when opened inside `PlacePhotoLightboxModal` (P1.5 #5).
  */
 export function toHighResPlaceImageUrl(url?: string | null): string {
   if (!url) return '';
@@ -1089,12 +1151,14 @@ export function toHighResPlaceImageUrl(url?: string | null): string {
       const qs = url.split('?')[1] || '';
       const raw = new URLSearchParams(qs).get('proxyUrl');
       if (raw) {
-        const hdRaw = raw.replace(/\/640px-/g, '/1280px-');
+        const hdRaw = raw.replace(/\/(?:330|500|640|800|960)px-/g, '/1280px-');
         return toProxiedPlaceImageUrl(hdRaw);
       }
     } catch {}
   }
-  return url.replace(/([?&]w=)640\b/, '$11200').replace(/\/640px-/g, '/1280px-');
+  return url
+    .replace(/([?&]w=)(?:500|640)\b/, '$11200')
+    .replace(/\/(?:330|500|640|800|960)px-/g, '/1280px-');
 }
 
 export function getResilientImageCandidates(visual: PlaceVisualMeta): string[] {
@@ -1103,15 +1167,21 @@ export function getResilientImageCandidates(visual: PlaceVisualMeta): string[] {
     if (u && !list.includes(u)) list.push(u);
   };
 
-  pushUnique(visual.imageUrl);
+  const primary = sanitizeSavedPlacePhotoUrl(visual.imageUrl);
+  pushUnique(primary);
 
-  if (visual.imageUrl && visual.imageUrl.startsWith('/api/place-photo?proxyUrl=')) {
+  if (primary && primary.startsWith('/api/place-photo?proxyUrl=')) {
     try {
-      const qs = visual.imageUrl.split('?')[1] || '';
+      const qs = primary.split('?')[1] || '';
       const params = new URLSearchParams(qs);
       const raw = params.get('proxyUrl');
       if (raw && /^https:\/\//i.test(raw)) {
-        pushUnique(raw);
+        const normalizedRaw = normalizeWikimediaUrlSteps(raw);
+        pushUnique(normalizedRaw);
+        // Extra safety net: 330px standard Wikipedia summary thumbnail step
+        if (/\/(?:500|960|1280)px-/.test(normalizedRaw)) {
+          pushUnique(normalizedRaw.replace(/\/(?:500|960|1280)px-/g, '/330px-'));
+        }
       }
     } catch {}
   }
@@ -1135,7 +1205,7 @@ async function queryGooglePlacesPhotoProxy(
     const data = await res.json();
     if (data?.photoUrl && /^(\/api\/place-photo|https?:\/\/)/i.test(data.photoUrl)) {
       return {
-        url: data.photoUrl,
+        url: sanitizeSavedPlacePhotoUrl(data.photoUrl),
         source: 'google_places',
         attribution: data.attribution || 'Google Maps',
       };
@@ -1144,13 +1214,23 @@ async function queryGooglePlacesPhotoProxy(
   return null;
 }
 
-function formatWikimediaCardThumb(rawUrl: string, origWidth = 0): { cardUrl: string; hdUrl: string } {
-  const safeCardWidth = origWidth > 0 && origWidth < 640 ? origWidth : 640;
-  const safeHdWidth = origWidth > 0 && origWidth < 1280 ? origWidth : 1280;
+function formatWikimediaCardThumb(
+  rawUrl: string,
+  origWidth = 0,
+  origSourceUrl?: string
+): { cardUrl: string; hdUrl: string } {
+  const cardStep = snapToValidWikimediaWidth(500, origWidth);
+  const hdStep = snapToValidWikimediaWidth(1280, origWidth);
+
   const cardRaw =
-    origWidth > 0 && origWidth <= 640 ? rawUrl : upscaleWikimediaThumbUrl(rawUrl, safeCardWidth);
+    origWidth > 0 && origWidth <= cardStep && origSourceUrl
+      ? origSourceUrl
+      : upscaleWikimediaThumbUrl(rawUrl, cardStep, origWidth);
   const hdRaw =
-    origWidth > 0 && origWidth <= 1280 ? rawUrl : upscaleWikimediaThumbUrl(rawUrl, safeHdWidth);
+    origWidth > 0 && origWidth <= hdStep && origSourceUrl
+      ? origSourceUrl
+      : upscaleWikimediaThumbUrl(rawUrl, hdStep, origWidth);
+
   return {
     cardUrl: toProxiedPlaceImageUrl(cardRaw),
     hdUrl: toProxiedPlaceImageUrl(hdRaw),
@@ -1170,9 +1250,15 @@ async function queryWikipediaRestSummary(
     if (!res.ok) return null;
     const data = await res.json();
     const rawThumb: string | undefined = data?.thumbnail?.source || data?.originalimage?.source;
+    const origSource: string | undefined = data?.originalimage?.source;
     const origWidth = Number(data?.originalimage?.width || 0);
-    if (rawThumb && /^https?:\/\//i.test(rawThumb) && !rawThumb.endsWith('.svg') && !rawThumb.includes('Flag_of_')) {
-      return formatWikimediaCardThumb(rawThumb, origWidth);
+    if (
+      rawThumb &&
+      /^https?:\/\//i.test(rawThumb) &&
+      !rawThumb.endsWith('.svg') &&
+      !rawThumb.includes('Flag_of_')
+    ) {
+      return formatWikimediaCardThumb(rawThumb, origWidth, origSource);
     }
   } catch {}
   return null;
@@ -1186,7 +1272,7 @@ async function queryWikipediaThumbnail(
   try {
     const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
       query
-    )}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=640&format=json&origin=*`;
+    )}&gsrlimit=3&prop=pageimages&piprop=thumbnail|original&pithumbsize=500&format=json&origin=*`;
     const res = await fetch(searchUrl);
     if (!res.ok) return null;
     const data = await res.json();
@@ -1197,9 +1283,18 @@ async function queryWikipediaThumbnail(
     pageList.sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
     for (const p of pageList) {
       const src: string | undefined = p?.thumbnail?.source;
-      const w = Number(p?.thumbnail?.width || 0);
+      const origSource: string | undefined = p?.original?.source;
+      const origW = Number(p?.original?.width || 0);
       if (src && /^https?:\/\//i.test(src) && !src.endsWith('.svg') && !src.includes('Flag_of_')) {
-        return formatWikimediaCardThumb(src, w >= 640 ? 0 : w);
+        // MediaWiki itself already computed a valid `<=500px` step URL in `src`!
+        const hdRaw =
+          origW > 0 && origW < 1280 && origSource
+            ? origSource
+            : upscaleWikimediaThumbUrl(src, 1280, origW);
+        return {
+          cardUrl: toProxiedPlaceImageUrl(src),
+          hdUrl: toProxiedPlaceImageUrl(hdRaw),
+        };
       }
     }
   } catch {}
@@ -1213,12 +1308,19 @@ export async function fetchRealPlacePhotoRecord(
   country?: string
 ): Promise<ResolvedPhotoRecord | null> {
   const extractedPlaceQuery = extractAttractionSearchQuery(placeName, city, country).trim();
-  const baseQuery = (extractedPlaceQuery || explicitWikiQuery || '').trim();
+  const cleanCity = (city || '')
+    .split(/->|→|\/|,/)[0]
+    .replace(/\(.*?\)/g, '')
+    .trim();
+  const baseQuery = (extractedPlaceQuery || explicitWikiQuery || cleanCity || '').trim();
   if (!baseQuery) return null;
 
-  const cacheKey = `${baseQuery.toLowerCase()}|${(explicitWikiQuery || '').toLowerCase()}|${(city || '').toLowerCase()}|${(country || '').toLowerCase()}`;
+  const cacheKey = `${baseQuery.toLowerCase()}|${(explicitWikiQuery || '').toLowerCase()}|${cleanCity.toLowerCase()}|${(country || '').toLowerCase()}`;
   const cached = loadCachedPhotoRecord(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    const healedUrl = sanitizeSavedPlacePhotoUrl(cached.url);
+    return healedUrl === cached.url ? cached : { ...cached, url: healedUrl };
+  }
   if (negativePhotoCache.has(cacheKey)) return null;
 
   if (inflightRequests.has(cacheKey)) {
@@ -1228,34 +1330,50 @@ export async function fetchRealPlacePhotoRecord(
   const promise = runWithPhotoConcurrency(async (): Promise<ResolvedPhotoRecord | null> => {
     try {
       const googleQuery = extractedPlaceQuery || explicitWikiQuery || baseQuery;
-      const googleRecord = await queryGooglePlacesPhotoProxy(googleQuery, city, country);
+      const googleRecord = await queryGooglePlacesPhotoProxy(googleQuery, cleanCity, country);
       if (googleRecord) {
         saveCachedPhotoRecord(cacheKey, googleRecord);
         return googleRecord;
       }
 
-      const wikiTarget = (explicitWikiQuery || extractedPlaceQuery || baseQuery).trim();
-      const hasThai = /[\u0E00-\u0E7F]/.test(wikiTarget);
       let wikiResult: { cardUrl: string; hdUrl: string } | null = null;
 
-      if (explicitWikiQuery && !/[\u0E00-\u0E7F]/.test(explicitWikiQuery)) {
-        wikiResult = await queryWikipediaRestSummary(explicitWikiQuery, 'en');
+      // 1. Try specific extracted place name first so stops in the same area get distinct photos
+      if (extractedPlaceQuery) {
+        const isThaiQuery = /[\u0E00-\u0E7F]/.test(extractedPlaceQuery);
+        if (isThaiQuery) {
+          wikiResult =
+            (cleanCity
+              ? await queryWikipediaThumbnail(`${extractedPlaceQuery} ${cleanCity}`, 'th')
+              : null) || (await queryWikipediaThumbnail(extractedPlaceQuery, 'th'));
+        } else {
+          wikiResult =
+            (await queryWikipediaRestSummary(extractedPlaceQuery, 'en')) ||
+            (await queryWikipediaThumbnail(extractedPlaceQuery, 'en')) ||
+            (cleanCity
+              ? await queryWikipediaThumbnail(`${extractedPlaceQuery} ${cleanCity}`, 'en')
+              : null);
+        }
       }
 
-      if (!wikiResult) {
-        if (hasThai) {
-          wikiResult = await queryWikipediaThumbnail(
-            city ? `${wikiTarget} ${city}` : wikiTarget,
-            'th'
-          );
-          if (!wikiResult) wikiResult = await queryWikipediaThumbnail(wikiTarget, 'th');
-        } else {
-          wikiResult = await queryWikipediaRestSummary(wikiTarget, 'en');
-          if (!wikiResult) wikiResult = await queryWikipediaThumbnail(wikiTarget, 'en');
-          if (!wikiResult && city) {
-            wikiResult = await queryWikipediaThumbnail(`${wikiTarget} ${city}`, 'en');
-          }
-        }
+      // 2. Fallback to landmark rule's explicitWikiQuery (e.g. 'Gion', 'Arashiyama', 'Ine, Kyoto')
+      if (
+        !wikiResult &&
+        explicitWikiQuery &&
+        explicitWikiQuery.toLowerCase() !== extractedPlaceQuery.toLowerCase()
+      ) {
+        wikiResult =
+          (await queryWikipediaRestSummary(explicitWikiQuery, 'en')) ||
+          (await queryWikipediaThumbnail(explicitWikiQuery, 'en'));
+      }
+
+      // 3. Final fallback to city / station landmark (e.g. 'Kyoto Station' for boutique hotels nearby)
+      if (!wikiResult && cleanCity && cleanCity.length >= 3) {
+        const isThaiCity = /[\u0E00-\u0E7F]/.test(cleanCity);
+        wikiResult = isThaiCity
+          ? await queryWikipediaThumbnail(cleanCity, 'th')
+          : (await queryWikipediaRestSummary(cleanCity, 'en')) ||
+            (await queryWikipediaThumbnail(cleanCity, 'en'));
       }
 
       if (wikiResult) {
@@ -1308,18 +1426,23 @@ export function usePlaceVisualMeta(
   options?: UsePlaceVisualMetaOptions
 ): PlaceVisualMeta {
   const baseMeta = getPlaceVisualMeta(placeName, city, index);
-  const persistedUrl = (options?.persistedImageUrl || '').trim();
+  const rawPersistedUrl = (options?.persistedImageUrl || '').trim();
+  const persistedUrl = sanitizeSavedPlacePhotoUrl(rawPersistedUrl);
   const country = (options?.country || '').trim();
   const enabled = options?.enabled !== false;
 
   const hasBundledLocalCover = baseMeta.imageUrl.startsWith('/covers/');
+  const cleanCity = (city || '')
+    .split(/->|→|\/|,/)[0]
+    .replace(/\(.*?\)/g, '')
+    .trim();
   const extractedQuery = extractAttractionSearchQuery(placeName, city, country).trim();
   const baseQuery =
     !hasBundledLocalCover && !persistedUrl
-      ? (extractedQuery || baseMeta.wikiQuery || '').trim()
+      ? (extractedQuery || baseMeta.wikiQuery || cleanCity || '').trim()
       : '';
   const currentCacheKey = baseQuery
-    ? `${baseQuery.toLowerCase()}|${(baseMeta.wikiQuery || '').toLowerCase()}|${(city || '').toLowerCase()}|${country.toLowerCase()}`
+    ? `${baseQuery.toLowerCase()}|${(baseMeta.wikiQuery || '').toLowerCase()}|${cleanCity.toLowerCase()}|${country.toLowerCase()}`
     : '';
 
   const [customPhoto, setCustomPhotoState] = useState<string | null>(null);
@@ -1352,6 +1475,24 @@ export function usePlaceVisualMeta(
       cancelled = true;
     };
   }, [placeName, itemId, tripId]);
+
+  useEffect(() => {
+    if (
+      rawPersistedUrl &&
+      persistedUrl &&
+      rawPersistedUrl !== persistedUrl &&
+      itemId &&
+      UUID_REGEX.test(itemId) &&
+      !persistedStopPhotoIds.has(`heal:${itemId}`)
+    ) {
+      persistedStopPhotoIds.add(`heal:${itemId}`);
+      persistStopPhotoToDb(itemId, {
+        url: persistedUrl,
+        source: options?.persistedSource || 'wikimedia_hd',
+        attribution: options?.persistedAttribution || 'Wikimedia Commons',
+      }).catch(() => {});
+    }
+  }, [rawPersistedUrl, persistedUrl, itemId, options?.persistedSource, options?.persistedAttribution]);
 
   useEffect(() => {
     if (customPhoto || persistedUrl || hasBundledLocalCover || !currentCacheKey || !enabled) return;

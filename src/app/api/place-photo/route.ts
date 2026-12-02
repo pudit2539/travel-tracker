@@ -22,10 +22,27 @@ const serverPhotoCache = new Map<string, CachedPlacePhoto>();
 const ALLOWED_IMAGE_PROXY_HOSTS = new Set([
   'upload.wikimedia.org',
   'commons.wikimedia.org',
+  'thumb.wikimedia.org',
   'images.unsplash.com',
   'lh3.googleusercontent.com',
   'places.googleapis.com',
 ]);
+
+const WIKIMEDIA_VALID_STEPS = [20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920, 3840];
+
+export function normalizeWikimediaThumbStep(rawUrl: string): string {
+  if (!rawUrl || !rawUrl.toLowerCase().includes('wikimedia.org')) return rawUrl;
+  return rawUrl.replace(/\/(\d+)px-/g, (full, widthStr) => {
+    const w = parseInt(widthStr, 10);
+    if (!Number.isFinite(w) || WIKIMEDIA_VALID_STEPS.includes(w)) return full;
+    // Snap non-standard widths (like 640px or 800px which return HTTP 400 on thumb.wikimedia.org) to valid steps
+    let snapped = 500;
+    for (const step of WIKIMEDIA_VALID_STEPS) {
+      if (step <= w) snapped = step;
+    }
+    return `/${snapped}px-`;
+  });
+}
 
 export function isAllowedProxyImageUrl(rawUrl: string): boolean {
   if (!rawUrl || rawUrl.length > 2048) return false;
@@ -43,8 +60,9 @@ export function isAllowedProxyImageUrl(rawUrl: string): boolean {
 const RATE_WINDOW_MS = 60_000;
 const MAX_SINGLE_REQ_PER_MIN = 60;
 const MAX_CANDIDATE_REQ_PER_MIN = 20;
+const MAX_PROXY_REQ_PER_MIN = 300;
 const MAX_TRACKED_IPS = 500;
-const ipRateBuckets = new Map<string, { single: number[]; candidates: number[] }>();
+const ipRateBuckets = new Map<string, { single: number[]; candidates: number[]; proxy: number[] }>();
 
 export function resetPlacePhotoRateLimiterForTests(): void {
   ipRateBuckets.clear();
@@ -52,7 +70,7 @@ export function resetPlacePhotoRateLimiterForTests(): void {
 
 export function checkPlacePhotoRateLimit(
   ip: string,
-  isCandidates: boolean,
+  mode: boolean | 'single' | 'candidates' | 'proxy',
   nowMs: number = Date.now()
 ): { allowed: boolean; retryAfterSec: number } {
   const key = (ip || 'unknown').trim().slice(0, 80);
@@ -60,13 +78,27 @@ export function checkPlacePhotoRateLimit(
     const oldestIp = ipRateBuckets.keys().next().value;
     if (oldestIp !== undefined) ipRateBuckets.delete(oldestIp);
   }
-  const bucket = ipRateBuckets.get(key) || { single: [], candidates: [] };
+  const bucket = ipRateBuckets.get(key) || { single: [], candidates: [], proxy: [] };
   const cutoff = nowMs - RATE_WINDOW_MS;
   bucket.single = bucket.single.filter((t) => t > cutoff);
   bucket.candidates = bucket.candidates.filter((t) => t > cutoff);
+  bucket.proxy = bucket.proxy.filter((t) => t > cutoff);
 
-  const arr = isCandidates ? bucket.candidates : bucket.single;
-  const limit = isCandidates ? MAX_CANDIDATE_REQ_PER_MIN : MAX_SINGLE_REQ_PER_MIN;
+  const resolvedMode =
+    typeof mode === 'boolean' ? (mode ? 'candidates' : 'single') : mode;
+  const arr =
+    resolvedMode === 'candidates'
+      ? bucket.candidates
+      : resolvedMode === 'proxy'
+      ? bucket.proxy
+      : bucket.single;
+  const limit =
+    resolvedMode === 'candidates'
+      ? MAX_CANDIDATE_REQ_PER_MIN
+      : resolvedMode === 'proxy'
+      ? MAX_PROXY_REQ_PER_MIN
+      : MAX_SINGLE_REQ_PER_MIN;
+
   if (arr.length >= limit) {
     const retryMs = Math.max(1000, arr[0] + RATE_WINDOW_MS - nowMs);
     ipRateBuckets.set(key, bucket);
@@ -185,14 +217,15 @@ export async function GET(request: NextRequest) {
   // Optional Image Proxy Mode (P3.2): caches external Wikimedia/place photos via server edge cache
   // and prevents browser-direct 429 rate-limit stalls or hotlink blocks.
   if (proxyUrl) {
-    if (!isAllowedProxyImageUrl(proxyUrl)) {
+    const normalizedProxyUrl = normalizeWikimediaThumbStep(proxyUrl);
+    if (!isAllowedProxyImageUrl(normalizedProxyUrl)) {
       return NextResponse.json({ error: 'Disallowed image host' }, { status: 400 });
     }
     const clientIp =
       request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       request.headers.get('x-real-ip')?.trim() ||
       'local';
-    const proxyRate = checkPlacePhotoRateLimit(clientIp, false);
+    const proxyRate = checkPlacePhotoRateLimit(clientIp, 'proxy');
     if (!proxyRate.allowed) {
       return NextResponse.json(
         { error: 'Too many image requests' },
@@ -200,9 +233,10 @@ export async function GET(request: NextRequest) {
       );
     }
     try {
-      const upstream = await fetch(proxyUrl, {
+      const upstream = await fetch(normalizedProxyUrl, {
         headers: {
           'User-Agent': 'TravelTrackerImageProxy/1.0 (https://travel-tracker-six-liard.vercel.app)',
+          'Api-User-Agent': 'TravelTrackerImageProxy/1.0 (https://travel-tracker-six-liard.vercel.app)',
           Accept: 'image/avif,image/webp,image/*,*/*;q=0.8',
         },
         next: { revalidate: 86400 },
